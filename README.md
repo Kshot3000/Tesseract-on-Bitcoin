@@ -16,6 +16,8 @@ coins on regtest or signet only. No keys or seeds belong in this repository.
   per block, verification time, migration time).
 - [`results/wots_reuse.md`](results/wots_reuse.md): what a second signature from one WOTS+ key
   gives an attacker.
+- [`results/regtest_pq.md`](results/regtest_pq.md): a real WOTS+ spend on a real Bitcoin Core
+  regtest node, measured against the model, forged spend included.
 
 ## Findings so far
 
@@ -26,6 +28,8 @@ coins on regtest or signet only. No keys or seeds belong in this repository.
 | Re-signing with a one-time WOTS+ key (for example a replace-by-fee bump) lets anyone forge a third signature in about 2^29 attempts (median, n=16) | Measured |
 | Moving every unspent output to P2MR takes 65 to 226 days of entire blocks | Estimate |
 | xpub derivation, MuSig2/FROST, Lightning revocation, silent payments and BIP 324 have no post-quantum drop-in | Gap |
+| A real WOTS+ spend (Taproot NUMS leaf, BIP 342 sighash) mined on Core 32.1 regtest at 636 witness bytes / 1,186 WU; P2TR baseline matched the model exactly | Measured |
+| A forged WOTS+ spend is rejected by our validator and accepted by stock Core consensus — the check needs a soft fork | Measured |
 
 ## Reproduce
 
@@ -37,6 +41,9 @@ python3 model/wots_reuse.py              # WOTS+ reuse experiment (about 10 s)
 python3 scripts/check_paper.py           # paper == models, or exit 1
 python3 -m unittest discover -s tests -v
 ```
+
+The regtest experiment needs a running Bitcoin Core regtest node and is not
+part of CI; see the header of `experiment/regtest_pq.py` for the exact command.
 
 `python3 scripts/check_paper.py --write` regenerates `results/` and the paper's tables after a model
 change. Inline figures in the paper are never rewritten: change them by hand, and the check
@@ -50,12 +57,16 @@ confirms them.
 | `model/wots_reuse.py` | Exact forging work after k signatures from one WOTS+ key |
 | `scripts/check_paper.py` | Fails CI if the paper or `results/` drift from the models |
 | `tests/test_models.py` | Anchors the model to BIP 360/341/342 worked examples, checks the experiment against brute force, and checks that the checker catches edits |
+| `experiment/wots_btc.py` | WOTS+ over SHA-256, Taproot NUMS leaf, BIP 341/342 sighash, one-time signer, validator |
+| `experiment/regtest_pq.py` | Real-node regtest run: baselines, valid PQ spend, reuse refusal, forged spend |
+| `tests/test_pq.py` | BIP 341 test-vector anchors, WOTS+ tamper/forgery, reuse refusal, validator |
 
 ## Next
 
-A Rust crate (leaf formats, WOTS+ over SHA-256, SLH-DSA, used-leaf bookkeeping, fuzzing), a UTXO
-exposure scan, our own signet with a post-quantum `OP_SUCCESSx` opcode (test coins only), and the
-OP_CAT Winternitz demo on Bitcoin Inquisition signet. See section 10 of the paper.
+A patched Core where the PQ opcode runs the check in consensus (so the forged spend fails at
+the node), a Rust crate over the documented formats, a UTXO exposure scan, our own signet
+(test coins only), and the
+OP_CAT Winternitz demo on Bitcoin Inquisition signet. See section 11 of the paper.
 
 ## License
 
