@@ -20,6 +20,8 @@ coins on regtest or signet only. No keys or seeds belong in this repository.
   regtest node, measured against the model, forged spend included.
 - [`results/regtest_anchor.md`](results/regtest_anchor.md): a wallet rolled back to a
   pre-signing snapshot cannot re-sign its leaf — the external monotonic anchor, on the node.
+- [`results/patched_core.md`](results/patched_core.md): patched Core v32.1 with the WOTS+
+  check in consensus — valid spend relays, forged spends die at the node (40/40).
 
 ## Findings so far
 
@@ -33,6 +35,7 @@ coins on regtest or signet only. No keys or seeds belong in this repository.
 | A real WOTS+ spend (Taproot NUMS leaf, BIP 342 sighash) mined on Core 32.1 regtest at 636 witness bytes / 1,186 WU; P2TR baseline matched the model exactly | Measured |
 | A forged WOTS+ spend is rejected by our validator and accepted by stock Core consensus — the check needs a soft fork | Measured |
 | A wallet restored from a pre-signing backup cannot re-sign an anchored leaf; eight clones racing one leaf release exactly one signature | Measured |
+| Patched Core (regtest-only opcode): valid WOTS+ spend relays and confirms; forged/tampered/wrong-leaf/malformed/empty rejected by mempool and consensus | Measured |
 
 ## Reproduce
 
@@ -66,11 +69,12 @@ confirms them.
 | `experiment/regtest_anchor.py` | Real-node rollback run: anchored spend, wallet restored from snapshot, re-signing refused |
 | `tests/test_pq.py` | BIP 341 test-vector anchors, WOTS+ tamper/forgery, reuse refusal, validator |
 | `tests/test_anchor.py` | Rollback, unavailable/wrong-key, crash-after-reserve, eight-clone race, unanchored control |
+| `core-patch/` | 216-line Core v32.1 patch (OP_CHECKSIG_WOTS), build script, node test, C++/Python vectors |
 
 ## Next
 
-A patched Core where the PQ opcode runs the check in consensus (so the forged spend fails at
-the node), a Rust crate over the documented formats, a UTXO exposure scan, our own signet
+Crypto review of the prototype choices, P2MR and a stateless opcode in the patched node,
+a Rust crate over the documented formats, a UTXO exposure scan, our own signet
 (test coins only), and the
 OP_CAT Winternitz demo on Bitcoin Inquisition signet. See section 11 of the paper.
 
