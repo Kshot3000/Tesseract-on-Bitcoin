@@ -164,8 +164,10 @@ class OneTimeSigner:
     the signature is computed, so a crash mid-sign burns the leaf instead
     of reopening it. Restoring the state directory from an old backup
     would still reopen leaves -- the same rollback gap Tesseract found
-    for its KES counter; the external monotonic anchor that closes it
-    there is not implemented here. [Gap]
+    for its KES counter. This class alone is crash-safe and
+    rollback-unsafe; ``anchor_btc.AnchoredSigner`` wraps it with the
+    external monotonic anchor that closes the rollback (issue #3
+    slice 5), and is the signer a wallet should use.
     """
 
     def __init__(self, state_dir, secret, pub_seed):
