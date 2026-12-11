@@ -418,6 +418,31 @@ get such a transaction into a block can spend the output. This is a research
 prototype in Python (standard library only, integrated with Core RPC); the
 Rust crate below inherits documented formats, not guesses.
 
+**The rollback half of one-time discipline, closed signer-side.** The
+write-ahead local claim above is crash-safe but not rollback-safe: restoring
+the wallet state from an older backup reopens a signed leaf, the failure
+Tesseract found for its KES counter. `experiment/anchor_btc.py` ports
+Tesseract's answer (its `src/anchor.rs`): the state that must never go
+backwards lives outside the restorable image, bound to one enrolled wallet
+identity, advanced write-ahead before a signature exists, fail-closed on
+any doubt. One adaptation: hash-KES positions are ordered, so Tesseract's
+anchor is a scalar high-water mark; Bitcoin leaves are unordered random
+keys, so the monotonic state here is an append-only set of reserved leaf
+identities, never pruned. **[Measured]** On the same regtest node
+(`results/regtest_anchor.md`), a leaf spent through the anchored signer
+(636 witness bytes, 1,186 WU, mined) could not be re-signed after the
+wallet state was restored from a pre-signing snapshot: asked for a
+different transaction on the same UTXO, higher fee, the anchor refused,
+while a fresh leaf spent normally. Tests pin the rest of the contract:
+unavailable anchor, wrong wallet identity, and local history the anchor
+never saw all fail closed; a crash after reservation burns the leaf; eight
+cloned signers racing one leaf release exactly one signature; and an
+unanchored control does re-sign after rollback. **[Gap]** The file adapter
+cannot prove its directory is truly outside the restorable image, and a
+malicious holder of an exportable leaf secret can sign around any anchor
+software consults. This protects the honest wallet from itself; consensus
+still does not check the signature.
+
 ## 10. Claims register
 
 | # | Claim | Label | Where checked |
@@ -434,6 +459,8 @@ Rust crate below inherits documented formats, not guesses.
 | B10 | Proof of work, txids and Merkle proofs need no change | **[Cited]** | Aggarwal et al. 2017 |
 | B11 | On a real Core 32.1 regtest node, P2TR measured exactly the model (66 B / 616 WU) and a WOTS+ leaf spend measured 636 B / 1,186 WU, 51 B over the P2MR model, every byte accounted for | **[Measured]** | section 9, `results/regtest_pq.md` |
 | B12 | A forged WOTS+ spend is rejected by our validator and accepted by stock Core consensus; the signature check needs a soft fork | **[Measured]** | section 9, `experiment/regtest_pq.py` |
+| B13 | A wallet rolled back to a pre-signing snapshot cannot re-sign an anchored leaf (real regtest spend, then refusal); unavailable/wrong-key/unanchored-history fail closed and eight clones racing one leaf release one signature | **[Measured]** | section 9, `results/regtest_anchor.md`, `tests/test_anchor.py` |
+| B14 | A production anchor adapter (separate machine, TPM/HSM, witness) and non-exportable leaf keys | **[Gap]** | section 9 |
 
 ## 11. What comes next
 
