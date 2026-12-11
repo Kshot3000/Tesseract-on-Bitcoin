@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tesseract on Bitcoin: post-quantum signatures, measured</title>
+  <meta name="description" content="Post-quantum signatures for Bitcoin's P2MR (BIP 360) outputs: what they cost in block space, the fee-bump trap that breaks one-time keys, how long migration takes, and a Rust crate that passes BIP 360's own test vectors. Research prototype, every claim labelled.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tesseract on Bitcoin">
+  <meta property="og:description" content="Post-quantum signatures for Bitcoin, measured: block space, verification time, the fee-bump trap, migration. Research prototype, every claim labelled.">
+  <meta property="og:url" content="https://kshot3000.github.io/Tesseract-on-Bitcoin/">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=2" />
+</head>
+<body>
+  <header class="nav">
+    <div class="nav-in">
+      <a href="#top" class="brand" aria-label="Tesseract on Bitcoin, back to top">
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+          <rect x="3" y="3" width="26" height="26" rx="2" />
+          <rect x="10" y="10" width="12" height="12" rx="1" class="accent" />
+          <path d="M3 3l7 7M29 3l-7 7M3 29l7-7M29 29l-7-7" class="accent" />
+        </svg>
+        <span>Tesseract <em>on Bitcoin</em></span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#breaks">What breaks</a>
+        <a href="#cost">Cost</a>
+        <a href="#trap">Fee-bump trap</a>
+        <a href="#migrate">Migration</a>
+        <a href="#evidence">Evidence</a>
+        <a href="#build">Build</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <div class="hero-text">
+        <p class="kicker">Research prototype · not audited · regtest and signet only</p>
+        <h1>Post-quantum signatures for Bitcoin, <span class="accent-text">measured</span>.</h1>
+        <p class="lede">A quantum computer that runs Shor's algorithm recovers private keys from public keys. Every
+          Bitcoin signature depends on that being impossible. BIP 360's P2MR output type makes room for a fix. This
+          project prices that fix byte by byte, finds the trap in it, and ships code that passes BIP 360's own test
+          vectors. Every number on this page comes from code in the repository.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/whitepaper.md">Read the white paper</a>
+          <a class="btn" href="https://github.com/Kshot3000/Tesseract-on-Bitcoin">Code on GitHub</a>
+        </div>
+        <p class="sister">A sister project of <a href="https://kshot3000.github.io/Tesseract/">Tesseract</a>, post-quantum consensus for Cardano and Midnight.</p>
+      </div>
+      <figure class="fig hero-fig">
+        <div class="fig-head"><span class="fig-no">Fig. 1</span> One block, filled with ordinary payments</div>
+        <canvas id="block" width="560" height="420" role="img" aria-label="A block filled with payments; choose a signature scheme"></canvas>
+        <div class="seg" id="block-choice" role="group" aria-label="Signature scheme"></div>
+        <figcaption id="block-cap">&nbsp;</figcaption>
+      </figure>
+    </section>
+
+    <section class="figures wrap" aria-label="Key figures">
+      <div><b id="kf-slh">×13.7</b><span>fewer payments per block with SLH-DSA-128s, the hash-only scheme</span></div>
+      <div><b id="kf-cpu">0.12–0.67 s</b><span>to verify a block full of SLH-DSA spends: CPU is not the limit</span></div>
+      <div><b id="kf-forge">seconds</b><span>median time to forge a one-time-key spend after a single fee bump, on four cores</span></div>
+      <div><b id="kf-mig">65–226 days</b><span>of entire blocks to move every unspent output</span></div>
+    </section>
+
+    <section id="breaks" class="band">
+      <div class="wrap">
+        <p class="eyebrow">1 · What breaks</p>
+        <h2>Bitcoin trusts elliptic curves for every key and hash functions for everything else.</h2>
+        <p class="lede-sm">Shor's algorithm breaks the first. Grover's algorithm only dents the second. So Bitcoin keeps its
+          proof of work, txids and Merkle proofs, and has to replace everything a key touches.</p>
+        <div class="scroll">
+          <table class="deps">
+            <thead><tr><th>Where Bitcoin uses a curve</th><th>What a quantum computer does</th><th>Replacement</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Spending signatures (ECDSA, Schnorr)</td><td>Recovers the key from a public key, then signs anything</td><td>A post-quantum signature in a P2MR leaf</td><td><span class="chip built">Built here</span></td></tr>
+              <tr><td>Taproot's key path</td><td>Every Taproot output already shows a public key</td><td>P2MR: script trees, no key path (BIP 360)</td><td><span class="chip cited">Cited</span></td></tr>
+              <tr><td>Keys already on chain (P2PK, reused addresses, Taproot)</td><td>Theft at any time</td><td>Migration, then a rescue rule or a freeze (BIP 361)</td><td><span class="chip open">Policy open</span></td></tr>
+              <tr><td>Keys in the mempool</td><td>Theft in the minutes before confirmation</td><td>Only a post-quantum signature fixes it</td><td><span class="chip built">Built here</span></td></tr>
+              <tr><td>xpubs (BIP 32)</td><td>One broken key gives up every child key</td><td>Hardened derivation, address lists</td><td><span class="chip gap">Gap</span></td></tr>
+              <tr><td>MuSig2, FROST</td><td>Aggregate keys are curve keys</td><td>k-of-n leaves, one signature each</td><td><span class="chip gap">Gap</span></td></tr>
+              <tr><td>Lightning revocation, adaptor signatures</td><td>All curve arithmetic</td><td>Hashlocks survive; the rest needs a redesign</td><td><span class="chip gap">Gap</span></td></tr>
+              <tr><td>Silent payments, BIP 324 transport</td><td>Diffie–Hellman is broken</td><td>None yet; BIP 324 risks privacy, not coins</td><td><span class="chip gap">Gap</span></td></tr>
+              <tr><td>Proof of work, txids, Merkle trees, SPV</td><td>At most a quadratic speedup</td><td>Unchanged</td><td><span class="chip cited">Cited</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="cost" class="wrap section">
+      <p class="eyebrow">2 · What it costs</p>
+      <h2>Post-quantum signatures are big. The block is not.</h2>
+      <div class="two">
+        <div>
+          <p>A P2MR output commits to a tree of scripts. Spending reveals one leaf and its path. With a post-quantum
+            opcode, the leaf is <code>&lt;public key&gt; OP_CHECKSIG_PQ</code>, and the signature rides in the witness.</p>
+          <p>Each row is a one-input, two-output payment, priced to the byte. The crate builds and signs real spends for
+            every scheme it implements, and a test checks they match the model exactly.</p>
+          <figure class="fig tree-fig">
+            <div class="fig-head"><span class="fig-no">Fig. 2</span> A P2MR output with a post-quantum leaf</div>
+            <svg viewBox="0 0 420 200" role="img" aria-label="Merkle root with a post-quantum leaf and a recovery leaf">
+              <g class="tree">
+                <rect x="160" y="12" width="100" height="34" rx="4" class="node root" />
+                <text x="210" y="34">Merkle root</text>
+                <path d="M210 46 L100 110 M210 46 L320 110" />
+                <rect x="12" y="110" width="176" height="64" rx="4" class="node pq" />
+                <text x="100" y="134">&lt;pk&gt; OP_CHECKSIG_SLHDSA</text>
+                <text x="100" y="156" class="small">spend: signature + leaf + path</text>
+                <rect x="232" y="110" width="176" height="64" rx="4" class="node" />
+                <text x="320" y="134">recovery leaf</text>
+                <text x="320" y="156" class="small">timelock, second key…</text>
+              </g>
+            </svg>
+            <figcaption>No key path: nothing on chain is a public key until a leaf is spent (BIP 360).</figcaption>
+          </figure>
+        </div>
+        <div>
+          <div class="bars" id="bars"></div>
+          <p class="note">Bar length: payments that fit in one block (4,000,000 weight units). Orange: post-quantum.
+            Hatched: one-time keys (see the trap below). Source: <code>model/blockspace.py</code>.</p>
+        </div>
+      </div>
+      <div class="callout">
+        <b>Verification is not the problem.</b> A block of post-quantum spends carries so many bytes per signature that
+        it verifies faster than a block of today's spends, and far faster than the worst block today's rules allow.
+        <span id="cpu-line"></span> Post-quantum Bitcoin is limited by bandwidth and storage.
+      </div>
+    </section>
+
+    <section id="trap" class="band">
+      <div class="wrap">
+        <p class="eyebrow">3 · The fee-bump trap</p>
+        <h2>The smallest post-quantum signature breaks the first time a wallet bumps its fee.</h2>
+        <div class="two">
+          <div>
+            <p>WOTS+ signs a digest one digit at a time. Each digit reveals a point on a hash chain, and anyone can hash
+              forward from it but not back. A checksum makes one signature safe.</p>
+            <p>Replace-by-fee signs a <em>second</em> transaction with the same key. Now, on every chain, the attacker
+              holds the lower of two points. Any transaction whose digits all sit at or above those points can be signed
+              by anyone, with no quantum computer at all.</p>
+            <p>Try it. Each signature below is a random digest, as a sighash is. Orange cells are what the attacker can
+              now compute.</p>
+            <div class="controls">
+              <button class="btn primary" id="sign">Sign the payment</button>
+              <button class="btn" id="bump" disabled>Fee bump: sign again</button>
+              <button class="btn ghost" id="reset">Reset</button>
+              <label class="toggle"><input type="checkbox" id="book" /> Wallet keeps a leaf book</label>
+            </div>
+            <div class="readout" id="readout" aria-live="polite">No signatures yet. The key is safe.</div>
+          </div>
+          <figure class="fig">
+            <div class="fig-head"><span class="fig-no">Fig. 3</span> 35 hash chains of a WOTS+ key (n = 16)</div>
+            <canvas id="chains" width="560" height="300" role="img" aria-label="WOTS+ hash chains with revealed positions"></canvas>
+            <figcaption>Columns: 32 message digits and 3 checksum digits. Rows: chain positions 0 (bottom) to 15.</figcaption>
+          </figure>
+        </div>
+        <h3 class="sub">We did it for real</h3>
+        <p><code>examples/forge.rs</code> puts a coin in a WOTS+ P2MR leaf, signs a payment and one fee bump, then grinds
+          a transaction paying the attacker until its sighash fits. It completes the forged signature and runs it through
+          the crate's own verifier. Four cloud cores, test data only:</p>
+        <div class="scroll"><table class="runs" id="runs"></table></div>
+        <div class="rule-box">
+          <b>Design rule.</b> A one-time key signs once, whatever happens: no fee bump, no re-sign after eviction or a reorg.
+          Pay fees with child-pays-for-parent, keep several one-time leaves per output (eight leaves cost 96 bytes), or
+          keep a stateless leaf (SLH-DSA, ML-DSA) for re-signing. The crate enforces it: a WOTS+ key cannot sign without a
+          permit from the <em>leaf book</em>, a journal that is written to disk before the signature exists.
+        </div>
+      </div>
+    </section>
+
+    <section id="migrate" class="wrap section">
+      <p class="eyebrow">4 · Moving every coin</p>
+      <h2>Migration costs ordinary block space, for months.</h2>
+      <div class="two">
+        <div>
+          <p>Moving a coin to P2MR is a normal spend with today's signature. The big post-quantum signature comes later,
+            when the new coin is spent. So the time it takes depends on the old output type, and on how much of each block
+            migration gets.</p>
+          <div class="field">
+            <label for="share">Share of every block given to migration: <b id="share-v">25%</b></label>
+            <input type="range" id="share" min="5" max="100" step="5" value="25" />
+          </div>
+          <div class="field">
+            <label for="itype">Every unspent output is a…</label>
+            <select id="itype"></select>
+          </div>
+          <div class="field">
+            <label><input type="checkbox" id="batched" checked /> Batched (many inputs per transaction)</label>
+          </div>
+        </div>
+        <div>
+          <div class="mig" id="mig"></div>
+          <p class="note">For <span id="utxos"></span> unspent outputs (ByKaranteli, block 978,828, secondary source).
+            BIP 361 proposes stopping sends to vulnerable outputs 160,000 blocks after activation.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="evidence" class="band">
+      <div class="wrap">
+        <p class="eyebrow">5 · Evidence</p>
+        <h2>Every claim carries a label, and CI checks the numbers.</h2>
+        <div class="cards">
+          <div class="card"><span class="chip measured">Measured</span><h3>BIP 360's own vectors</h3>
+            <p>Tree roots, addresses and control blocks; 10 signature messages; 12 signed inputs verified; all 11 invalid
+              spends rejected for the stated reason. Every post-quantum key in the vectors checks out as SLH-DSA-SHAKE-128s.</p></div>
+          <div class="card"><span class="chip measured">Measured</span><h3>Model = real bytes</h3>
+            <p>Signed spends for SLH-DSA, ML-DSA, WOTS+ and Schnorr match the block-space model's witness bytes and
+              transaction weight exactly.</p></div>
+          <div class="card"><span class="chip measured">Measured</span><h3>No mutated witness passes</h3>
+            <p>Flipped bits, truncated, dropped, duplicated and appended witness items: every one rejected, none panics.</p></div>
+          <div class="card"><span class="chip proven">Proven</span><h3>Why reuse breaks WOTS+</h3>
+            <p>After k signatures, any digest dominating the per-chain minima can be signed. Exact forging work is computed
+              in <code>model/wots_reuse.py</code> and checked against brute force.</p></div>
+        </div>
+        <h3 class="sub">Timings from the crate</h3>
+        <div class="scroll"><table class="runs" id="bench"></table></div>
+        <p class="note">Medians on one core of a 4-vCPU cloud Xeon. “Verify spend” is the whole input check: control block,
+          sighash and signature. Schnorr uses the pure-Rust k256 crate, not Bitcoin Core's libsecp256k1.</p>
+      </div>
+    </section>
+
+    <section id="build" class="wrap section">
+      <p class="eyebrow">6 · Build</p>
+      <h2>A Rust crate for post-quantum P2MR spends.</h2>
+      <div class="two">
+        <div>
+          <ul class="list">
+            <li><b>P2MR</b>: trees, <code>bc1z</code> addresses, control blocks, spend verification (BIP 360).</li>
+            <li><b>Sighash</b>: the BIP 341 script-path message, every hash type.</li>
+            <li><b>Schemes</b>: SLH-DSA-SHAKE-128s (0x7f, as BIP 360's vectors), SLH-DSA-SHA2-128s, ML-DSA-44, WOTS+ n=16 and n=32.</li>
+            <li><b>Leaf book</b>: one-time keys sign once, enforced by the type system and a synced journal.</li>
+            <li><b>Forge</b>: the fee-bump attack, end to end.</li>
+          </ul>
+          <p class="note">The post-quantum opcodes are not part of Bitcoin. They are this project's assignments for
+            regtest and our own signet, so nothing here can move real coins.</p>
+        </div>
+<pre class="code"><code>git clone https://github.com/Kshot3000/Tesseract-on-Bitcoin
+cd Tesseract-on-Bitcoin
+cargo test --release            # BIP 360 vectors, spends, mutations
+cargo run --release --example forge -- 2   # one fee bump, then a forgery
+cargo run --release --example bench
+python3 scripts/check_paper.py  # the paper's numbers = the models</code></pre>
+      </div>
+      <h3 class="sub">Next</h3>
+      <p>Our own signet with a post-quantum opcode, so every size on this page becomes a mined transaction; a UTXO exposure
+        scan; the OP_CAT Winternitz demo on Bitcoin Inquisition signet; and smaller hash-based parameter sets
+        (Kudinov &amp; Nick, ePrint 2025/2203).</p>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p><b>Tesseract on Bitcoin</b> · research prototype, not audited · Apache-2.0 ·
+        <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin">GitHub</a> ·
+        <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/whitepaper.md">White paper</a> ·
+        <a href="https://kshot3000.github.io/Tesseract/">Tesseract</a></p>
+      <p class="note">Nothing here is investment advice or a deployed system. Experiments use test coins on regtest or
+        signet only. Sources: BIP 340–342, 360, 361; FIPS 204, 205; Kudinov &amp; Nick (ePrint 2025/2203); conduition
+        (bitcoindev, June 2025).</p>
+    </div>
+  </footer>
+  <script src="data.js?v=2"></script>
+  <script src="app.js?v=2"></script>
+</body>
+</html>

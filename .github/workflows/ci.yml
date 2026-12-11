@@ -14,3 +14,18 @@ jobs:
       # Every table and inline figure in docs/whitepaper.md must be what the models print.
       - run: python3 scripts/check_paper.py
       - run: python3 -m unittest discover -s tests -v
+  crate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets --release -- -D warnings
+      # BIP 360's own vectors, end-to-end spends for every scheme, model parity, mutation test.
+      - run: cargo test --release
+      # One fee bump with a WOTS+ key, then a forged spend that the verifier accepts.
+      # Seed 2 needs under a million attempts, so this stays fast.
+      - run: cargo run --release --example forge -- 2 4 2 | tee forge.txt && grep -q "forged_spend=ACCEPTED" forge.txt
+      - run: cargo run --release --example bench -- 5

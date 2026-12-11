@@ -80,7 +80,7 @@ def output_bytes(script_len=P2MR_SCRIPT_PUBKEY):
 class Scheme:
     key: str
     name: str
-    pk: int  # bytes in the leaf script
+    pk: int  # bytes in the leaf script (WOTS+: public seed + root, 2n, as src/wots.rs)
     sig: int  # bytes on the witness stack
     pq: bool  # survives Shor
     stateful: bool  # one-time or few-time: reuse breaks it
@@ -97,8 +97,8 @@ SCHEMES = [
     Scheme("mldsa44", "ML-DSA-44", 1312, 2420, True, False, "FIPS 204", 39.5),
     Scheme("slh128s", "SLH-DSA-SHA2-128s", 32, 7856, True, False, "FIPS 205", 464.3),
     Scheme("slh128f", "SLH-DSA-SHA2-128f", 32, 17088, True, False, "FIPS 205", 967.0),
-    Scheme("wots16", "WOTS+ n=16 (Tesseract parameters)", 16, 560, True, True, "Tesseract src/wots.rs"),
-    Scheme("wots32", "WOTS+ n=32, w=16", 32, 2144, True, True, "67 chains x 32 B"),
+    Scheme("wots16", "WOTS+ n=16 (Tesseract parameters)", 32, 560, True, True, "Tesseract src/wots.rs"),
+    Scheme("wots32", "WOTS+ n=32, w=16", 64, 2144, True, True, "67 chains x 32 B"),
     Scheme(
         "wotscat",
         "WOTS via OP_CAT (conduition prototype)",

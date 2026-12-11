@@ -1,7 +1,20 @@
 # Tesseract on Bitcoin: what it takes to make Bitcoin's signatures post-quantum
 
-White paper, draft 0.1, 11 December 2026. Research prototype, not audited. Nothing here runs
+White paper, draft 0.2, 11 December 2026. Research prototype, not audited. Nothing here runs
 on mainnet; any experiment uses test coins on regtest or signet only.
+
+Draft 0.2 adds the code. `tesseract-bitcoin`, a Rust crate in this repository, builds P2MR outputs,
+signs them with SLH-DSA, ML-DSA and WOTS+ leaves, and verifies spends:
+- **It passes BIP 360's own test vectors**: tree roots, addresses and control blocks, every
+  signature message, 12 signed inputs, and all 11 invalid spends for the stated reason. The
+  post-quantum vectors' keys turn out to be SLH-DSA-SHAKE-128s keys (section 3).
+- **The model is now measured.** Real signed spends match section 4's witness bytes and
+  transaction weight exactly, for every scheme the crate implements.
+- **The fee-bump attack works end to end.** After one fee bump, the crate's own verifier accepts a
+  forged spend paying the attacker, in a median of 3.9<!-- fig:forge_k2_median_s --> seconds on four
+  cores (section 6.1).
+- **The leaf book** enforces design rule 2: a one-time key cannot sign without a permit, and the
+  permit exists only once the key is recorded on disk.
 
 ## Abstract
 
@@ -11,14 +24,15 @@ encrypting peer connections. Shor's algorithm breaks every one of these. Hashing
 transaction and block identifiers, Merkle trees) is untouched. This paper takes the method of
 [Tesseract](https://github.com/Kshot3000/Tesseract), our post-quantum design for Cardano and
 Midnight consensus, and applies it to Bitcoin. We list every elliptic-curve dependency, name its
-replacement, and label each claim by how well it is supported.
+replacement, and label each claim by how well it is supported. The repository's Rust crate implements
+the replacement for spending signatures and checks itself against BIP 360's own test vectors.
 
 The output type is settled enough to build on. BIP 360's Pay-to-Merkle-Root (P2MR) removes
 Taproot's key path, which leaves room for a post-quantum signature opcode. What no proposal yet
 settles is the cost, and four results follow from the arithmetic and one experiment:
 
 1. **Block space.** With every spend moved to a post-quantum signature, a block holds between
-   ×1.8<!-- fig:wots16_ratio --> and ×28.7<!-- fig:slh128f_ratio --> fewer ordinary payments than today, depending on the scheme. Today a block holds
+   ×1.9<!-- fig:wots16_ratio --> and ×28.7<!-- fig:slh128f_ratio --> fewer ordinary payments than today, depending on the scheme. Today a block holds
    6,493<!-- fig:today_tx_per_block --> one-input, two-output payments. With ML-DSA-44 it holds
    931<!-- fig:mldsa44_tx_per_block -->, and with SLH-DSA-128s 473<!-- fig:slh128s_tx_per_block -->
    (section 4).
@@ -31,8 +45,10 @@ settles is the cost, and four results follow from the arithmetic and one experim
    key, and that hands the key away. After two signatures from one Tesseract-sized WOTS+ key, an
    attacker with an ordinary computer forges a third in a median of
    2^29.2<!-- fig:reuse_n16_k2_median --> hash attempts, and in the easiest tenth of cases in
-   2^17.9<!-- fig:reuse_n16_k2_p10 --> (section 6, measured). A wallet must never sign twice with one
-   leaf. We give the rule and its cost.
+   2^17.9<!-- fig:reuse_n16_k2_p10 --> (section 6, measured). We then ran the attack: in
+   3<!-- fig:forge_k2_accepted --> of 3<!-- fig:forge_k2_runs --> runs, a forged spend passed the verifier,
+   the slowest after 9.9<!-- fig:forge_k2_max_s --> seconds on four cores. A wallet must never sign twice
+   with one leaf. We give the rule, its cost, and code that enforces it.
 4. **Migration takes months of block space.** Moving all of today's roughly
    162<!-- fig:utxo_count_m --> million unspent outputs to post-quantum outputs takes
    65<!-- fig:migrate_best_days --> to 226<!-- fig:migrate_worst_days --> days of entire blocks,
@@ -90,7 +106,25 @@ against long-exposure attacks only, and that short-exposure protection "may requ
 introduction of post-quantum signatures".
 
 We take P2MR as the output and add one assumption: a soft fork that redefines one `OP_SUCCESSx`
-opcode as a post-quantum signature check. The leaf script is `<public key> OP_CHECKSIG_PQ`.
+opcode as a post-quantum signature check. The leaf script is `<public key> OP_CHECKSIG_PQ`. The
+signature signs the same 32-byte BIP 341 script-path sighash a Schnorr signature would, and may
+carry one trailing hash-type byte under the same rule.
+
+The crate uses these opcodes, for regtest and our own signet only:
+
+| Opcode | Check | Public key (B) | Signature (B) | Why this opcode |
+|---|---|---|---|---|
+| `0x7f` | SLH-DSA-SHAKE-128s | 32 | 7,856 | BIP 360's reference vectors put `<32-byte key> 0x7f` in their post-quantum trees |
+| `0xba` | SLH-DSA-SHA2-128s | 32 | 7,856 | Ours |
+| `0xbb` | ML-DSA-44 | 1,312 | 2,420 | Ours |
+| `0xbc` | WOTS+ n=16 (one-time) | 32 | 560 | Ours |
+| `0xbd` | WOTS+ n=32 (one-time) | 64 | 2,144 | Ours |
+
+**[Measured]** BIP 360's `p2mr_pqc_construction.json` gives a 64-byte private key for each
+`<key> 0x7f` leaf. The crate loads every one as an SLH-DSA-SHAKE-128s key, whose public root is
+recomputed from its seeds, and checks that it matches the leaf and signs
+(`tests/bip360_vectors.rs`). As SHA2-128s keys they fail that check. BIP 360's text names no scheme;
+this is what its vectors use. A WOTS+ public key is its public seed followed by its root, 2n bytes.
 
 **[Cited]** Two tapscript rules from BIP 342 shape that opcode:
 
@@ -109,9 +143,11 @@ The model counts bytes exactly as Bitcoin serialises them. It uses the BIP 141 w
 standards. The anchors are the BIPs' own worked examples. A Taproot key-path input is
 57.5<!-- fig:p2tr_keypath_input_vb --> vB. BIP 360's one-signature P2MR witness is
 103<!-- fig:p2mr_schnorr_witness --> bytes, plus 32 per tree level, plus 2 from depth 8.
-`tests/test_models.py` checks all of these. **[Estimate]** for everything below. Each scheme is
-priced in its plainest form: the public key in the leaf script and the signature on the witness
-stack.
+`tests/test_models.py` checks all of these. **[Estimate]** for everything below, except where the
+crate confirms it: for Schnorr, SLH-DSA, ML-DSA and both WOTS+ sizes, `tests/pq_spends.rs` signs
+a real payment and checks its witness bytes and weight against this table, byte for byte
+**[Measured]**. Each scheme is priced in its plainest form: the public key in the leaf script and
+the signature on the witness stack.
 
 ### 4.1 One payment
 
@@ -148,7 +184,7 @@ What the table says:
   ML-DSA-44 costs ×7.0<!-- fig:mldsa44_ratio -->. SLH-DSA-128s, the scheme whose security rests on
   hash functions alone, costs ×13.7<!-- fig:slh128s_ratio -->. That is
   2,015<!-- fig:slh128s_input_vb --> vB for one input.
-- **WOTS+ is the cheapest option by far** (×1.8<!-- fig:wots16_ratio -->), but it is one-time.
+- **WOTS+ is the cheapest option by far** (×1.9<!-- fig:wots16_ratio -->), but it is one-time.
   Section 6 is about what that costs in practice.
 - **Smaller hash-based signatures are coming.** Kudinov and Nick (ePrint 2025/2203) tune SPHINCS+
   for Bitcoin by capping the number of signatures per key. They report significant savings over
@@ -215,6 +251,19 @@ about 0.22<!-- fig:slh128s_cpu_s --> s of one core. The worst block today's rule
 weight units, and BIP 141 caps legacy sigops at 80,000. That block takes about
 3.85<!-- fig:worst_cpu_s --> s. Post-quantum signatures carry so many bytes per check that the
 weight limit caps their verification cost well below today's worst case.
+
+**[Measured]** The crate's own timings (`results/bench.md`, one core of a 4-vCPU cloud Xeon) cover
+the whole input check: control block, sighash and signature. SLH-DSA-SHAKE-128s, the variant BIP
+360's vectors use, verifies a spend in 1,422.6<!-- fig:bench_shake_verify --> µs. SLH-DSA-SHA2-128s
+takes 243.3<!-- fig:bench_sha2_verify --> µs, and ML-DSA-44 83.1<!-- fig:bench_mldsa_verify --> µs. A
+block of SLH-DSA-128s spends then takes 0.12<!-- fig:cpu_block_sha2_s --> s (SHA2) to
+0.67<!-- fig:cpu_block_shake_s --> s (SHAKE) of one core. The worst-case block of 80,000 Schnorr checks
+takes about 5.2<!-- fig:cpu_worst_crate_s --> s with the same library: the pure-Rust k256 crate,
+64.5<!-- fig:bench_schnorr_verify --> µs a check, slower than Bitcoin Core's libsecp256k1. So the
+conclusion holds with the crate's numbers too. One cost shows up only when signing: SLH-DSA-SHAKE-128s
+takes 1.44<!-- fig:bench_shake_sign_s --> s to sign on one core and SHA2-128s
+0.24<!-- fig:bench_sha2_sign_s --> s. A hardware wallet would be far slower. That favours SHA2 for
+the 0x7f opcode, or a smaller parameter set. **[Gap]**
 
 **Design rule 1 [Conjectured].** Charge a post-quantum check the standard 50 against the sigops
 budget. Each signature brings hundreds to thousands of witness bytes, and so far more budget than
@@ -285,6 +334,32 @@ whatever the reason. Three ways to meet that, cheapest first:
    is safe.
 
 A wallet that cannot keep state reliably should not use one-time keys at all.
+
+### 6.1 The attack, end to end
+
+**[Measured]** `examples/forge.rs` runs the whole attack against the crate, on made-up coins and
+in memory. A coin sits in a P2MR output whose single leaf is a WOTS+ n=16 key. The victim signs a
+payment, then a fee bump: two signatures. The crate's leaf book refuses the bump, so the example
+signs it without one, as a careless wallet would. The attacker then writes a transaction paying
+itself. It varies the lock time (block heights already past, so the transaction stays valid), its
+own output amount and, if those run out, which of its own addresses it pays, until the sighash's
+digits all reach the floors of Proposition 1. It completes the signature by hashing forward and
+hands the forged spend to `p2mr::verify_input`.
+
+In 3<!-- fig:forge_k2_accepted --> of 3<!-- fig:forge_k2_runs --> runs (seeds 1 to 10, raw output in
+`results/forge.md`), the verifier accepted the forged spend. The median run took
+3.9<!-- fig:forge_k2_median_s --> seconds and the slowest 9.9<!-- fig:forge_k2_max_s --> seconds, at
+16.7<!-- fig:forge_rate_m --> million attempts a second on four cloud cores. The hardest case needed
+2^26.8<!-- fig:forge_k2_max_log2 --> attempts. This matches section 6's exact computation: the work
+varies widely with the two signed digests, and the median case is minutes on one core.
+
+**The leaf book.** Design rule 2 is in the type system. `WotsKey::sign` takes a `Permit`, and only
+`LeafBook::reserve` makes one: it appends the key to a journal and syncs it to disk before
+returning. A second reservation for the same key is refused, in the same process or after a
+restart. A crash between reservation and signature burns the key; it never lets the key sign twice.
+A journal with any line the crate does not understand is refused, since a damaged journal could
+hide a used key. What it cannot catch is a journal restored from an older backup. Tesseract hit the
+same failure with its KES counter. **[Gap]**
 
 ## 7. Migration
 
@@ -385,7 +460,7 @@ need a redesign. **[Gap]**
 | # | Claim | Label | Where checked |
 |---|---|---|---|
 | B1 | The model reproduces BIP 360's witness sizes (103 + 32m, 105 + 32m from m = 8, the 32/34-byte saving) and the standard input sizes (57.5, 68, 148 vB) | **[Proven]** by test | `tests/test_models.py` |
-| B2 | A block holds ×1.8 (WOTS+ n=16) to ×28.7 (SLH-DSA-128f) fewer one-in, two-out payments than today | **[Estimate]** | section 4.1, `model/blockspace.py` |
+| B2 | A block holds ×1.9 (WOTS+ n=16) to ×28.7 (SLH-DSA-128f) fewer one-in, two-out payments than today | **[Estimate]** | section 4.1, `model/blockspace.py` |
 | B3 | A block full of post-quantum spends verifies faster than today's worst-case block | **[Measured]** inputs, **[Estimate]** totals | section 5 |
 | B4 | After k signatures, any digest dominating the per-chain minima can be signed | **[Proven]** | section 6 |
 | B5 | Two signatures from an n=16 WOTS+ key let anyone forge in a median of 2^29.2 attempts | **[Measured]** | `model/wots_reuse.py`, `results/wots_reuse.md` |
@@ -394,12 +469,17 @@ need a redesign. **[Gap]**
 | B8 | A post-quantum opcode in P2MR must lift BIP 342's 520-byte element limit | **[Cited]** BIP 342 | section 3 |
 | B9 | xpub derivation, key aggregation, Lightning revocation, silent payments and BIP 324 have no post-quantum drop-in | **[Gap]** | section 8, table 2 |
 | B10 | Proof of work, txids and Merkle proofs need no change | **[Cited]** | Aggarwal et al. 2017 |
+| B11 | The crate matches BIP 360's test vectors: construction, signature messages, signed and invalid spends | **[Measured]** | `tests/bip360_vectors.rs` |
+| B12 | BIP 360's post-quantum vector keys are SLH-DSA-SHAKE-128s keys | **[Measured]** | `tests/bip360_vectors.rs` |
+| B13 | Real signed spends match the block-space model byte for byte | **[Measured]** | `tests/pq_spends.rs` |
+| B14 | One fee bump with a WOTS+ n=16 key lets an attacker forge a spend the verifier accepts, in seconds on four cores | **[Measured]** | `examples/forge.rs`, `results/forge.md` |
+| B15 | No mutated witness among about 1,100 is accepted, and none panics | **[Measured]** | `tests/pq_spends.rs` |
 
 ## 10. What comes next
 
-1. **A Rust crate** with the leaf formats, WOTS+ over SHA-256 (Tesseract `src/wots.rs` already has
-   a SHA-256 instance), an SLH-DSA wrapper, used-leaf bookkeeping that refuses reuse, and fuzzing
-   of every parser.
+1. ~~A Rust crate~~ Done in draft 0.2: P2MR, sighash, SLH-DSA, ML-DSA, WOTS+, the leaf book and the
+   forgery. Still to do: coverage-guided fuzzing of every parser. The mutation test is a seeded
+   stand-in.
 2. **An exposure scan** of a node's UTXO set, to replace the secondary figures in section 7.1.
 3. **A signet with a post-quantum opcode**: `OP_SUCCESSx` redefined as an SLH-DSA or ML-DSA check
    in P2MR leaves, mined by us, test coins only. Every size in section 4 becomes a measured
