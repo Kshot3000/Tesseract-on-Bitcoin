@@ -1,0 +1,471 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index f787d3b..86041a3 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -76,6 +76,7 @@ add_library(bitcoin_consensus STATIC EXCLUDE_FROM_ALL
+   primitives/transaction.cpp
+   pubkey.cpp
+   script/interpreter.cpp
++  script/wots.cpp
+   script/script.cpp
+   script/script_error.cpp
+   uint256.cpp
+diff --git a/src/consensus/params.h b/src/consensus/params.h
+index 99096e0..77f7148 100644
+--- a/src/consensus/params.h
++++ b/src/consensus/params.h
+@@ -32,8 +32,11 @@ enum BuriedDeployment : int16_t {
+     // SCRIPT_VERIFY_WITNESS is enforced from genesis, but the check for downloading
+     // missing witness data is not. BIP 147 also relies on hardcoded activation height.
+     DEPLOYMENT_SEGWIT,
++    // Tesseract prototype WOTS+ opcode. Never active unless set by
++    // -testactivationheight=wots@H, and enforced on regtest only.
++    DEPLOYMENT_WOTS,
+ };
+-constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_SEGWIT; }
++constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_WOTS; }
+ 
+ enum DeploymentPos : uint16_t {
+     DEPLOYMENT_TESTDUMMY,
+@@ -108,6 +111,7 @@ struct Params {
+      * Note that segwit v0 script rules are enforced on all blocks except the
+      * BIP 16 exception blocks. */
+     int SegwitHeight;
++    int WotsHeight{std::numeric_limits<int>::max()};
+     /** Don't warn about unknown BIP 9 activations below this height.
+      * This prevents us from warning about the CSV, segwit and taproot activations. */
+     int MinBIP9WarningHeight;
+@@ -153,6 +157,8 @@ struct Params {
+             return CSVHeight;
+         case DEPLOYMENT_SEGWIT:
+             return SegwitHeight;
++        case DEPLOYMENT_WOTS:
++            return WotsHeight;
+         } // no default case, so the compiler can warn about missing cases
+         return std::numeric_limits<int>::max();
+     }
+diff --git a/src/deploymentinfo.cpp b/src/deploymentinfo.cpp
+index 551982b..08e613d 100644
+--- a/src/deploymentinfo.cpp
++++ b/src/deploymentinfo.cpp
+@@ -29,6 +29,8 @@ std::string DeploymentName(Consensus::BuriedDeployment dep)
+         return "csv";
+     case Consensus::DEPLOYMENT_SEGWIT:
+         return "segwit";
++    case Consensus::DEPLOYMENT_WOTS:
++        return "wots";
+     } // no default case, so the compiler can warn about missing cases
+     return "";
+ }
+@@ -43,6 +45,8 @@ std::optional<Consensus::BuriedDeployment> GetBuriedDeployment(const std::string
+         return Consensus::BuriedDeployment::DEPLOYMENT_DERSIG;
+     } else if (name == "cltv") {
+         return Consensus::BuriedDeployment::DEPLOYMENT_CLTV;
++    } else if (name == "wots") {
++        return Consensus::BuriedDeployment::DEPLOYMENT_WOTS;
+     } else if (name == "csv") {
+         return Consensus::BuriedDeployment::DEPLOYMENT_CSV;
+     }
+diff --git a/src/kernel/CMakeLists.txt b/src/kernel/CMakeLists.txt
+index d2a467f..37ae37c 100644
+--- a/src/kernel/CMakeLists.txt
++++ b/src/kernel/CMakeLists.txt
+@@ -48,6 +48,7 @@ add_library(bitcoinkernel
+   ../random.cpp
+   ../randomenv.cpp
+   ../script/interpreter.cpp
++  ../script/wots.cpp
+   ../script/script.cpp
+   ../script/script_error.cpp
+   ../script/sigcache.cpp
+diff --git a/src/kernel/chainparams.cpp b/src/kernel/chainparams.cpp
+index a071833..27e2193 100644
+--- a/src/kernel/chainparams.cpp
++++ b/src/kernel/chainparams.cpp
+@@ -92,6 +92,9 @@ void CChainParams::ApplyDeploymentOptions(const DeploymentOptions& opts)
+         case Consensus::BuriedDeployment::DEPLOYMENT_CSV:
+             consensus.CSVHeight = int{height};
+             break;
++        case Consensus::BuriedDeployment::DEPLOYMENT_WOTS:
++            consensus.WotsHeight = int{height};
++            break;
+         }
+     }
+ 
+diff --git a/src/policy/policy.cpp b/src/policy/policy.cpp
+index 83ceb63..0521bc5 100644
+--- a/src/policy/policy.cpp
++++ b/src/policy/policy.cpp
+@@ -16,6 +16,7 @@
+ #include <script/interpreter.h>
+ #include <script/script.h>
+ #include <script/solver.h>
++#include <script/wots.h>
+ #include <serialize.h>
+ #include <span.h>
+ #include <tinyformat.h>
+@@ -262,7 +263,7 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
+     return state;
+ }
+ 
+-bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs)
++bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, bool wots_active)
+ {
+     if (tx.IsCoinBase())
+         return true; // Coinbases are skipped
+@@ -331,12 +332,24 @@ bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs)
+             if (stack.size() >= 2) {
+                 // Script path spend (2 or more stack elements after removing optional annex)
+                 const auto& control_block = SpanPopBack(stack);
+-                SpanPopBack(stack); // Ignore script
++                const auto& leaf_script = SpanPopBack(stack);
+                 if (control_block.empty()) return false; // Empty control block is invalid
+                 if ((control_block[0] & TAPROOT_LEAF_MASK) == TAPROOT_LEAF_TAPSCRIPT) {
+                     // Leaf version 0xc0 (aka Tapscript, see BIP 342)
++                    // Tesseract prototype: a WOTS+ signature half is up to
++                    // 288 bytes, over the 80-byte standard limit. Only a
++                    // leaf actually containing OP_CHECKSIG_WOTS (0x50),
++                    // and only while it is active, gets the larger limit.
++                    size_t limit{MAX_STANDARD_TAPSCRIPT_STACK_ITEM_SIZE};
++                    if (wots_active) {
++                        const CScript script{leaf_script.begin(), leaf_script.end()};
++                        opcodetype opcode;
++                        for (auto pc{script.begin()}; script.GetOp(pc, opcode);) {
++                            if (opcode == OP_RESERVED) limit = WOTS_SIG_HI_SIZE;
++                        }
++                    }
+                     for (const auto& item : stack) {
+-                        if (item.size() > MAX_STANDARD_TAPSCRIPT_STACK_ITEM_SIZE) return false;
++                        if (item.size() > limit) return false;
+                     }
+                 }
+             } else if (stack.size() == 1) {
+diff --git a/src/policy/policy.h b/src/policy/policy.h
+index ea66fa4..3279d7e 100644
+--- a/src/policy/policy.h
++++ b/src/policy/policy.h
+@@ -170,7 +170,7 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
+ *
+ * Also enforce a maximum stack item size limit and no annexes for tapscript spends.
+ */
+-bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs);
++bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, bool wots_active = false);
+ /**
+  * Check whether this transaction spends any witness program but P2A, including not-yet-defined ones.
+  * May return `false` early for consensus-invalid transactions.
+diff --git a/src/script/interpreter.cpp b/src/script/interpreter.cpp
+index 98b16ec..3a6833f 100644
+--- a/src/script/interpreter.cpp
++++ b/src/script/interpreter.cpp
+@@ -11,6 +11,7 @@
+ #include <prevector.h>
+ #include <pubkey.h>
+ #include <script/script.h>
++#include <script/wots.h>
+ #include <serialize.h>
+ #include <span.h>
+ #include <tinyformat.h>
+@@ -1066,6 +1067,40 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript&
+                 }
+                 break;
+ 
++                case OP_RESERVED: // 0x50, OP_SUCCESS80
++                {
++                    // Tesseract prototype OP_CHECKSIG_WOTS. Outside tapscript,
++                    // or without the flag, stock behaviour: execution fails
++                    // here (tapscript without the flag never reaches this,
++                    // OP_SUCCESS handling in ExecuteWitnessScript wins).
++                    if (sigversion != SigVersion::TAPSCRIPT || !(flags & SCRIPT_VERIFY_WOTS))
++                        return set_error(serror, SCRIPT_ERR_BAD_OPCODE);
++                    // (sig_lo sig_hi key -- bool)
++                    if (stack.size() < 3)
++                        return set_error(serror, SCRIPT_ERR_INVALID_STACK_OPERATION);
++                    const valtype sig_lo = stacktop(-3);
++                    const valtype sig_hi = stacktop(-2);
++                    const valtype key = stacktop(-1);
++                    if (key.size() != WOTS_KEY_SIZE)
++                        return set_error(serror, SCRIPT_ERR_WOTS_MALFORMED);
++                    bool fSuccess = false;
++                    if (!sig_lo.empty() || !sig_hi.empty()) {
++                        if (sig_lo.size() != WOTS_SIG_LO_SIZE || sig_hi.size() != WOTS_SIG_HI_SIZE)
++                            return set_error(serror, SCRIPT_ERR_WOTS_MALFORMED);
++                        assert(execdata.m_validation_weight_left_init);
++                        execdata.m_validation_weight_left -= VALIDATION_WEIGHT_PER_SIGOP_PASSED;
++                        if (execdata.m_validation_weight_left < 0)
++                            return set_error(serror, SCRIPT_ERR_TAPSCRIPT_VALIDATION_WEIGHT);
++                        valtype sig{sig_lo};
++                        sig.insert(sig.end(), sig_hi.begin(), sig_hi.end());
++                        if (!checker.CheckWOTSSignature(sig, key, execdata, serror)) return false;
++                        fSuccess = true;
++                    }
++                    popstack(stack); popstack(stack); popstack(stack);
++                    stack.push_back(fSuccess ? vchTrue : vchFalse);
++                }
++                break;
++
+                 case OP_CHECKSIG:
+                 case OP_CHECKSIGVERIFY:
+                 {
+@@ -1751,6 +1786,21 @@ bool GenericTransactionSignatureChecker<T>::CheckSchnorrSignature(std::span<cons
+     return true;
+ }
+ 
++template <class T>
++bool GenericTransactionSignatureChecker<T>::CheckWOTSSignature(std::span<const unsigned char> sig, std::span<const unsigned char> key, ScriptExecutionData& execdata, ScriptError* serror) const
++{
++    uint256 sighash;
++    if (!this->txdata) return HandleMissingData(m_mdb);
++    // SIGHASH_DEFAULT only; the signature carries no hash-type byte.
++    if (!SignatureHashSchnorr(sighash, execdata, *txTo, nIn, SIGHASH_DEFAULT, SigVersion::TAPSCRIPT, *this->txdata, m_mdb)) {
++        return set_error(serror, SCRIPT_ERR_WOTS_SIG);
++    }
++    if (!VerifyWOTSSignature(key, std::span<const unsigned char>{sighash.begin(), sighash.size()}, sig)) {
++        return set_error(serror, SCRIPT_ERR_WOTS_SIG);
++    }
++    return true;
++}
++
+ template <class T>
+ bool GenericTransactionSignatureChecker<T>::CheckLockTime(const CScriptNum& nLockTime) const
+ {
+@@ -1853,7 +1903,7 @@ static bool ExecuteWitnessScript(const std::span<const valtype>& stack_span, con
+                 return set_error(serror, SCRIPT_ERR_BAD_OPCODE);
+             }
+             // New opcodes will be listed here. May use a different sigversion to modify existing opcodes.
+-            if (IsOpSuccess(opcode)) {
++            if (IsOpSuccess(opcode) && !(opcode == OP_RESERVED && (flags & SCRIPT_VERIFY_WOTS))) {
+                 if (flags & SCRIPT_VERIFY_DISCOURAGE_OP_SUCCESS) {
+                     return set_error(serror, SCRIPT_ERR_DISCOURAGE_OP_SUCCESS);
+                 }
+@@ -2200,6 +2250,7 @@ const std::map<std::string, script_verify_flag_name>& ScriptFlagNamesToEnum()
+         FLAG_NAME(DISCOURAGE_UPGRADABLE_PUBKEYTYPE),
+         FLAG_NAME(DISCOURAGE_OP_SUCCESS),
+         FLAG_NAME(DISCOURAGE_UPGRADABLE_TAPROOT_VERSION),
++        FLAG_NAME(WOTS),
+     };
+ #undef FLAG_NAME
+     return g_names_to_enum;
+diff --git a/src/script/interpreter.h b/src/script/interpreter.h
+index 47d9bfb..145eb7e 100644
+--- a/src/script/interpreter.h
++++ b/src/script/interpreter.h
+@@ -146,6 +146,10 @@ enum class script_verify_flag_name : uint8_t {
+     // Making unknown public key versions (in BIP 342 scripts) non-standard
+     SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_PUBKEYTYPE,
+ 
++    // Tesseract prototype: OP_SUCCESS80 (0x50) is OP_CHECKSIG_WOTS in
++    // tapscript. Regtest only; see GetBlockScriptFlags.
++    SCRIPT_VERIFY_WOTS,
++
+     // Constants to point to the highest flag in use. Add new flags above this line.
+     //
+     SCRIPT_VERIFY_END_MARKER
+@@ -285,6 +289,11 @@ public:
+         return false;
+     }
+ 
++    virtual bool CheckWOTSSignature(std::span<const unsigned char> sig, std::span<const unsigned char> key, ScriptExecutionData& execdata, ScriptError* serror = nullptr) const
++    {
++        return false;
++    }
++
+     virtual bool CheckLockTime(const CScriptNum& nLockTime) const
+     {
+          return false;
+@@ -330,6 +339,7 @@ public:
+     GenericTransactionSignatureChecker(const T* txToIn, unsigned int nInIn, const CAmount& amountIn, const PrecomputedTransactionData& txdataIn, MissingDataBehavior mdb) : txTo(txToIn), m_mdb(mdb), nIn(nInIn), amount(amountIn), txdata(&txdataIn) {}
+     bool CheckECDSASignature(const std::vector<unsigned char>& scriptSig, const std::vector<unsigned char>& vchPubKey, const CScript& scriptCode, SigVersion sigversion) const override;
+     bool CheckSchnorrSignature(std::span<const unsigned char> sig, std::span<const unsigned char> pubkey, SigVersion sigversion, ScriptExecutionData& execdata, ScriptError* serror = nullptr) const override;
++    bool CheckWOTSSignature(std::span<const unsigned char> sig, std::span<const unsigned char> key, ScriptExecutionData& execdata, ScriptError* serror = nullptr) const override;
+     bool CheckLockTime(const CScriptNum& nLockTime) const override;
+     bool CheckSequence(const CScriptNum& nSequence) const override;
+ };
+@@ -355,6 +365,10 @@ public:
+         return m_checker.CheckSchnorrSignature(sig, pubkey, sigversion, execdata, serror);
+     }
+ 
++    bool CheckWOTSSignature(std::span<const unsigned char> sig, std::span<const unsigned char> key, ScriptExecutionData& execdata, ScriptError* serror = nullptr) const override
++    {
++        return m_checker.CheckWOTSSignature(sig, key, execdata, serror);
++    }
+     bool CheckLockTime(const CScriptNum& nLockTime) const override
+     {
+         return m_checker.CheckLockTime(nLockTime);
+diff --git a/src/script/script_error.cpp b/src/script/script_error.cpp
+index 7fa1274..94d066a 100644
+--- a/src/script/script_error.cpp
++++ b/src/script/script_error.cpp
+@@ -105,6 +105,10 @@ std::string ScriptErrorString(const ScriptError serror)
+             return "Invalid Schnorr signature";
+         case SCRIPT_ERR_TAPROOT_WRONG_CONTROL_SIZE:
+             return "Invalid Taproot control block size";
++        case SCRIPT_ERR_WOTS_SIG:
++            return "Invalid WOTS+ signature";
++        case SCRIPT_ERR_WOTS_MALFORMED:
++            return "Malformed WOTS+ signature or key";
+         case SCRIPT_ERR_TAPSCRIPT_VALIDATION_WEIGHT:
+             return "Too much signature validation relative to witness weight";
+         case SCRIPT_ERR_TAPSCRIPT_CHECKMULTISIG:
+diff --git a/src/script/script_error.h b/src/script/script_error.h
+index 60ab3e5..b4be60a 100644
+--- a/src/script/script_error.h
++++ b/src/script/script_error.h
+@@ -79,6 +79,8 @@ typedef enum ScriptError_t
+     SCRIPT_ERR_TAPSCRIPT_CHECKMULTISIG,
+     SCRIPT_ERR_TAPSCRIPT_MINIMALIF,
+     SCRIPT_ERR_TAPSCRIPT_EMPTY_PUBKEY,
++    SCRIPT_ERR_WOTS_SIG,
++    SCRIPT_ERR_WOTS_MALFORMED,
+ 
+     /* Constant scriptCode */
+     SCRIPT_ERR_OP_CODESEPARATOR,
+diff --git a/src/script/wots.cpp b/src/script/wots.cpp
+new file mode 100644
+index 0000000..e599e16
+--- /dev/null
++++ b/src/script/wots.cpp
+@@ -0,0 +1,81 @@
++// Tesseract on Bitcoin prototype. Research only; regtest only.
++#include <script/wots.h>
++
++#include <crypto/sha256.h>
++
++#include <array>
++#include <cstdint>
++#include <cstring>
++#include <string_view>
++#include <vector>
++
++namespace {
++constexpr size_t N{16};
++constexpr int W{16};
++constexpr size_t LEN{35};
++using Bytes16 = std::array<unsigned char, N>;
++
++void WriteLE(CSHA256& h, uint64_t v, size_t n)
++{
++    unsigned char b[8];
++    for (size_t i{0}; i < n; ++i) b[i] = static_cast<unsigned char>(v >> (8 * i));
++    h.Write(b, n);
++}
++// Tesseract framing: H(u32le(len tag) || tag || for each part: u64le(len) || part)
++Bytes16 Th(std::string_view tag, std::span<const unsigned char> pub_seed,
++           std::span<const uint64_t> addr,
++           std::span<const std::span<const unsigned char>> data)
++{
++    CSHA256 h;
++    WriteLE(h, tag.size(), 4);
++    h.Write(reinterpret_cast<const unsigned char*>(tag.data()), tag.size());
++    auto part = [&h](std::span<const unsigned char> p) {
++        WriteLE(h, p.size(), 8);
++        if (!p.empty()) h.Write(p.data(), p.size());
++    };
++    part(pub_seed);
++    std::vector<unsigned char> a;
++    for (uint64_t x : addr) for (int i{0}; i < 8; ++i) a.push_back(static_cast<unsigned char>(x >> (8 * i)));
++    part(a);
++    for (auto p : data) part(p);
++    unsigned char out[32];
++    h.Finalize(out);
++    Bytes16 r;
++    std::memcpy(r.data(), out, N);
++    return r;
++}
++} // namespace
++
++bool VerifyWOTSSignature(std::span<const unsigned char> key,
++                         std::span<const unsigned char> sighash,
++                         std::span<const unsigned char> sig)
++{
++    if (key.size() != WOTS_KEY_SIZE || sighash.size() != 32 || sig.size() != WOTS_SIG_SIZE) return false;
++    const auto ps{key.first(N)};
++    const std::array<uint64_t, 2> msg_addr{0, 0};
++    const std::array<std::span<const unsigned char>, 1> msg_data{sighash};
++    const Bytes16 digest{Th("tesseract/hkes/msg", ps, msg_addr, msg_data)};
++
++    std::array<int, LEN> d{};
++    for (size_t i{0}; i < N; ++i) { d[2 * i] = digest[i] >> 4; d[2 * i + 1] = digest[i] & 15; }
++    int csum{0};
++    for (size_t i{0}; i < 32; ++i) csum += W - 1 - d[i];
++    d[32] = (csum >> 8) & 15; d[33] = (csum >> 4) & 15; d[34] = csum & 15;
++
++    std::vector<unsigned char> ends;
++    ends.reserve(LEN * N);
++    for (size_t i{0}; i < LEN; ++i) {
++        Bytes16 x;
++        std::memcpy(x.data(), sig.data() + i * N, N);
++        for (int j{d[i]}; j < W - 1; ++j) {
++            const std::array<uint64_t, 5> addr{0, 0, 0, i, static_cast<uint64_t>(j)};
++            const std::array<std::span<const unsigned char>, 1> data{std::span<const unsigned char>{x}};
++            x = Th("tesseract/hkes/f", ps, addr, data);
++        }
++        ends.insert(ends.end(), x.begin(), x.end());
++    }
++    const std::array<uint64_t, 3> pk_addr{0, 0, 0};
++    const std::array<std::span<const unsigned char>, 1> pk_data{std::span<const unsigned char>{ends}};
++    const Bytes16 pk{Th("tesseract/hkes/wots-pk", ps, pk_addr, pk_data)};
++    return std::memcmp(pk.data(), key.data() + N, N) == 0;
++}
+diff --git a/src/script/wots.h b/src/script/wots.h
+new file mode 100644
+index 0000000..561dd58
+--- /dev/null
++++ b/src/script/wots.h
+@@ -0,0 +1,16 @@
++// Tesseract on Bitcoin prototype. Research only; regtest only.
++#ifndef BITCOIN_SCRIPT_WOTS_H
++#define BITCOIN_SCRIPT_WOTS_H
++#include <cstddef>
++#include <span>
++inline constexpr size_t WOTS_KEY_SIZE{32};   // 16-byte public seed || 16-byte pk
++inline constexpr size_t WOTS_SIG_LO_SIZE{272};
++inline constexpr size_t WOTS_SIG_HI_SIZE{288};
++inline constexpr size_t WOTS_SIG_SIZE{WOTS_SIG_LO_SIZE + WOTS_SIG_HI_SIZE};
++/** Verify Tesseract WOTS+ (SHA-256, n=16, w=16, 35 chains) over a
++ * 32-byte BIP 342 tapscript sighash. Byte-for-byte experiment/wots_btc.py
++ * in Kshot3000/Tesseract-on-Bitcoin. False on any malformed length. */
++bool VerifyWOTSSignature(std::span<const unsigned char> key,
++                         std::span<const unsigned char> sighash,
++                         std::span<const unsigned char> sig);
++#endif
+diff --git a/src/validation.cpp b/src/validation.cpp
+index c85a3af..b05882a 100644
+--- a/src/validation.cpp
++++ b/src/validation.cpp
+@@ -898,7 +898,7 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
+     }
+ 
+     // Check for non-standard witnesses.
+-    if (tx.HasWitness() && m_pool.m_opts.require_standard && !IsWitnessStandard(tx, m_view)) {
++    if (tx.HasWitness() && m_pool.m_opts.require_standard && !IsWitnessStandard(tx, m_view, bool(GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman) & SCRIPT_VERIFY_WOTS))) {
+         return state.Invalid(TxValidationResult::TX_WITNESS_MUTATED, "bad-witness-nonstandard");
+     }
+ 
+@@ -1133,7 +1133,12 @@ bool MemPoolAccept::PolicyScriptChecks(Workspace& ws)
+     const CTransaction& tx = *ws.m_ptx;
+     TxValidationState& state = ws.m_state;
+ 
+-    constexpr script_verify_flags scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
++    script_verify_flags scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
++    // Relay what consensus at the tip enforces for the prototype opcode;
++    // pre-activation OP_SUCCESS stays discouraged, unchanged from stock.
++    if (GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman) & SCRIPT_VERIFY_WOTS) {
++        scriptVerifyFlags |= SCRIPT_VERIFY_WOTS;
++    }
+ 
+     // Check input scripts and signatures.
+     // This is done last to help prevent CPU exhaustion denial-of-service attacks.
+@@ -2284,6 +2289,13 @@ script_verify_flags GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
+         flags |= SCRIPT_VERIFY_NULLDUMMY;
+     }
+ 
++    // Tesseract prototype WOTS+ opcode: regtest only, never any other
++    // network, and only from -testactivationheight=wots@H.
++    if (chainman.GetParams().GetChainType() == ChainType::REGTEST &&
++        DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_WOTS)) {
++        flags |= SCRIPT_VERIFY_WOTS;
++    }
++
+     return flags;
+ }
+ 

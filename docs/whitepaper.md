@@ -443,6 +443,30 @@ malicious holder of an exportable leaf secret can sign around any anchor
 software consults. This protects the honest wallet from itself; consensus
 still does not check the signature.
 
+**The check itself, in a patched node.** `core-patch/` is a 216-line patch
+against Bitcoin Core v32.1 that redefines `OP_SUCCESS80` in tapscript as
+`OP_CHECKSIG_WOTS`, behind a regtest-only buried deployment
+(`-testactivationheight=wots@H`; the flag is additionally gated to regtest
+in `GetBlockScriptFlags`). Same leaf and 272+288-byte signature split as
+above, SIGHASH_DEFAULT only, validation budget 50, empty signature pushes
+false, malformed sizes fail the script. Testing found a second policy wall
+the design had not priced: stock relay caps tapscript stack items at 80
+bytes, so a real WOTS+ spend was `bad-witness-nonstandard` even with
+consensus willing; while active, a leaf containing the opcode gets a
+288-byte item limit. **[Measured]** Two isolated regtest nodes, 40/40
+checks (`results/patched_core.md`): pre-activation, the forged all-zero
+spend still mines, stock behaviour unchanged; active, the valid spend
+(636 witness bytes, 1,186 WU) is allowed by the mempool, relayed and
+confirmed, and the forged, tampered-amount, wrong-leaf, malformed-split
+and empty spends are each rejected by both the mempool and a
+`generateblock` consensus attempt, chain height unmoved. The C++ verifier
+agrees with the Python reference on frozen vectors plus 500 deterministic
+mutations (539 checks). **[Gap]** Core's own unit and fuzz suites were not
+built in this container; annexes, code separators, other sighash types,
+multi-input spends and P2MR are unexercised. This is a prototype soft fork
+on regtest: Bitcoin is not quantum-resistant until its consensus adopts a
+check like this.
+
 ## 10. Claims register
 
 | # | Claim | Label | Where checked |
@@ -461,6 +485,7 @@ still does not check the signature.
 | B12 | A forged WOTS+ spend is rejected by our validator and accepted by stock Core consensus; the signature check needs a soft fork | **[Measured]** | section 9, `experiment/regtest_pq.py` |
 | B13 | A wallet rolled back to a pre-signing snapshot cannot re-sign an anchored leaf (real regtest spend, then refusal); unavailable/wrong-key/unanchored-history fail closed and eight clones racing one leaf release one signature | **[Measured]** | section 9, `results/regtest_anchor.md`, `tests/test_anchor.py` |
 | B14 | A production anchor adapter (separate machine, TPM/HSM, witness) and non-exportable leaf keys | **[Gap]** | section 9 |
+| B15 | Patched Core v32.1 (regtest-only WOTS+ opcode): valid spend relays and confirms; forged, tampered, wrong-leaf, malformed and empty spends rejected by mempool and consensus; pre-activation stock behaviour unchanged (40/40 node checks, 539 C++/Python vector checks) | **[Measured]** | section 9, `core-patch/`, `results/patched_core.md` |
 
 ## 11. What comes next
 
@@ -468,9 +493,8 @@ still does not check the signature.
    a SHA-256 instance), an SLH-DSA wrapper, used-leaf bookkeeping that refuses reuse, and fuzzing
    of every parser.
 2. **An exposure scan** of a node's UTXO set, to replace the secondary figures in section 7.1.
-3. **A patched node, then a signet with a post-quantum opcode**: first a Core fork where the
-   section 9 leaf's `OP_SUCCESS80` actually runs the WOTS+ check in consensus, so the forged
-   spend fails at the node; then `OP_SUCCESSx` checks for SLH-DSA or ML-DSA in P2MR leaves,
+3. **A signet with a post-quantum opcode**: the patched node exists (section 9, B15); next
+   `OP_SUCCESSx` checks for SLH-DSA or ML-DSA in P2MR leaves,
    mined by us, test coins only. Every size in section 4 becomes a measured transaction.
 4. **The OP_CAT WOTS demo** on Bitcoin Inquisition signet. It runs without a new opcode, and the
    reuse attack from section 6 can be shown against it with test coins.
