@@ -71,6 +71,29 @@ class BipAnchors(unittest.TestCase):
             if s.pq:
                 self.assertLess(tpb, base, name)
 
+    def test_wots16_model_is_the_implemented_leaf(self):
+        # Issue #3 slice 2: the leaf carries a 16-byte public seed next to
+        # the 16-byte compressed key, and the 560-byte signature rides as
+        # 272+288 so no element breaks BIP 342's 520-byte limit. The P2MR
+        # model plus Taproot's 32 extra control-block bytes (33 vs 1 at
+        # depth 0) must reproduce the measured regtest witness exactly
+        # (results/regtest_pq.md: 636 B), with no unexplained remainder.
+        s = bs.BY_KEY["wots16"]
+        self.assertEqual(s.pk, 32)
+        self.assertEqual(s.sig_elements, (272, 288))
+        self.assertTrue(all(n <= 520 for n in s.sig_elements))
+        self.assertEqual(bs.p2mr_witness(s), 604)
+        self.assertEqual(bs.p2mr_witness(s) + 32, 636)
+
+    def test_wots32_priced_with_seed_and_split(self):
+        # Hypothetical comparison row, priced like n=16: 32-byte seed +
+        # 32-byte key, 67 chains split chain-aligned under 520 bytes.
+        s = bs.BY_KEY["wots32"]
+        self.assertEqual(s.pk, 64)
+        self.assertEqual(sum(s.sig_elements), 67 * 32)
+        self.assertTrue(all(n <= 520 for n in s.sig_elements))
+        self.assertEqual(bs.p2mr_witness(s), 2227)
+
     def test_cli_refuses_unknown_argument(self):
         r = subprocess.run([sys.executable, str(ROOT / "model/blockspace.py"), "--bogus"], capture_output=True)
         self.assertEqual(r.returncode, 2)

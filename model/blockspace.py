@@ -87,6 +87,7 @@ class Scheme:
     source: str
     verify_us: float | None = None  # single-thread verify, Tesseract xeon-4core
     witness_override: int | None = None  # whole serialized witness, when cited as one number
+    sig_elements: tuple[int, ...] | None = None  # witness split, when the format fixes one
 
 
 # Verify timings: Tesseract bench/results/xeon-4core.json (4-core Xeon VM, one thread).
@@ -97,8 +98,17 @@ SCHEMES = [
     Scheme("mldsa44", "ML-DSA-44", 1312, 2420, True, False, "FIPS 204", 39.5),
     Scheme("slh128s", "SLH-DSA-SHA2-128s", 32, 7856, True, False, "FIPS 205", 464.3),
     Scheme("slh128f", "SLH-DSA-SHA2-128f", 32, 17088, True, False, "FIPS 205", 967.0),
-    Scheme("wots16", "WOTS+ n=16 (Tesseract parameters)", 16, 560, True, True, "Tesseract src/wots.rs"),
-    Scheme("wots32", "WOTS+ n=32, w=16", 32, 2144, True, True, "67 chains x 32 B"),
+    # WOTS+ leaf keys are public seed || compressed public key, not the
+    # compressed key alone (experiment/wots_btc.py; issue #3 slice 2).
+    # n=16 is the implemented format exactly: 16+16-byte key and the
+    # 272+288 signature split that keeps BIP 342's 520-byte element limit.
+    # n=32 is priced the same way for comparison -- 32+32-byte key, and its
+    # 67 chains split chain-aligned under 520 bytes (16 chains per element,
+    # then 3) -- but no n=32 opcode or signer exists in this repository.
+    Scheme("wots16", "WOTS+ n=16 (Tesseract parameters)", 32, 560, True, True,
+           "Tesseract src/wots.rs; experiment/wots_btc.py leaf", sig_elements=(272, 288)),
+    Scheme("wots32", "WOTS+ n=32, w=16", 64, 2144, True, True,
+           "67 chains x 32 B; 32 B seed + 32 B pk", sig_elements=(512, 512, 512, 512, 96)),
     Scheme(
         "wotscat",
         "WOTS via OP_CAT (conduition prototype)",
@@ -123,7 +133,15 @@ def p2mr_witness(s, depth=0):
     if s.witness_override is not None:
         return s.witness_override
     control = 1 + 32 * depth
-    return compact_size(3) + item(s.sig) + item(leaf_script(s)) + item(control)
+    elements = s.sig_elements if s.sig_elements is not None else (s.sig,)
+    if sum(elements) != s.sig:
+        raise ValueError(f"{s.key}: signature elements {elements} do not sum to {s.sig}")
+    return (
+        compact_size(len(elements) + 2)
+        + sum(item(n) for n in elements)
+        + item(leaf_script(s))
+        + item(control)
+    )
 
 
 def p2tr_keypath_witness():

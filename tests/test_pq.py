@@ -107,6 +107,23 @@ class TestWots(unittest.TestCase):
             self.assertFalse(w.wots_verify(s.pub_seed, s.pk, w.sighash_digest(s.pub_seed, b"\x11" * 32), bytes(560)))
             self.assertFalse(w.wots_verify(s.pub_seed, s.pk, bytes(16), sig[:-1]))
 
+    def test_key_material_and_sighash_lengths_are_enforced(self):
+        # Slice-2 review: generate() made the right sizes, but the
+        # constructor and helpers accepted anything.
+        for secret, ps in ((b"", bytes(16)), (bytes(31), bytes(16)),
+                           (bytes(32), bytes(15)), (bytes(32), bytes(17))):
+            with self.assertRaises(ValueError):
+                w.wots_public_key(secret, ps)
+            with self.assertRaises(ValueError):
+                w.wots_sign(secret, ps, bytes(16))
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError):
+                w.OneTimeSigner(td, b"short", bytes(16))
+        with self.assertRaises(ValueError):
+            w.sighash_digest(bytes(16), bytes(31))
+        with self.assertRaises(ValueError):
+            w.sighash_digest(bytes(15), bytes(32))
+
     def test_second_signature_is_refused_even_after_restart(self):
         with tempfile.TemporaryDirectory() as td:
             s = w.OneTimeSigner.generate(td)
