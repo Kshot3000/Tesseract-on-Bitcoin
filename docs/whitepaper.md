@@ -18,7 +18,7 @@ Taproot's key path, which leaves room for a post-quantum signature opcode. What 
 settles is the cost, and four results follow from the arithmetic and one experiment:
 
 1. **Block space.** With every spend moved to a post-quantum signature, a block holds between
-   ×1.8<!-- fig:wots16_ratio --> and ×28.7<!-- fig:slh128f_ratio --> fewer ordinary payments than today, depending on the scheme. Today a block holds
+   ×1.9<!-- fig:wots16_ratio --> and ×28.7<!-- fig:slh128f_ratio --> fewer ordinary payments than today, depending on the scheme. Today a block holds
    6,493<!-- fig:today_tx_per_block --> one-input, two-output payments. With ML-DSA-44 it holds
    931<!-- fig:mldsa44_tx_per_block -->, and with SLH-DSA-128s 473<!-- fig:slh128s_tx_per_block -->
    (section 4).
@@ -95,10 +95,11 @@ opcode as a post-quantum signature check. The leaf script is `<public key> OP_CH
 **[Cited]** Two tapscript rules from BIP 342 shape that opcode:
 
 - **The 520-byte limit.** No stack element may exceed 520 bytes, in the initial stack or in a
-  push. Every post-quantum signature in section 4 except WOTS+ n=16 is larger than that, and so are
-  the ML-DSA and FN-DSA public keys. BIP 342 allows a new opcode derived from `OP_SUCCESSx` to lift
-  the limit, because `OP_SUCCESSx` is checked before the size limits. So the opcode must lift it.
-  A new leaf version could lift it instead.
+  push. Every post-quantum signature in section 4 is larger than that as one element -- WOTS+ n=16
+  included, at 560 bytes -- and so are the ML-DSA and FN-DSA public keys. BIP 342 allows a new
+  opcode derived from `OP_SUCCESSx` to lift the limit, because `OP_SUCCESSx` is checked before
+  the size limits. A stateless opcode must lift it, or a new leaf version could. The WOTS+ leaf
+  in section 9 instead splits its signature 272+288 bytes and leaves the limit untouched.
 - **The sigops budget.** Each input gets a budget of 50 plus its witness size, and each signature
   check costs 50. Section 5 shows the budget is already safe for post-quantum checks.
 
@@ -126,8 +127,8 @@ The everyday payment has one input and two outputs:
 | P2MR leaf, ML-DSA-44 | 3,745 | 4,295 | 1,073.75 | 931 | ×7.0 |
 | P2MR leaf, SLH-DSA-SHA2-128s | 7,897 | 8,447 | 2,111.75 | 473 | ×13.7 |
 | P2MR leaf, SLH-DSA-SHA2-128f | 17,129 | 17,679 | 4,419.75 | 226 | ×28.7 |
-| P2MR leaf, WOTS+ n=16 (Tesseract parameters) | 585 | 1,135 | 283.75 | 3,524 | ×1.8 |
-| P2MR leaf, WOTS+ n=32, w=16 | 2,185 | 2,735 | 683.75 | 1,462 | ×4.4 |
+| P2MR leaf, WOTS+ n=16 (Tesseract parameters) | 604 | 1,154 | 288.50 | 3,466 | ×1.9 |
+| P2MR leaf, WOTS+ n=32, w=16 | 2,227 | 2,777 | 694.25 | 1,440 | ×4.5 |
 | P2MR leaf, WOTS via OP_CAT (conduition prototype) | 7,948 | 8,498 | 2,124.50 | 470 | ×13.8 |
 <!-- /table -->
 
@@ -148,7 +149,7 @@ What the table says:
   ML-DSA-44 costs ×7.0<!-- fig:mldsa44_ratio -->. SLH-DSA-128s, the scheme whose security rests on
   hash functions alone, costs ×13.7<!-- fig:slh128s_ratio -->. That is
   2,015<!-- fig:slh128s_input_vb --> vB for one input.
-- **WOTS+ is the cheapest option by far** (×1.8<!-- fig:wots16_ratio -->), but it is one-time.
+- **WOTS+ is the cheapest option by far** (×1.9<!-- fig:wots16_ratio -->), but it is one-time.
   Section 6 is about what that costs in practice.
 - **Smaller hash-based signatures are coming.** Kudinov and Nick (ePrint 2025/2203) tune SPHINCS+
   for Bitcoin by capping the number of signatures per key. They report significant savings over
@@ -399,12 +400,21 @@ refused, which is section 6's design rule made real.
 measured 66 witness bytes and 616 WU, exactly the model; P2WPKH measured
 107 and 657 against the model's 108 and 658 (a 71-byte DER signature where
 the model assumes 72). The WOTS+ spend measured a 636-byte witness and
-1,186 WU (297 vB) against the model's P2MR 585 and 1,135. All 51 extra bytes
-are accounted for: Taproot's 33-byte control block against P2MR's 1 (+32),
-the 16-byte public seed a real leaf must carry next to the 16-byte key the
-model priced (+16), and the extra length prefix from splitting the signature
-(+3). The public seed is a real correction to the model; the rest is the
-prototype's output type, not the scheme.
+1,186 WU (297 vB). Against the model as first written (P2MR 585 bytes and
+1,135 WU) all 51 extra bytes were accounted for: Taproot's 33-byte control
+block against P2MR's 1 (+32), the 16-byte public seed a real leaf must carry
+next to the 16-byte key the model priced (+16), and the extra length prefix
+from splitting the signature (+3). The slice-2 crypto review
+(`docs/crypto-review.md`) has since applied that correction: the model now
+prices the implemented leaf at 604 P2MR witness bytes, so the measured 636
+is the model plus Taproot's 32 control-block bytes exactly, pinned by a
+test. That review also records what the format does not yet earn: the
+deterministic 128-bit sighash compression is a birthday bound (about 2^64
+classical) against an attacker who knows the public seed before signing and
+can shape the transaction, with no per-signature randomizer of the kind
+SLH-DSA uses; chain starts are not bound to the public seed, so one secret
+must never be reused across seeds; and concrete multi-target bounds and
+Kudinov-Nick pricing are still owed. **[Gap]**
 
 **[Measured]** Core's mempool refused the OP_SUCCESS spend on policy
 ("OP_SUCCESSx reserved for soft-fork upgrades"); consensus accepted the block
@@ -472,20 +482,21 @@ check like this.
 | # | Claim | Label | Where checked |
 |---|---|---|---|
 | B1 | The model reproduces BIP 360's witness sizes (103 + 32m, 105 + 32m from m = 8, the 32/34-byte saving) and the standard input sizes (57.5, 68, 148 vB) | **[Proven]** by test | `tests/test_models.py` |
-| B2 | A block holds ×1.8 (WOTS+ n=16) to ×28.7 (SLH-DSA-128f) fewer one-in, two-out payments than today | **[Estimate]** | section 4.1, `model/blockspace.py` |
+| B2 | A block holds ×1.9 (WOTS+ n=16) to ×28.7 (SLH-DSA-128f) fewer one-in, two-out payments than today | **[Estimate]** | section 4.1, `model/blockspace.py` |
 | B3 | A block full of post-quantum spends verifies faster than today's worst-case block | **[Measured]** inputs, **[Estimate]** totals | section 5 |
 | B4 | After k signatures, any digest dominating the per-chain minima can be signed | **[Proven]** | section 6 |
 | B5 | Two signatures from an n=16 WOTS+ key let anyone forge in a median of 2^29.2 attempts | **[Measured]** | `model/wots_reuse.py`, `results/wots_reuse.md` |
 | B6 | Fee bumping by re-signing with a one-time key is unsafe; CPFP, leaf trees or a stateless fallback are safe | **[Proven]** from B4 for the unsafe part; **[Conjectured]** that the three options cover practice | section 6 |
 | B7 | Moving every output takes 65 to 226 days of full blocks | **[Estimate]** from a secondary UTXO count | section 7.2 |
-| B8 | A post-quantum opcode in P2MR must lift BIP 342's 520-byte element limit | **[Cited]** BIP 342 | section 3 |
+| B8 | A stateless post-quantum opcode in P2MR must lift BIP 342's 520-byte element limit; the WOTS+ leaf splits its signature instead | **[Cited]** BIP 342 | section 3 |
 | B9 | xpub derivation, key aggregation, Lightning revocation, silent payments and BIP 324 have no post-quantum drop-in | **[Gap]** | section 8, table 2 |
 | B10 | Proof of work, txids and Merkle proofs need no change | **[Cited]** | Aggarwal et al. 2017 |
-| B11 | On a real Core 32.1 regtest node, P2TR measured exactly the model (66 B / 616 WU) and a WOTS+ leaf spend measured 636 B / 1,186 WU, 51 B over the P2MR model, every byte accounted for | **[Measured]** | section 9, `results/regtest_pq.md` |
+| B11 | On a real Core 32.1 regtest node, P2TR measured exactly the model (66 B / 616 WU) and a WOTS+ leaf spend measured 636 B / 1,186 WU, exactly the corrected P2MR model (604 B, public seed and signature split included) plus the 32 extra Taproot control-block bytes | **[Measured]** | section 9, `results/regtest_pq.md` |
 | B12 | A forged WOTS+ spend is rejected by our validator and accepted by stock Core consensus; the signature check needs a soft fork | **[Measured]** | section 9, `experiment/regtest_pq.py` |
 | B13 | A wallet rolled back to a pre-signing snapshot cannot re-sign an anchored leaf (real regtest spend, then refusal); unavailable/wrong-key/unanchored-history fail closed and eight clones racing one leaf release one signature | **[Measured]** | section 9, `results/regtest_anchor.md`, `tests/test_anchor.py` |
 | B14 | A production anchor adapter (separate machine, TPM/HSM, witness) and non-exportable leaf keys | **[Gap]** | section 9 |
 | B15 | Patched Core v32.1 (regtest-only WOTS+ opcode): valid spend relays and confirms; forged, tampered, wrong-leaf, malformed and empty spends rejected by mempool and consensus; pre-activation stock behaviour unchanged (40/40 node checks, 539 C++/Python vector checks) | **[Measured]** | section 9, `core-patch/`, `results/patched_core.md` |
+| B16 | The deterministic 128-bit sighash compression has no per-signature randomizer (birthday bound if the seed is known pre-signing), chain starts are not bound to the public seed, and concrete multi-target bounds are owed | **[Gap]** | `docs/crypto-review.md` |
 
 ## 11. What comes next
 

@@ -12,6 +12,7 @@ coins on regtest or signet only. No keys or seeds belong in this repository.
 ## Read
 
 - [`docs/whitepaper.md`](docs/whitepaper.md): draft 0.1 of the white paper.
+- [`docs/crypto-review.md`](docs/crypto-review.md): slice-2 review of the WOTS+ leaf — the model now prices the implemented leaf exactly; the 128-bit digest and seed-binding findings stay open design decisions.
 - [`results/blockspace.md`](results/blockspace.md): block-space tables (bytes, weight, payments
   per block, verification time, migration time).
 - [`results/wots_reuse.md`](results/wots_reuse.md): what a second signature from one WOTS+ key
@@ -27,7 +28,7 @@ coins on regtest or signet only. No keys or seeds belong in this repository.
 
 | Finding | Label |
 |---|---|
-| Post-quantum spends fit ×1.8 to ×28.7 fewer payments per block than today, depending on the scheme | Estimate |
+| Post-quantum spends fit ×1.9 to ×28.7 fewer payments per block than today, depending on the scheme | Estimate |
 | A block full of post-quantum spends verifies faster than today's worst-case block | Measured inputs, Estimate totals |
 | Re-signing with a one-time WOTS+ key (for example a replace-by-fee bump) lets anyone forge a third signature in about 2^29 attempts (median, n=16) | Measured |
 | Moving every unspent output to P2MR takes 65 to 226 days of entire blocks | Estimate |
@@ -73,7 +74,7 @@ confirms them.
 
 ## Next
 
-Crypto review of the prototype choices, P2MR and a stateless opcode in the patched node,
+P2MR and a stateless opcode in the patched node,
 a Rust crate over the documented formats, a UTXO exposure scan, our own signet
 (test coins only), and the
 OP_CAT Winternitz demo on Bitcoin Inquisition signet. See section 11 of the paper.

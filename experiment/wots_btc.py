@@ -121,12 +121,24 @@ def _compress(ends, ps):
     return _th("tesseract/hkes/wots-pk", ps, ADDR, [b"".join(ends)])
 
 
+def _check_key_material(secret, ps):
+    # Slice-2 review: lengths were only implied by generate(). A short or
+    # empty secret, or an off-size seed, must fail here rather than derive
+    # a weak or nonstandard leaf that only the script builder might catch.
+    if len(secret) != 32:
+        raise ValueError("leaf secret must be 32 bytes")
+    if len(ps) != N:
+        raise ValueError("public seed must be 16 bytes")
+
+
 def wots_public_key(secret, ps):
+    _check_key_material(secret, ps)
     return _compress([_chain(_sk(secret, i), 0, W - 1, ps, i) for i in range(LEN)], ps)
 
 
 def wots_sign(secret, ps, digest):
     """Sign a 16-byte digest. Callers must go through OneTimeSigner."""
+    _check_key_material(secret, ps)
     d = digits(digest)
     return b"".join(_chain(_sk(secret, i), 0, d[i], ps, i) for i in range(LEN))
 
@@ -148,7 +160,13 @@ def sighash_digest(ps, sighash):
     Second-preimage resistance is the 128-bit target of the n=16 setting,
     as in SLH-DSA-128; this compression is part of the format a soft fork
     would have to specify, and is a review item, not a settled choice.
+    See docs/crypto-review.md (issue #3 slice 2) for the collision and
+    multi-target limits of this deterministic 128-bit compression.
     """
+    if len(ps) != N:
+        raise ValueError("public seed must be 16 bytes")
+    if len(sighash) != 32:
+        raise ValueError("sighash must be 32 bytes")
     return _th("tesseract/hkes/msg", ps, (0, 0), [sighash])
 
 
