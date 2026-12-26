@@ -25,7 +25,7 @@ What this is, exactly:
   Bitcoin Core accepts an OP_SUCCESS leaf unconditionally; that gap is
   the point of the regtest experiment, not a detail to hide.
 * Used-leaf bookkeeping that refuses to sign twice with one leaf
-  (write-ahead, fail closed), because the white paper's section 6 shows
+  (write-ahead, fail closed), because the white paper's section 13 shows
   a second signature hands the key away.
 
 P2MR (BIP 360) is the output type the paper studies, but no released

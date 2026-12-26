@@ -23,7 +23,7 @@ Bitcoin leaves.
   still held the leaf: true.
 * The restored wallet was asked to sign a different transaction spending
   the same UTXO -- different outputs, a higher fee, the replace-by-fee
-  shape that section 6 of the paper shows hands the key away. Result:
+  shape that section 13 of the paper shows hands the key away. Result:
   refused: anchor already holds leaf 771d897aeb5bb5f7 (wallet state does not have it: rollback, or a crash after reserving -- the leaf is burned either way); refusing a second signature.
 * A fresh leaf spent normally afterwards (txid `94f63e6db9259327a8f507342e925d3e3bf0e8b48d96b5415b5be2e5d835d824`,
   636 witness bytes, 1186 WU,

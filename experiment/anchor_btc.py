@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """External monotonic anchor for the Bitcoin WOTS+ one-time signer.
 
-The problem (white paper section 6, issue #3 slice 5): ``OneTimeSigner``
+The problem (white paper section 13, issue #3 slice 5): ``OneTimeSigner``
 in ``wots_btc.py`` claims a leaf in the wallet's own state directory
 before signing, so a crash cannot reopen it -- but restoring that
 directory from an older backup or VM image can. The restored wallet
 honestly believes the leaf is unused, and a second signature hands an
-attacker the key (median 2^29.2 forging attempts at n=16, section 6).
+attacker the key (median 2^29.2 forging attempts at n=16, section 13).
 
 The fix is Tesseract's, decided 2026-12-10 and implemented there for
 hash-KES in ``src/anchor.rs`` (PR #222): the part of the signing state

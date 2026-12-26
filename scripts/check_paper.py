@@ -5,6 +5,7 @@ Checks:
   1. results/blockspace.md and results/wots_reuse.md are exactly the models' output.
   2. Each table in docs/whitepaper.md between <!-- table:NAME --> and
      <!-- /table --> is exactly that model table.
+     The layer2 tables come from results/layer2.json, the run on the patched node.
   3. Each inline figure written as VALUE<!-- fig:KEY --> equals the model's
      figure KEY, and no figure key is unknown.
 
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "model"))
 
 import blockspace  # noqa: E402
+import layer2  # noqa: E402
 import wots_reuse  # noqa: E402
 
 # A table block: the marker line, then any lines that are not another marker, then the end marker.
@@ -32,8 +34,10 @@ FIG_RE = re.compile(r"([0-9][0-9,.]*)<!-- fig:(\w+) -->")
 def model_outputs():
     reuse_rows = wots_reuse.run()
     tables = {name: fn() for name, fn in blockspace.TABLES.items()}
+    tables.update({name: fn() for name, fn in layer2.TABLES.items()})
     tables["reuse"] = wots_reuse.table(reuse_rows)
     figs = dict(blockspace.figures())
+    figs.update(layer2.figures())
     figs.update({f"reuse_{k}": v for k, v in wots_reuse.figures(reuse_rows).items()})
     results = {
         ROOT / "results/blockspace.md": blockspace.render_all(),

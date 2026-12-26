@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "model"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import blockspace as bs  # noqa: E402
+import layer2  # noqa: E402
 import check_paper  # noqa: E402
 import wots_reuse as wr  # noqa: E402
 
@@ -144,7 +145,7 @@ class Checker(unittest.TestCase):
     def test_repository_paper_passes(self):
         fails, n_tables, n_figs = check_paper.check(ROOT / "docs/whitepaper.md")
         self.assertEqual(fails, [])
-        self.assertEqual(n_tables, len(bs.TABLES) + 1)
+        self.assertEqual(n_tables, len(bs.TABLES) + len(layer2.TABLES) + 1)
         self.assertGreater(n_figs, 10)
 
     def test_edited_figure_fails(self):

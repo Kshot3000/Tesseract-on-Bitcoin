@@ -1,0 +1,360 @@
+diff --git a/src/consensus/params.h b/src/consensus/params.h
+index 77f7148..85f838d 100644
+--- a/src/consensus/params.h
++++ b/src/consensus/params.h
+@@ -35,8 +35,12 @@ enum BuriedDeployment : int16_t {
+     // Tesseract prototype WOTS+ opcode. Never active unless set by
+     // -testactivationheight=wots@H, and enforced on regtest only.
+     DEPLOYMENT_WOTS,
++    // Tesseract prototype builds of BIP 360 (P2MR) and BIP 347 (OP_CAT in
++    // tapscript). Regtest only, from -testactivationheight=p2mr@H and cat@H.
++    DEPLOYMENT_P2MR,
++    DEPLOYMENT_CAT,
+ };
+-constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_WOTS; }
++constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_CAT; }
+ 
+ enum DeploymentPos : uint16_t {
+     DEPLOYMENT_TESTDUMMY,
+@@ -112,6 +116,8 @@ struct Params {
+      * BIP 16 exception blocks. */
+     int SegwitHeight;
+     int WotsHeight{std::numeric_limits<int>::max()};
++    int P2mrHeight{std::numeric_limits<int>::max()};
++    int CatHeight{std::numeric_limits<int>::max()};
+     /** Don't warn about unknown BIP 9 activations below this height.
+      * This prevents us from warning about the CSV, segwit and taproot activations. */
+     int MinBIP9WarningHeight;
+@@ -159,6 +165,10 @@ struct Params {
+             return SegwitHeight;
+         case DEPLOYMENT_WOTS:
+             return WotsHeight;
++        case DEPLOYMENT_P2MR:
++            return P2mrHeight;
++        case DEPLOYMENT_CAT:
++            return CatHeight;
+         } // no default case, so the compiler can warn about missing cases
+         return std::numeric_limits<int>::max();
+     }
+diff --git a/src/deploymentinfo.cpp b/src/deploymentinfo.cpp
+index 08e613d..91c5c27 100644
+--- a/src/deploymentinfo.cpp
++++ b/src/deploymentinfo.cpp
+@@ -31,6 +31,10 @@ std::string DeploymentName(Consensus::BuriedDeployment dep)
+         return "segwit";
+     case Consensus::DEPLOYMENT_WOTS:
+         return "wots";
++    case Consensus::DEPLOYMENT_P2MR:
++        return "p2mr";
++    case Consensus::DEPLOYMENT_CAT:
++        return "cat";
+     } // no default case, so the compiler can warn about missing cases
+     return "";
+ }
+@@ -47,6 +51,10 @@ std::optional<Consensus::BuriedDeployment> GetBuriedDeployment(const std::string
+         return Consensus::BuriedDeployment::DEPLOYMENT_CLTV;
+     } else if (name == "wots") {
+         return Consensus::BuriedDeployment::DEPLOYMENT_WOTS;
++    } else if (name == "p2mr") {
++        return Consensus::BuriedDeployment::DEPLOYMENT_P2MR;
++    } else if (name == "cat") {
++        return Consensus::BuriedDeployment::DEPLOYMENT_CAT;
+     } else if (name == "csv") {
+         return Consensus::BuriedDeployment::DEPLOYMENT_CSV;
+     }
+diff --git a/src/kernel/chainparams.cpp b/src/kernel/chainparams.cpp
+index 27e2193..63bbe80 100644
+--- a/src/kernel/chainparams.cpp
++++ b/src/kernel/chainparams.cpp
+@@ -95,6 +95,12 @@ void CChainParams::ApplyDeploymentOptions(const DeploymentOptions& opts)
+         case Consensus::BuriedDeployment::DEPLOYMENT_WOTS:
+             consensus.WotsHeight = int{height};
+             break;
++        case Consensus::BuriedDeployment::DEPLOYMENT_P2MR:
++            consensus.P2mrHeight = int{height};
++            break;
++        case Consensus::BuriedDeployment::DEPLOYMENT_CAT:
++            consensus.CatHeight = int{height};
++            break;
+         }
+     }
+ 
+diff --git a/src/policy/policy.cpp b/src/policy/policy.cpp
+index 0521bc5..f66e0a4 100644
+--- a/src/policy/policy.cpp
++++ b/src/policy/policy.cpp
+@@ -212,7 +212,7 @@ static bool CheckSigopsBIP54(const CTransaction& tx, const CCoinsViewCache& inpu
+  *
+  * We also check the total number of non-witness sigops across the whole transaction, as per BIP54.
+  */
+-TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoinsViewCache& mapInputs)
++TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoinsViewCache& mapInputs, script_verify_flags block_flags)
+ {
+     TxValidationState state;
+     if (tx.IsCoinBase()) {
+@@ -232,6 +232,9 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
+         if (whichType == TxoutType::NONSTANDARD) {
+             state.Invalid(TxValidationResult::TX_INPUTS_NOT_STANDARD, "bad-txns-nonstandard-inputs", strprintf("input %u script unknown", i));
+             return state;
++        } else if (whichType == TxoutType::WITNESS_UNKNOWN && (block_flags & SCRIPT_VERIFY_P2MR) &&
++                   vSolutions[0][0] == 2 && vSolutions[1].size() == WITNESS_V2_P2MR_SIZE) {
++            // P2MR (BIP 360), once active, is a defined witness program.
+         } else if (whichType == TxoutType::WITNESS_UNKNOWN) {
+             // WITNESS_UNKNOWN failures are typically also caught with a policy
+             // flag in the script interpreter, but it can be helpful to catch
+@@ -263,7 +266,7 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
+     return state;
+ }
+ 
+-bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, bool wots_active)
++bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, script_verify_flags block_flags)
+ {
+     if (tx.IsCoinBase())
+         return true; // Coinbases are skipped
+@@ -322,7 +325,9 @@ bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs,
+         // Check policy limits for Taproot spends:
+         // - MAX_STANDARD_TAPSCRIPT_STACK_ITEM_SIZE limit for stack item size
+         // - No annexes
+-        if (witnessversion == 1 && witnessprogram.size() == WITNESS_V1_TAPROOT_SIZE && !p2sh) {
++        // P2MR (BIP 360) spends follow the script path rules.
++        const bool p2mr{witnessversion == 2 && witnessprogram.size() == WITNESS_V2_P2MR_SIZE && !p2sh && (block_flags & SCRIPT_VERIFY_P2MR)};
++        if (p2mr || (witnessversion == 1 && witnessprogram.size() == WITNESS_V1_TAPROOT_SIZE && !p2sh)) {
+             // Taproot spend (non-P2SH-wrapped, version 1, witness program size 32; see BIP 341)
+             std::span stack{tx.vin[i].scriptWitness.stack};
+             if (stack.size() >= 2 && !stack.back().empty() && stack.back()[0] == ANNEX_TAG) {
+@@ -341,11 +346,15 @@ bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs,
+                     // leaf actually containing OP_CHECKSIG_WOTS (0x50),
+                     // and only while it is active, gets the larger limit.
+                     size_t limit{MAX_STANDARD_TAPSCRIPT_STACK_ITEM_SIZE};
+-                    if (wots_active) {
++                    // Likewise a leaf containing OP_CAT (0x7e, BIP 347) may
++                    // take items up to the consensus element size: hashing
++                    // data in a script is what OP_CAT is for.
++                    if (block_flags & (SCRIPT_VERIFY_WOTS | SCRIPT_VERIFY_CAT)) {
+                         const CScript script{leaf_script.begin(), leaf_script.end()};
+                         opcodetype opcode;
+                         for (auto pc{script.begin()}; script.GetOp(pc, opcode);) {
+-                            if (opcode == OP_RESERVED) limit = WOTS_SIG_HI_SIZE;
++                            if (opcode == OP_RESERVED && (block_flags & SCRIPT_VERIFY_WOTS)) limit = std::max<size_t>(limit, WOTS_SIG_HI_SIZE);
++                            if (opcode == OP_CAT && (block_flags & SCRIPT_VERIFY_CAT)) limit = MAX_SCRIPT_ELEMENT_SIZE;
+                         }
+                     }
+                     for (const auto& item : stack) {
+diff --git a/src/policy/policy.h b/src/policy/policy.h
+index 3279d7e..0bc485a 100644
+--- a/src/policy/policy.h
++++ b/src/policy/policy.h
+@@ -162,7 +162,7 @@ bool IsStandardTx(const CTransaction& tx, const std::optional<unsigned>& max_dat
+  * @returns valid TxValidationState if all inputs (scriptSigs) use only standard transaction forms else returns
+  * invalid TxValidationState which states why the first invalid input is not standard
+  */
+-TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoinsViewCache& mapInputs);
++TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoinsViewCache& mapInputs, script_verify_flags block_flags = SCRIPT_VERIFY_NONE);
+ /**
+ * Check if the transaction is over standard P2WSH resources limit:
+ * 3600bytes witnessScript size, 80bytes per witness stack element, 100 witness stack elements
+@@ -170,7 +170,7 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
+ *
+ * Also enforce a maximum stack item size limit and no annexes for tapscript spends.
+ */
+-bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, bool wots_active = false);
++bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs, script_verify_flags block_flags = SCRIPT_VERIFY_NONE);
+ /**
+  * Check whether this transaction spends any witness program but P2A, including not-yet-defined ones.
+  * May return `false` early for consensus-invalid transactions.
+diff --git a/src/script/interpreter.cpp b/src/script/interpreter.cpp
+index 3a6833f..8bc9489 100644
+--- a/src/script/interpreter.cpp
++++ b/src/script/interpreter.cpp
+@@ -465,7 +465,7 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript&
+                 }
+             }
+ 
+-            if (opcode == OP_CAT ||
++            if ((opcode == OP_CAT && !(sigversion == SigVersion::TAPSCRIPT && (flags & SCRIPT_VERIFY_CAT))) ||
+                 opcode == OP_SUBSTR ||
+                 opcode == OP_LEFT ||
+                 opcode == OP_RIGHT ||
+@@ -1067,6 +1067,21 @@ bool EvalScript(std::vector<std::vector<unsigned char> >& stack, const CScript&
+                 }
+                 break;
+ 
++                case OP_CAT: // 0x7e, OP_SUCCESS126 (BIP 347)
++                {
++                    // Only reached in tapscript with SCRIPT_VERIFY_CAT; every
++                    // other use was refused above.
++                    if (stack.size() < 2)
++                        return set_error(serror, SCRIPT_ERR_INVALID_STACK_OPERATION);
++                    valtype& vch1 = stacktop(-2);
++                    const valtype& vch2 = stacktop(-1);
++                    if (vch1.size() + vch2.size() > MAX_SCRIPT_ELEMENT_SIZE)
++                        return set_error(serror, SCRIPT_ERR_PUSH_SIZE);
++                    vch1.insert(vch1.end(), vch2.begin(), vch2.end());
++                    popstack(stack);
++                }
++                break;
++
+                 case OP_RESERVED: // 0x50, OP_SUCCESS80
+                 {
+                     // Tesseract prototype OP_CHECKSIG_WOTS. Outside tapscript,
+@@ -1461,7 +1476,8 @@ void PrecomputedTransactionData::Init(const T& txTo, std::vector<CTxOut>&& spent
+     for (size_t inpos = 0; inpos < txTo.vin.size() && !(uses_bip143_segwit && uses_bip341_taproot); ++inpos) {
+         if (!txTo.vin[inpos].scriptWitness.IsNull()) {
+             if (m_spent_outputs_ready && m_spent_outputs[inpos].scriptPubKey.size() == 2 + WITNESS_V1_TAPROOT_SIZE &&
+-                m_spent_outputs[inpos].scriptPubKey[0] == OP_1) {
++                (m_spent_outputs[inpos].scriptPubKey[0] == OP_1 || m_spent_outputs[inpos].scriptPubKey[0] == OP_2)) {
++                // OP_2: P2MR (BIP 360) uses the same signature message.
+                 // Treat every witness-bearing spend with 34-byte scriptPubKey that starts with OP_1 as a Taproot
+                 // spend. This only works if spent_outputs was provided as well, but if it wasn't, actual validation
+                 // will fail anyway. Note that this branch may trigger for scriptPubKeys that aren't actually segwit
+@@ -1903,7 +1919,8 @@ static bool ExecuteWitnessScript(const std::span<const valtype>& stack_span, con
+                 return set_error(serror, SCRIPT_ERR_BAD_OPCODE);
+             }
+             // New opcodes will be listed here. May use a different sigversion to modify existing opcodes.
+-            if (IsOpSuccess(opcode) && !(opcode == OP_RESERVED && (flags & SCRIPT_VERIFY_WOTS))) {
++            if (IsOpSuccess(opcode) && !(opcode == OP_RESERVED && (flags & SCRIPT_VERIFY_WOTS)) &&
++                !(opcode == OP_CAT && (flags & SCRIPT_VERIFY_CAT))) {
+                 if (flags & SCRIPT_VERIFY_DISCOURAGE_OP_SUCCESS) {
+                     return set_error(serror, SCRIPT_ERR_DISCOURAGE_OP_SUCCESS);
+                 }
+@@ -1974,6 +1991,15 @@ static bool VerifyTaprootCommitment(const std::vector<unsigned char>& control, c
+     return q.CheckTapTweak(p, merkle_root, control[0] & 1);
+ }
+ 
++static bool VerifyP2MRCommitment(const std::vector<unsigned char>& control, const std::vector<unsigned char>& program, const uint256& tapleaf_hash)
++{
++    uint256 k = tapleaf_hash;
++    for (size_t pos = P2MR_CONTROL_BASE_SIZE; pos < control.size(); pos += TAPROOT_CONTROL_NODE_SIZE) {
++        k = ComputeTapbranchHash(k, std::span{control}.subspan(pos, TAPROOT_CONTROL_NODE_SIZE));
++    }
++    return memcmp(k.begin(), program.data(), WITNESS_V2_P2MR_SIZE) == 0;
++}
++
+ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion, const std::vector<unsigned char>& program, script_verify_flags flags, const BaseSignatureChecker& checker, ScriptError* serror, bool is_p2sh)
+ {
+     CScript exec_script; //!< Actually executed script (last stack item in P2WSH; implied P2PKH script in P2WPKH; leaf script in P2TR)
+@@ -2047,6 +2073,39 @@ static bool VerifyWitnessProgram(const CScriptWitness& witness, int witversion,
+             }
+             return set_success(serror);
+         }
++    } else if (witversion == 2 && program.size() == WITNESS_V2_P2MR_SIZE && !is_p2sh && (flags & SCRIPT_VERIFY_P2MR)) {
++        // BIP360 P2MR: the program is the script tree's Merkle root. There is
++        // no internal key, no tweak and no key path.
++        if (stack.size() < 2) return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_WITNESS_EMPTY);
++        execdata.m_annex_present = false;
++        if (!stack.back().empty() && stack.back()[0] == ANNEX_TAG) {
++            if (stack.size() == 2) return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
++            const valtype& annex = SpanPopBack(stack);
++            execdata.m_annex_hash = (HashWriter{} << annex).GetSHA256();
++            execdata.m_annex_present = true;
++        }
++        execdata.m_annex_init = true;
++        const valtype& control = SpanPopBack(stack);
++        const valtype& script = SpanPopBack(stack);
++        if (control.size() < P2MR_CONTROL_BASE_SIZE || control.size() > P2MR_CONTROL_MAX_SIZE ||
++            ((control.size() - P2MR_CONTROL_BASE_SIZE) % TAPROOT_CONTROL_NODE_SIZE) != 0 || !(control[0] & 1)) {
++            return set_error(serror, SCRIPT_ERR_TAPROOT_WRONG_CONTROL_SIZE);
++        }
++        execdata.m_tapleaf_hash = ComputeTapleafHash(control[0] & TAPROOT_LEAF_MASK, script);
++        execdata.m_tapleaf_hash_init = true;
++        if (!VerifyP2MRCommitment(control, program, execdata.m_tapleaf_hash)) {
++            return set_error(serror, SCRIPT_ERR_WITNESS_PROGRAM_MISMATCH);
++        }
++        if ((control[0] & TAPROOT_LEAF_MASK) == TAPROOT_LEAF_TAPSCRIPT) {
++            exec_script = CScript(script.begin(), script.end());
++            execdata.m_validation_weight_left = ::GetSerializeSize(witness.stack) + VALIDATION_WEIGHT_OFFSET;
++            execdata.m_validation_weight_left_init = true;
++            return ExecuteWitnessScript(stack, exec_script, flags, SigVersion::TAPSCRIPT, checker, execdata, serror);
++        }
++        if (flags & SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_TAPROOT_VERSION) {
++            return set_error(serror, SCRIPT_ERR_DISCOURAGE_UPGRADABLE_TAPROOT_VERSION);
++        }
++        return set_success(serror);
+     } else if (!is_p2sh && CScript::IsPayToAnchor(witversion, program)) {
+         return true;
+     } else {
+@@ -2251,6 +2310,8 @@ const std::map<std::string, script_verify_flag_name>& ScriptFlagNamesToEnum()
+         FLAG_NAME(DISCOURAGE_OP_SUCCESS),
+         FLAG_NAME(DISCOURAGE_UPGRADABLE_TAPROOT_VERSION),
+         FLAG_NAME(WOTS),
++        FLAG_NAME(P2MR),
++        FLAG_NAME(CAT),
+     };
+ #undef FLAG_NAME
+     return g_names_to_enum;
+diff --git a/src/script/interpreter.h b/src/script/interpreter.h
+index 145eb7e..0663c9d 100644
+--- a/src/script/interpreter.h
++++ b/src/script/interpreter.h
+@@ -150,6 +150,14 @@ enum class script_verify_flag_name : uint8_t {
+     // tapscript. Regtest only; see GetBlockScriptFlags.
+     SCRIPT_VERIFY_WOTS,
+ 
++    // Tesseract prototype build of BIP 360: witness v2 with a 32-byte program
++    // is a script tree root, spent by script path only.
++    SCRIPT_VERIFY_P2MR,
++
++    // Tesseract prototype build of BIP 347: OP_SUCCESS126 (0x7e) is OP_CAT in
++    // tapscript.
++    SCRIPT_VERIFY_CAT,
++
+     // Constants to point to the highest flag in use. Add new flags above this line.
+     //
+     SCRIPT_VERIFY_END_MARKER
+@@ -248,6 +256,9 @@ inline constexpr uint8_t TAPROOT_LEAF_TAPSCRIPT = 0xc0;
+ inline constexpr size_t TAPROOT_CONTROL_BASE_SIZE = 33;
+ inline constexpr size_t TAPROOT_CONTROL_NODE_SIZE = 32;
+ inline constexpr size_t TAPROOT_CONTROL_MAX_NODE_COUNT = 128;
++inline constexpr size_t WITNESS_V2_P2MR_SIZE = 32;
++inline constexpr size_t P2MR_CONTROL_BASE_SIZE = 1;
++inline constexpr size_t P2MR_CONTROL_MAX_SIZE = P2MR_CONTROL_BASE_SIZE + TAPROOT_CONTROL_NODE_SIZE * TAPROOT_CONTROL_MAX_NODE_COUNT;
+ inline constexpr size_t TAPROOT_CONTROL_MAX_SIZE = TAPROOT_CONTROL_BASE_SIZE + TAPROOT_CONTROL_NODE_SIZE * TAPROOT_CONTROL_MAX_NODE_COUNT;
+ 
+ extern const HashWriter HASHER_TAPSIGHASH; //!< Hasher with tag "TapSighash" pre-fed to it.
+diff --git a/src/validation.cpp b/src/validation.cpp
+index b05882a..3ea8cef 100644
+--- a/src/validation.cpp
++++ b/src/validation.cpp
+@@ -891,14 +891,14 @@ bool MemPoolAccept::PreChecks(ATMPArgs& args, Workspace& ws)
+     }
+ 
+     if (m_pool.m_opts.require_standard) {
+-        state = ValidateInputsStandardness(tx, m_view);
++        state = ValidateInputsStandardness(tx, m_view, GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman));
+         if (state.IsInvalid()) {
+             return false;
+         }
+     }
+ 
+     // Check for non-standard witnesses.
+-    if (tx.HasWitness() && m_pool.m_opts.require_standard && !IsWitnessStandard(tx, m_view, bool(GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman) & SCRIPT_VERIFY_WOTS))) {
++    if (tx.HasWitness() && m_pool.m_opts.require_standard && !IsWitnessStandard(tx, m_view, GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman))) {
+         return state.Invalid(TxValidationResult::TX_WITNESS_MUTATED, "bad-witness-nonstandard");
+     }
+ 
+@@ -1136,8 +1136,10 @@ bool MemPoolAccept::PolicyScriptChecks(Workspace& ws)
+     script_verify_flags scriptVerifyFlags = STANDARD_SCRIPT_VERIFY_FLAGS;
+     // Relay what consensus at the tip enforces for the prototype opcode;
+     // pre-activation OP_SUCCESS stays discouraged, unchanged from stock.
+-    if (GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman) & SCRIPT_VERIFY_WOTS) {
+-        scriptVerifyFlags |= SCRIPT_VERIFY_WOTS;
++    for (const auto flag : {SCRIPT_VERIFY_WOTS, SCRIPT_VERIFY_P2MR, SCRIPT_VERIFY_CAT}) {
++        if (GetBlockScriptFlags(*m_active_chainstate.m_chain.Tip(), m_active_chainstate.m_chainman) & flag) {
++            scriptVerifyFlags |= flag;
++        }
+     }
+ 
+     // Check input scripts and signatures.
+@@ -2296,6 +2298,12 @@ script_verify_flags GetBlockScriptFlags(const CBlockIndex& block_index, const Ch
+         flags |= SCRIPT_VERIFY_WOTS;
+     }
+ 
++    // Tesseract prototype builds of BIP 360 and BIP 347, under the same rule.
++    if (chainman.GetParams().GetChainType() == ChainType::REGTEST) {
++        if (DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_P2MR)) flags |= SCRIPT_VERIFY_P2MR;
++        if (DeploymentActiveAt(block_index, chainman, Consensus::DEPLOYMENT_CAT)) flags |= SCRIPT_VERIFY_CAT;
++    }
++
+     return flags;
+ }
+ 

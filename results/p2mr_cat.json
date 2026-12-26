@@ -1,0 +1,242 @@
+{
+ "Neither active: stock rules": [
+  {
+   "case": "right answer: ab, cd",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "wrong answer: ab, ce",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "one item only",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "joined item of 520 bytes",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "joined item of 521 bytes",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "no OP_CAT, true",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "no OP_CAT, false",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "two leaves",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "wrong sibling",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "control byte 0xc0",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "control block of 34 bytes",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "a lone 64-byte signature (key path)",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "empty witness",
+   "mempool": "bad-txns-nonstandard-inputs, input 0 witness program is undefined",
+   "block": "accepted",
+   "as_expected": true
+  }
+ ],
+ "BIP 360 alone": [
+  {
+   "case": "right answer: ab, cd",
+   "mempool": "OP_SUCCESSx reserved for soft-fork upgrades, input 0",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "wrong answer: ab, ce",
+   "mempool": "OP_SUCCESSx reserved for soft-fork upgrades, input 0",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "one item only",
+   "mempool": "OP_SUCCESSx reserved for soft-fork upgrades, input 0",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "joined item of 520 bytes",
+   "mempool": "bad-witness-nonstandard",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "joined item of 521 bytes",
+   "mempool": "bad-witness-nonstandard",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "no OP_CAT, true",
+   "mempool": "accepted",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "no OP_CAT, false",
+   "mempool": "Script evaluated without error but finished with a false/empty top stack element, input 0",
+   "block": "Script evaluated without error but finished with a false/empty top stack element, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "two leaves",
+   "mempool": "OP_SUCCESSx reserved for soft-fork upgrades, input 0",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "wrong sibling",
+   "mempool": "Witness program hash mismatch, input 0",
+   "block": "Witness program hash mismatch, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "control byte 0xc0",
+   "mempool": "Invalid Taproot control block size, input 0",
+   "block": "Invalid Taproot control block size, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "control block of 34 bytes",
+   "mempool": "Invalid Taproot control block size, input 0",
+   "block": "Invalid Taproot control block size, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "a lone 64-byte signature (key path)",
+   "mempool": "Witness program was passed an empty witness, input 0",
+   "block": "Witness program was passed an empty witness, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "empty witness",
+   "mempool": "Witness program was passed an empty witness, input 0",
+   "block": "Witness program was passed an empty witness, input 0",
+   "as_expected": true
+  }
+ ],
+ "BIP 360 and BIP 347": [
+  {
+   "case": "right answer: ab, cd",
+   "mempool": "accepted",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "wrong answer: ab, ce",
+   "mempool": "Script evaluated without error but finished with a false/empty top stack element, input 0",
+   "block": "Script evaluated without error but finished with a false/empty top stack element, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "one item only",
+   "mempool": "Operation not valid with the current stack size, input 0",
+   "block": "Operation not valid with the current stack size, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "joined item of 520 bytes",
+   "mempool": "accepted",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "joined item of 521 bytes",
+   "mempool": "Push value size limit exceeded, input 0",
+   "block": "Push value size limit exceeded, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "no OP_CAT, true",
+   "mempool": "accepted",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "no OP_CAT, false",
+   "mempool": "Script evaluated without error but finished with a false/empty top stack element, input 0",
+   "block": "Script evaluated without error but finished with a false/empty top stack element, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "two leaves",
+   "mempool": "accepted",
+   "block": "accepted",
+   "as_expected": true
+  },
+  {
+   "case": "wrong sibling",
+   "mempool": "Witness program hash mismatch, input 0",
+   "block": "Witness program hash mismatch, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "control byte 0xc0",
+   "mempool": "Invalid Taproot control block size, input 0",
+   "block": "Invalid Taproot control block size, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "control block of 34 bytes",
+   "mempool": "Invalid Taproot control block size, input 0",
+   "block": "Invalid Taproot control block size, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "a lone 64-byte signature (key path)",
+   "mempool": "Witness program was passed an empty witness, input 0",
+   "block": "Witness program was passed an empty witness, input 0",
+   "as_expected": true
+  },
+  {
+   "case": "empty witness",
+   "mempool": "Witness program was passed an empty witness, input 0",
+   "block": "Witness program was passed an empty witness, input 0",
+   "as_expected": true
+  }
+ ]
+}

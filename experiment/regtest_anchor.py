@@ -156,7 +156,7 @@ Bitcoin leaves.
   still held the leaf: {str(r['anchor_holds_leaf']).lower()}.
 * The restored wallet was asked to sign a different transaction spending
   the same UTXO -- different outputs, a higher fee, the replace-by-fee
-  shape that section 6 of the paper shows hands the key away. Result:
+  shape that section 13 of the paper shows hands the key away. Result:
   {r['rollback']}.
 * A fresh leaf spent normally afterwards (txid `{f['txid']}`,
   {f['witness']} witness bytes, {f['weight']} WU,
