@@ -137,34 +137,43 @@ class Checker(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.paper = self.tmp / "paper.md"
-        shutil.copy(ROOT / "docs/whitepaper.md", self.paper)
+        shutil.copy(check_paper.LAYER2_PAPER, self.paper)
+
+    def check(self):
+        return check_paper.check(self.paper, must_show=check_paper.MUST_SHOW[check_paper.LAYER2_PAPER])[0]
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
 
-    def test_repository_paper_passes(self):
-        fails, n_tables, n_figs = check_paper.check(ROOT / "docs/whitepaper.md")
-        self.assertEqual(fails, [])
-        self.assertEqual(n_tables, len(bs.TABLES) + len(layer2.TABLES) + 1)
-        self.assertGreater(n_figs, 10)
+    def test_repository_papers_pass(self):
+        for paper, tables in check_paper.MUST_SHOW.items():
+            fails, n_tables, n_figs = check_paper.check(paper)
+            self.assertEqual(fails, [])
+            self.assertEqual(n_tables, len(tables))
+            self.assertGreater(n_figs, 10)
+
+    def test_missing_table_fails(self):
+        text = self.paper.read_text()
+        self.paper.write_text(text.replace("<!-- table:spends -->", "", 1))
+        self.assertIn("paper does not show model table 'spends'", self.check())
 
     def test_edited_figure_fails(self):
         text = self.paper.read_text()
         figs = check_paper.FIG_RE.findall(text)
         value, key = figs[0]
         self.paper.write_text(text.replace(f"{value}<!-- fig:{key} -->", f"9{value}<!-- fig:{key} -->", 1))
-        fails, _, _ = check_paper.check(self.paper)
+        fails = self.check()
         self.assertTrue(any(key in f for f in fails), fails)
 
     def test_edited_table_cell_fails(self):
         text = self.paper.read_text()
         self.paper.write_text(text.replace("| 6,493 |", "| 6,494 |", 1))
-        fails, _, _ = check_paper.check(self.paper)
+        fails = self.check()
         self.assertTrue(any("spends" in f for f in fails), fails)
 
     def test_unknown_figure_and_bare_marker_fail(self):
         self.paper.write_text(self.paper.read_text() + "\n12<!-- fig:nope -->\n<!-- fig:spends_x -->\n")
-        fails, _, _ = check_paper.check(self.paper)
+        fails = self.check()
         self.assertTrue(any("unknown figure 'nope'" in f for f in fails), fails)
         self.assertTrue(any("no number directly before" in f for f in fails), fails)
 

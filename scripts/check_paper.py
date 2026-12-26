@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Check that every model number in the paper is what the model prints.
+"""Check that every model number in the papers is what the models print.
 
 Checks:
   1. results/blockspace.md and results/wots_reuse.md are exactly the models' output.
-  2. Each table in docs/whitepaper.md between <!-- table:NAME --> and
-     <!-- /table --> is exactly that model table.
-     The layer2 tables come from results/layer2.json, the run on the patched node.
+  2. Each table in docs/whitepaper.md (the fork) and docs/layer2-whitepaper.md
+     between <!-- table:NAME --> and <!-- /table --> is exactly that model table.
+     The fork's tables come from results/fork.json and fork_bench.json, the layer 2's
+     from results/layer2.json: runs on patched nodes. No table may be missing.
   3. Each inline figure written as VALUE<!-- fig:KEY --> equals the model's
      figure KEY, and no figure key is unknown.
 
@@ -22,8 +23,17 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "model"))
 
 import blockspace  # noqa: E402
+import fork  # noqa: E402
 import layer2  # noqa: E402
 import wots_reuse  # noqa: E402
+
+FORK_PAPER = ROOT / "docs/whitepaper.md"
+LAYER2_PAPER = ROOT / "docs/layer2-whitepaper.md"
+# The tables each paper must show. Each may also show the other's.
+MUST_SHOW = {
+    FORK_PAPER: {*fork.TABLES, "migration"},
+    LAYER2_PAPER: {*blockspace.TABLES, *layer2.TABLES, "reuse"},
+}
 
 # A table block: the marker line, then any lines that are not another marker, then the end marker.
 TABLE_RE = re.compile(r"<!-- table:(\w+) -->\n((?:(?!<!-- /?table)[^\n]*\n)*)<!-- /table -->")
@@ -35,9 +45,11 @@ def model_outputs():
     reuse_rows = wots_reuse.run()
     tables = {name: fn() for name, fn in blockspace.TABLES.items()}
     tables.update({name: fn() for name, fn in layer2.TABLES.items()})
+    tables.update({name: fn() for name, fn in fork.TABLES.items()})
     tables["reuse"] = wots_reuse.table(reuse_rows)
     figs = dict(blockspace.figures())
     figs.update(layer2.figures())
+    figs.update(fork.figures())
     figs.update({f"reuse_{k}": v for k, v in wots_reuse.figures(reuse_rows).items()})
     results = {
         ROOT / "results/blockspace.md": blockspace.render_all(),
@@ -46,7 +58,7 @@ def model_outputs():
     return tables, figs, results
 
 
-def check(paper_path, write=False):
+def check(paper_path, write=False, must_show=None):
     tables, figs, results = model_outputs()
     fails = []
     for path, want in results.items():
@@ -72,7 +84,7 @@ def check(paper_path, write=False):
     if write and new_text != text:
         paper_path.write_text(new_text)
         fails = [f for f in fails if not f.startswith("paper table")]
-    missing = set(tables) - seen
+    missing = (MUST_SHOW[paper_path] if must_show is None else must_show) - seen
     for name in sorted(missing):
         fails.append(f"paper does not show model table {name!r}")
 
@@ -93,13 +105,15 @@ def main(argv):
     if argv[1:] and not write:
         print("usage: check_paper.py [--write]", file=sys.stderr)
         return 2
-    fails, n_tables, n_figs = check(ROOT / "docs/whitepaper.md", write)
-    for f in fails:
-        print("FAIL:", f)
-    if fails:
-        return 1
-    print(f"ok: {n_tables} tables and {n_figs} inline figures match the models")
-    return 0
+    bad = False
+    for paper in MUST_SHOW:
+        fails, n_tables, n_figs = check(paper, write)
+        for f in fails:
+            print(f"FAIL: {paper.name}: {f}")
+        bad = bad or bool(fails)
+        if not fails:
+            print(f"ok: {paper.name}: {n_tables} tables and {n_figs} inline figures match the models")
+    return int(bad)
 
 
 if __name__ == "__main__":

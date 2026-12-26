@@ -1,0 +1,2483 @@
+[
+ {
+  "name": "first signature",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "fe62229d8273e3f2884395be943bdc95290af10f22d075bd5e16ebd884ad1099",
+  "context": "",
+  "signature": "fe8f175617598a290a1d4e2fb04f37658b010025752ef641912d133b8820d956288804291d1db3402f57783ba218af2604b16210a4238c66365d250cfe0628bd824b9e2ee92004eda8013ce9c49fd3681444c7a1940321f8ee9f9fac64966ee986d8196722ba8c04a1e381aadb5074fd92f849fe1ac8813c60fbaf269927f8e0b7f56594e0dcaa1f8d07047b6cbd57c29d23fb4c60a2a6df14a68c1e4b0458a074aa75729e7c3a562d51c649221fdafe045071903652c4c7e15cce6f2112aaa769f466b9e9f30a9062b086b027dce7e91356591051d8aba2a9f338e8af7e033f7d298a438dee2a3a2f5c5e9787072844d1ffa9177729b5471e118904022c21145834f179ada49257ac69c4c50d6439743aa6d5bd2c15506e7e06dab0533bec8da8cb43f8d5039e2d7cfb2350ff78da4e0b4cabc951caf7bc255d8a91f7bc73f87c198ffc094f8e774f37fa47c278b786cf110ece4ab97777391430d3212753f524013b62589de087c6ccb6ac8ed968c07f8c6c0feb45e4d21f1a4d2d9d034c2faf8edc46a02e04325cb846b334f8422fe4fd6eadcc061c89f128c0d3a28fbefdcc2ef2eb557087e96cf803e435b0fe43923d433031621386c40ec5485c6778e911a72c0d660e13759388c64d724878d796cbc1bcdccdb694960c7b2769e86bf2cf88b317d4b321e2902eae51a0069338eebfaad4c84e5efe0d7846d9189b9456e456c9b4353c637f0a1536e797dd4fb6faec84e8fb582cbddafa01618abef11d4cbd4f36",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 36,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 69,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 72,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 85,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 161,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 174,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 305,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 421,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 431,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 540,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 547,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "second signature",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "1f08612ce372ea6bfa2efa5748575224f6d225a08c7f1fa6cd001c3e7cf8637f",
+  "context": "",
+  "signature": "fd31c89be011458c959cc09c62bd110f550100350728e41de4bcd3d2f110aca8d43732f663f13725523f0b8d6f08d09af49011c243416d5ca657d3443387e18e5540018d713aeec46dbac4096bfa7ffeae95380cb8dde2778e38910233a82386a8eeac66042ee1ff9c5269cc47c617cce245679f6d0299e074e263e207311e19f807ad093c43bea047b630d40df21121ee09cf1a52f2b8cb3af6603c8888c7857c54d3ff0a83625ec0c03623c17283d6ab032261c20da827cb0d3194c9dd22cc2b571e1d67fa92c6ef7a1c58b39d200d20bf709d0768288e042d65b6261987bbd5c524d78cab9b21c966b4749e77b00bff05afaf796435464bb8f3b30355e250e331d9513ed866d74f403c4e23314871b75aee9e04d37dd735a125d5d819536f3368b077e481ac41b22091516dec3f8289ca4155fc578a394523accfef71eae89cf088ed5e41765cac8ec09723dad6864269d2071f8e95414c9745ab13165ad6c757b9552f7c1a44db551de385a04d8d427f68b75b81cb0ad58445be8f94557fca688bb30d36a9027751b02d9c82f47f4aebf01a81e1aa1d2a56aa51ae35b9812fe32d9b3c590ad770cddd20ad5ecaf2237bf62c6548b31f0a8d0bd3a7ad70d0112967f696a140b60e01abec3634d436e126b94607ec317928300dfb48fbbe1134fb08ecc32e5a892c8a7c1361789eb284ef571f976c1e157d016c688777e47751de0f4ef55ffbd7ab906c145749adfe0b9e29db7f7ff015a303d110fee3cd48dda253eabfa02ae0c30cfc33e661dfec2f0543e5",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 30,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 122,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 137,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 293,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 327,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 339,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 351,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 390,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 558,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 563,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "ninth, two index bytes",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "ad5d302a63b62fef1af4bf83c512dd74b42a0913179168b74de2c712f4544674",
+  "context": "",
+  "signature": "f6bcf19922a07f83f62d87c13d68ab1b7b0001004eb05c90e5d12e44d6df4e244a56f66b97f43d357237952d7a0a38d839aa49675b1eb2f89c8826655f3735c4f3823a2e095fc4c2c02dd543a4ca86f2731187e448b634580201609e5083ec892d6ebdb9bd3a87d45f5d82fa16a444554dcbbb0e82cbb81b8ca7867a6331ad05ec1688e64bdf364e877e8f5171374b4ea7485e46fb863c51dbe43123c5171b39fd42763853b449bec59efbb53f33c1996ca17d530b727067bede58c99fe02e2df9b942224508a7b7187b55f533079e19ca6df2a635727435b89d01f2c316e0a41ec72ecd893c2a03e3594526e3c70909a19cd89e30c8eb7b059a719f91c341085cfdbe6e8eab276bbed371a01506b31a5dacaaae19d1212c11b7c9d16735749405713afc333b6bfc979daf51fd721b02b8a8d58a4b55eafa1654d9f827ba9577fe7962fb124923137dc0151d1038a2295ddecdca8e434fde9430f47913f171cef488e8e88907ad91b6d83e62d2d1fd201dc7858919d7c562bd14f4238ce59e5549211cd1bbf7a379b0258057763fd323cf30d0bb94c6a022e7f9e8b333108b866fb9c8e3c4a55ccdab89500f654c36aeb119d724745c54d18307aa98c6460ef2c58139cf31e30fad6503031b072b3bba2d63ef7a2d70eb02aad9a54270df2a78d2b3900f45f9627dd08d9459896e36b8f692fad1a8c1ae7a9215173cc58703684e7f5fb0e3919c7b6abe4ab87563208287cad1610f570904dbdaccf449a5bbb7eb8e1826594bbfc8814188cd6e1d05ccf91e485add448ad63690ce01632b35e01b90f6fca1a1077f4a12421e7c232e75b6f0ccb9c4628f6082312fa910a43c0cc93f5c8cae2adf62e5e444dabd71bcaca7bcc44302ce34cc582e25e0e29caf91fbf07ac3581efb541a833bcbb01ceb427e4ab36794bfa02ae0c30cfc33e661dfec2f0543e5",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 104,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 233,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 249,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 259,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 296,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 304,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 354,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 476,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 521,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 648,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 676,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "25th, four index bytes",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "ba3a80030d25bdba689757c79aea55a8e8b6ed0d265e8890ab186d787fd4b5f0",
+  "context": "",
+  "signature": "e687f2e907053a02191f37bfdf1112e547000000010006659beee04f3c3a5b819a55d261d4b5a0a821369d478f38a1f3009870cb1c32fa2aa75d952c7a18bf8cedb822f3f22e5d0a8f6d0fe8d92762e20db371b3ed1e850d58808689a7647da4262e53c4675596a91488e904eb6f59c63a30de7cdaa9a98f227e4427d9ab3a5497e10edbe7ab711783ac284dc789d0440017ee1aaca49b5f0b8ac7464054a13db711d88ef19e5ae629d39870d58af7658d0989adc2d4532b90960a04997475804aa0235ba67f99f72fa07acef29909a4871f07f01f0c2cc3fca36da392e0f5c3933ef1645b87eccc2f26a40496c19e74873d2d43aaf8fb91ae4a258f404e86188913765c88be8f948e80c77604aaf5f47b85c6bc6d8f525c436594d7d406d6d4cd05888924f7bb7f46d626c6c9ea95f472633f5b1ff439d5f6fb1af16cfc42188ae65592221d396140800488f62a10097219b0e4eb78efa478fa2c2f36deaccc8d13d5f0e36afae752cd1ff3ad45b07553c1c5bbc40d574aa850f8b508e9d6da0f82a1dcef0564a7c114bd625a2a6e5e427baeda05e13ed41dde7d74676dbdf3678e6cdf8cd53c546e846e35d8942faa0eba976b80920b1c5b35e296ff52a2d9db30247a69c82922e6e020e9a1f1abd211975f5e82cf03eef14ea7c084d2354aa15ce827cd24e1de2e6dc006ebcb6b10ad23663c485a3ffe0d950feb7abc60ec265e8b597eb13f45e39344974d966a10162265af9cf344ff93703ee79403dcadf0d16c578476cace3d68d1f8572b27fa9413db34cd62781cae10c7ea0e86849489e30d1e7adba44c93514b93dbae63fdebfe5d5cc121f13e3a708b7fb4ea48f2cc5238d4abe22ee1a0938e4257015fa9a26ef1d09ec4232ff57afc3b8fe7b71f64cc465096d2f650237df42a933b082fceb5ff90abfb0a472b20affb88201d9f09c6cfd0f8bfc59b6c280572edc8cc76c7830cda3821388e9fa43d65019f419c4b70e475202abba556fdf0ceb67d763f6b7e0d4fe2436dd6b018618c8ed98ca66547ae113d466f637488d85db2204d66db9ccc0f14b07c97f6cfcc74d3a3b4a5de15ecd9a662690b7974388fd0d0810a0b2cd9bada0324148f0707c184a5c5f69e5363ef0a70b34bbfc8814188cd6e1d05ccf91e485add448ad63690ce01632b35e01b90f6fca1a1077f4a12421e7c232e75b6f0ccb9c4628f6082312fa910a43c0cc93f5c8cae2adf62e5e444dabd71bcaca7bcc44302ce34cc582e25e0e29caf91fbf07ac3581efb541a833bcbb01ceb427e4ab36794bfa02ae0c30cfc33e661dfec2f0543e5",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 40,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 156,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 211,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 216,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 221,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 247,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 284,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 297,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 379,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 934,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "33rd, deeper than the index",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "e4715c365b525c7f4fcf3e87891d9d93e8c2cb47a4857f7c9a9e4f3055eba8d2",
+  "context": "",
+  "signature": "de29dbc3519a4346711d453b3db1b240d10000000100001c86b6bb0315e1e1d04d7a7bb0a051bd360bf13fb33213b9adf1e4e1e53009d5032a1f3fbe15a61db995c66b75fe00fb5941f3e3e80ad44868250ea9e9f4b1896e71550759223147a930ad9459166c74fcd42ea51bfcd1a75d218d7d01bb74e395e1ee618998200cffc76ae4af5984cf99470ffd65a7607414542a96d4d744cd83eda861ef72dac257184e323fcf9c6d1bda415c19d8fce5fa5bf6f229f4e0aef5e472242f2cb67bc101f872a752bcbd4df7e15f96477c4d007cb161fc5e2f9b25e8e79d349a552cbdb1489c5fa5ced607766088c86fc38ee91f073e7efcc93b9a27615b4d5a6a6de0f2ec37274e88ed10a2c3ef0644e2966748e451dd697c56dd6320f28e098500229e65a359931b12345c41731d4ee5fd88062e459393397c93c06f1f79a00d88a80a09b39bef3cd837ca2fb73549ece2a8b4fd3fa151f49ba282d1468fd7a6ff22e2982ffa6bf5c5fd297d695011c2c489cc531229dc4b2908732fdad95328323cf530d3e571d1c1bd40772aada45b2e5738b392e0fb4153174948f50d184f282129c1637f59f9515513c8ba55c6112b1729bb3afe3d5b2a0094b4709966e9e5e2bcfd8537899c948a76d436af8aa82a37289ac352c6af1eb6d101348b0553254d8784321022e18f26cae0d94e74dbad14598da893051b4cf8ccad93e1bd36ac1bb3a4c8e77c5118fdd8d1058360e1a2913595d50903e5049610d5383e37de9ce6e56acaab6a89bdbcf8e97c16033f248d1c708dcc9ca1920206d0cdaa5d8512c0d8e297ad5367aac1f45e8377e101e70fb56910d7feb2851106b4c62a127dcc73609c1f630c171a76098136bb19216728771cb86b32b703a06e049d57b864c7322f01d72a25e7c20ba36465d4aef5b80d5acbbc779aae6235f605cf5a506e71b9eb9cb55cad734bce3d68d1f8572b27fa9413db34cd62781cae10c7ea0e86849489e30d1e7adba44c93514b93dbae63fdebfe5d5cc121f13e3a708b7fb4ea48f2cc5238d4abe22ee1a0938e4257015fa9a26ef1d09ec4232ff57afc3b8fe7b71f64cc465096d2f650237df42a933b082fceb5ff90abfb0a472b20affb88201d9f09c6cfd0f8bfc59b6c280572edc8cc76c7830cda3821388e9fa43d65019f419c4b70e475202abba556fdf0ceb67d763f6b7e0d4fe2436dd6b018618c8ed98ca66547ae113d466f637488d85db2204d66db9ccc0f14b07c97f6cfcc74d3a3b4a5de15ecd9a662690b7974388fd0d0810a0b2cd9bada0324148f0707c184a5c5f69e5363ef0a70b34bbfc8814188cd6e1d05ccf91e485add448ad63690ce01632b35e01b90f6fca1a1077f4a12421e7c232e75b6f0ccb9c4628f6082312fa910a43c0cc93f5c8cae2adf62e5e444dabd71bcaca7bcc44302ce34cc582e25e0e29caf91fbf07ac3581efb541a833bcbb01ceb427e4ab36794bfa02ae0c30cfc33e661dfec2f0543e5",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 142,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 157,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 242,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 294,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 359,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 402,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 456,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 706,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 901,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 921,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1062,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "last but one",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "14e4eed52c265c927eb45dafe0e6e58983dd68e9c06604a26c10dd178af7ca4e",
+  "context": "",
+  "signature": "d7525a15685e5d3fad6f0cbc72f59979000000000100dde7c7c04e4613da5049a98b0b6c3770724d039d5b0dadab2d660e0c379933737133f8ff6a3baa786a51c5b84e6a54a7358dd47dbf12ba7bd8727feef93f5196dc7d56640617eaa3f86d23c737e5fd0cada10b942037f8e52c3a04523b33501ba2ecaecdaac5de7eef83cc916c5d29e31967bac14116f98fda915966bfc7f485ef4eb46cba42c9f3eaaeac7e866e0232cfc3378926c6d438c3a4e76b0e6da30566f707e20803126cc6bff6c52c7d32f385351cd705b6bbcc562bd698d6fbb30de3b3c0d9cd30ac59dc7e1c659ec2aaa6f6587704299def0fb888ac58ea42f1f2761b352f3cfe812e1e194d5bdd72c86f1349c97cfd58695c848d333050672efb10f65992752fe1d6399206b88f558abaadca3db0c9fbc7ddd2a9f3b5691e72c87dabb8d7433d1c515a7842be249d0c854d632ceb3f05904ea9e763883bff4e5bdfd8624c25be245aeb1283bd2eab943b273748d725817ee28ed46a9f295f51736470b27ff4d8004a7f1b73587be2acfc87dc7dd8d1897d19e346dcb4d4ca7396fcc15d691bc5b820e7ce7b55a938db6c23b67e2906f420f625cfe3175db8a13b767a3fa730f8a560b4f71fc62f2616998c23e5f370e9677654c7e5671b8c3cfd18627f4080676b5cd9f82f90f667921cb5fd38aebb313e8a3bd6ff56b2fac4dd28cd0ce8e3a88e5db30d59986866cb7d305dc631ef6f5a60261d518be03e90560f9dc8795725c2483569df6b7ff428abf8caab2eca75daa058c52065840994967b553219d947bb519cab773b9b64ad2c31abe61b25ca7b75373937f73e0ca5de58f85a906d59035747911b57e3bc82de183c442a46efd71d17388314014b3bf741f008e8cf468d49d40ae9f6f16aef62ab8b92c43291fac65cca5b4a03b5dafa87bcf8e97c16033f248d1c708dcc9ca1920206d0cdaa5d8512c0d8e297ad5367aac1f45e8377e101e70fb56910d7feb2851106b4c62a127dcc73609c1f630c171a76098136bb19216728771cb86b32b703a06e049d57b864c7322f01d72a25e7c20ba36465d4aef5b80d5acbbc779aae6235f605cf5a506e71b9eb9cb55cad734bce3d68d1f8572b27fa9413db34cd62781cae10c7ea0e86849489e30d1e7adba44c93514b93dbae63fdebfe5d5cc121f13e3a708b7fb4ea48f2cc5238d4abe22ee1a0938e4257015fa9a26ef1d09ec4232ff57afc3b8fe7b71f64cc465096d2f650237df42a933b082fceb5ff90abfb0a472b20affb88201d9f09c6cfd0f8bfc59b6c280572edc8cc76c7830cda3821388e9fa43d65019f419c4b70e475202abba556fdf0ceb67d763f6b7e0d4fe2436dd6b018618c8ed98ca66547ae113d466f637488d85db2204d66db9ccc0f14b07c97f6cfcc74d3a3b4a5de15ecd9a662690b7974388fd0d0810a0b2cd9bada0324148f0707c184a5c5f69e5363ef0a70b34bbfc8814188cd6e1d05ccf91e485add448ad63690ce01632b35e01b90f6fca1a1077f4a12421e7c232e75b6f0ccb9c4628f6082312fa910a43c0cc93f5c8cae2adf62e5e444dabd71bcaca7bcc44302ce34cc582e25e0e29caf91fbf07ac3581efb541a833bcbb01ceb427e4ab36794bfa02ae0c30cfc33e661dfec2f0543e5",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 102,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 104,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 289,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 473,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 487,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 547,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 565,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 772,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 882,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1163,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1174,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "last one",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "4aeaa9cf281c88074c67f633ec0eca16f78d0ca9a4523020d87f690b43e0349b",
+  "context": "",
+  "signature": "d7681f43a988660d22835d9ae37e6ca30a0000000000524f687968bff8d9c459a6084196483e5c6752905677fcf3fb1478d5a9f241282f0b4de20fc436396bbd9de96a15b1c284539f45c00992924425a175e0c5acfc39233abc88b4bf0037a5c4279c63362132d466e78350c2ef6ad775c0edc022470737e734aa01d102bcf0913b6052e249953109e7e951ed03e25253d6276dd7395b3471474a62ec481c398fb41fd586fc13da043e3a30336faf2249d2528cb6822c5e59134f5efa6a655c1e23ec977b9b9e08b9a8841642880868c1cbb002cfe7fcd65cf7465a518ff4b528db374de3ad00662a865a72cab4f4e170f2a75ace2898dd3480af08a62292f36b1ee1dc6de93559ed14c50aebcd67c70c13859e15da888c3b630a89352fcfd2357b4397e8697de23fbf61080c62cec7cb7732a0f24298e30141482127b03caa04595c2bfc6f854753253979dd6f4919fe2bf3981b61b84b46327a68c57c2e6598bc32c2e83ef286e587f9f744fb5e6e4e88256da511aba5a4293e20793c45317681be2d357e3820531087ebe6dcb704ae2f86f43686fa8447c13664c8532ad9a3de813468c6bab616d08fd71cdc9a102182d3d016513bc1296b5fefa971cbc3f09556d006dcd687b9f491b880f14ae0fcac7e06cc01d0a4f474fadcdcf71a9a50951556f1ddab62b86b953b699da7c87f633b142a2928ff197fcfd132cfb5c38418dd8e108c309afd61c052c8aff15b63b448a7d586897fe2cd46a297631150774eba80111739caab2eca75daa058c52065840994967b553219d947bb519cab773b9b64ad2c31abe61b25ca7b75373937f73e0ca5de58f85a906d59035747911b57e3bc82de183c442a46efd71d17388314014b3bf741f008e8cf468d49d40ae9f6f16aef62ab8b92c43291fac65cca5b4a03b5dafa87bcf8e97c16033f248d1c708dcc9ca1920206d0cdaa5d8512c0d8e297ad5367aac1f45e8377e101e70fb56910d7feb2851106b4c62a127dcc73609c1f630c171a76098136bb19216728771cb86b32b703a06e049d57b864c7322f01d72a25e7c20ba36465d4aef5b80d5acbbc779aae6235f605cf5a506e71b9eb9cb55cad734bce3d68d1f8572b27fa9413db34cd62781cae10c7ea0e86849489e30d1e7adba44c93514b93dbae63fdebfe5d5cc121f13e3a708b7fb4ea48f2cc5238d4abe22ee1a0938e4257015fa9a26ef1d09ec4232ff57afc3b8fe7b71f64cc465096d2f650237df42a933b082fceb5ff90abfb0a472b20affb88201d9f09c6cfd0f8bfc59b6c280572edc8cc76c7830cda3821388e9fa43d65019f419c4b70e475202abba556fdf0ceb67d763f6b7e0d4fe2436dd6b018618c8ed98ca66547ae113d466f637488d85db2204d66db9ccc0f14b07c97f6cfcc74d3a3b4a5de15ecd9a662690b7974388fd0d0810a0b2cd9bada0324148f0707c184a5c5f69e5363ef0a70b34bbfc8814188cd6e1d05ccf91e485add448ad63690ce01632b35e01b90f6fca1a1077f4a12421e7c232e75b6f0ccb9c4628f6082312fa910a43c0cc93f5c8cae2adf62e5e444dabd71bcaca7bcc44302ce34cc582e25e0e29caf91fbf07ac3581efb541a833bcbb01ceb427e4ab36794bfa02ae0c30cfc33e661dfec2f0543e5",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 138,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 199,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 353,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 398,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 576,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 664,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 727,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 879,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1106,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1107,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1174,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "balanced tree, first leaf",
+  "pubkey": "d9d1f8e512162fe80b537f239cc769ab5240d6e8169019b5c4b6e6c7f3d6c7b1674a35cc9b659b8d1f2725c45bce02fd",
+  "message": "9b601527e985eedf0a2115aceb8877463d6f61b62481e0ac50dc42c93537c17a",
+  "context": "",
+  "signature": "fbd144b2fcb8f3cfc954bb71d93177efde00001586011bc709d776dbb91851b04b7a9c80229ad289ae81cc99ac13507a78b3ff381c8f4cf53a141d457ed46d7e98f9e20a2e94914a55251314dab0c717672a22ecfb0cb0636349518cbc9b81f76ef0f70bca8b2af86ffb635ac3a164b7dc422688bf51c83ea081ae5a436dc8aa94d9ce4a4ebd74e4b0fde95d57d86ca40072c6a2ea2c87072a229c12882d21a59c31a66187967b5e5be38c8718a6cf0f3c770a150880dd295dfb3065a9432f8c439663b48bcbcca10fc1bb84518106920464297dde0672f3316813c0e324cdd77542491d8df7df1579a098d194ab18069819eae8352abece7453df88a6887b496f50980a819741963272612ac24b15e89cacb62e0f4c9f4ab83f54d71faafd77a94e62d3aaee493decdfb55b0d7a5c5c7de5a57d9bde7922978ffc6777aa4356ce3b0da5f7f8b78f48e527bea868e54ae524537cdada0f850e294f4e0d5cf146853e0d1a871426903fe4c48baeb505c2482ca119461665fd9f14832233de077c27bb93ba4b6a224509fb2822f601a71a7faaea0b8264e009245bbbf545b1d3b3cd911520e9e169c7819b48f64d911d1b689402412b7807a068f14f0575cbb9545b9e33b56074e23d73417bc6f9835a6c4fadc52baccf31833b0237966b9780ee70fd493ae34c2c8b85ad485d2990ec4dfcd8790fb5c8290359bad84f6a5c0413eff783a5d5e56e3cb86214b68cb6fff1be58856f948352ac1ce56cec8822de393f99f0982ccf79ddcd7aede1abbf0440261511a831d58c88b4c8bee2653ce80c2a2dabe4de303d779041f25dc3cbe5ce13cdcada",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 79,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 154,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 160,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 174,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 195,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 231,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 392,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 413,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 491,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 504,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 595,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "balanced tree, inner leaf",
+  "pubkey": "d9d1f8e512162fe80b537f239cc769ab5240d6e8169019b5c4b6e6c7f3d6c7b1674a35cc9b659b8d1f2725c45bce02fd",
+  "message": "3033cfde3386ebb65a67f4d9a49464260e44bc5dc5c346be121f9fef63bde339",
+  "context": "",
+  "signature": "fb1d0a90832dcb6bcb8dc429b90f2a8d8c09004b64ade847c949d1bd081a52ff4bd6c4a4c55b413062a78a52f50baac2ccaf1bc6c9324161c8ddbd1d2665beefd38370c0130ff0aac25b2b2ef7247c450dd887a18caf424b7b3a665e32727527a272b5cec93eeb20833b577276b0db018403ade9fcc5409153c122e00b1415cdcbce54ae618c2a6c34100c00b38c03842e82b67030add533e0688cce11c0c3ea2ea1fd28d092c2906ae15466415b2d9a48a1dcc501d1c8c619efa2a7e6859754c59789c0f679d6ada98db438e69d627f79e195b6b213f5f76a8b8bc0858ad2d585fcca4176172ee61882107fdd28781635923d3815d34e74c172e2ea9c4d45e63bfe3bdeff816eeefcc1e28a3ae0d1a8fe610b335119ba7713d66fadbcc3b71693c09e0090a9762e5a15238d898094158ed6516621fa504efb59af4a7b23e7bcfd0bbfb25a4bcd816ac44dc88ce2d18588ad7e6701661815f62f4e1470e1728f4138b4f7a829e1ac35d6027699b8cf45f06ab956393e9c6117c21950ffc47dba18a902e3eed9c037959c69dc96aac76416abb35796218b1ff3173d646b48fac4b0203672932127e6148606658f4d17c53e855b1dc602c5031ddabd0798e6308272ac00935de6071ae393003ccf773cba7ed1581ecb4caa096a60315ec40b9ddcf247c0eb0e4e35dfaf140313868b8a8b76e2a88d2b2446db67f448cf229f4ab3872e0eb84afbeb66489af6559ae03a7c7f12145b662a39e6259191f728cc3edfbda204b69bdf1fc1012c0965dbb8c8fb6f806ebf722689b16a5dc97575e80371f02bd082b49d36c9eb846234a820fc046833656c",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 13,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 75,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 125,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 144,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 292,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 298,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 353,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 455,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 456,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 576,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 595,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "balanced tree, last leaf",
+  "pubkey": "d9d1f8e512162fe80b537f239cc769ab5240d6e8169019b5c4b6e6c7f3d6c7b1674a35cc9b659b8d1f2725c45bce02fd",
+  "message": "dd5ad6c54d02eed3ab353e036001a24a69f5ffcccd52fb2dd1707ae1788fee50",
+  "context": "",
+  "signature": "fb50518d7ce42374f1240dd6baa7dcf9870f000db125cab2466c38d523d95a025e6302ad4debbf545de217513514f18be675a3f893dd26fcc0db8ecd15825808c05e26ad8ad6422b9f1dd6fac2d7b9f2559dbd3603f14de0361a8dc7d46ed866abb60ed0bc10b7525687284c30943489fb9a1f0dcbdca81dbb2574f75db69a50d35a5a07842129dd176be86a11593b7a5a3f9f99d7336038e6922444d8839b925f38aa99faf473451b1d8e91eee5927d4734da757d516193134d05ba2d319a0498652df2566e81bbf4a043e7c5d0c8ba6e4e4fb72be68312a90293cd4e0bfa4408374c2be86b22f7b11fef76d83f0ae9aa102cf8db6db7c475a0fa7e96fd1f6d57e01671e3832f446b637d0550dfbea4908623deae087967098f62daebf3c2f09700d5165b9c10c41079989990f56d3e3a2c281c3dfcc428c2b3b09fca591c7c34027478e185da0445f7c0d986b251676e15dfc0fc2701819acca2e3d94bc67af0ce24ff299cdbd512a60fd0ff30ff01021b81a7a9a343ad5c85bc0f60d23b459f05fbfe42518152c4f54e8986432d9f54ba09d044c20dbdbadc96ef0728ca6a6cca12d9fb13b931904ccf99ae1f7888b96178f436c02981c5e6116800d6732f5c7c962493022140ab6994fb2a39a795d07e7126beb6aa416a0507f936eaa05b9f7e6f5e6ae640bec7dfbdbf537046017874b659908e7756ba5148b4051ab7cbf747096d3026e2093043d92b7d1e159bd524f673dfb3183096d716b535b652f88b3527a1aef27ed794547da5a7ed18c9087f88919294af4f816ddf3b6ea46893b3dbacebb49d36c9eb846234a820fc046833656c",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 36,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 67,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 148,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 168,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 174,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 196,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 471,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 472,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 549,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 567,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 595,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "context and empty message",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "",
+  "context": "746573736572616374",
+  "signature": "fc2e34f3893f5601ba28fce390b292d89d010059263625522fbe81e9b4e6b986f9c3da3f0b5263ed37f6d93adad15b63b33a0c8053272393c50af18af02697172147532cbfbe085f7cba8580891714036330188358cf2c50d322711c7572aeea976c8654edb0a9127418d4f4bcbc93f923774dc9627d0835fcac147c359d09aa70104aea50f4d95f404500d7ca9fb56369b5d264eabf70ef906904ab34a79272f1f1ac816f5c44bfcaaf068f7e22208481d55b424d6845a34f0fe2e71114f0a565d7698270dd61ffa3536aa859189113920228a11377fdae816eaa7b5f93b2bf8731e0b51aee64a5c28685beda7e244ea5e2784a56700b20412623af8258cfea228e356f21fee92055c3292cdd07a1d81b8aaaa8ef6d84793252ea507b3be8c124e862438f01be3ef296619c90c72201615f7f504ed03233ea221909f07d27bde49cb3acbf0803545d54b0e8acdadd0e294558d8de72f7a695f911c41eaa0600a4056f9f109a4cf233b6d0c3bb6c54a07297235e29a6d2795d33df330c006a4e79c849d850d167fba6d59fcf126b53d8f5527f5430083d64d53f10ef5a27334d8c701431858d85bba2a42378008d65ef7e88a06f04f8532240ce65fb308a97037ebdb36707f0f16114aa2530e9a9f3de0ea050bb7224decfd888ad4be7c5567b98475143fb8908961d3074a5200dac87d2e0d656cc67d50733e5ae89bf53b1773fdeadd2c244e7e85c23963be99cdfdcbb2deb058fbf8af14f7ee54e3de11eece6afc0aa1efb541a833bcbb01ceb427e4ab36794bfa02ae0c30cfc33e661dfec2f0543e5",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 186,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 232,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 334,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 399,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 401,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 421,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 473,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 481,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 498,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 572,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 579,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "context",
+    "byte": 0,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "longest context, long message",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "4b9f61cce204d617ddce901b01d843a5e6cd5aa412bef7cb643ea05942d87f3b7b4367018af3872258a2c8828b47d66918b6be697ef4a02df647c69e5c01d3c7715c98c7ca19967a8412b26cd926b31db553916dc00f28d2d5de5a9050e4acbdef703d46fed5c08c1f2d7cec76c8dc36463a30039802bec2f9cacd037f0171292499c6fa5b084457545b85487a860998e0cb27bdea321f0f67c80c37d8954b026997bfddeecf7fb802d0ff33ec065bf363d4400836d926ba9822752d84b8ec14aec6732aeb0e596797587f115aa5dfc23f11b4ce1126578aa83c5d6ecddbdd57e2688fd9a9fe9ba1a546ab0b25b7e0db5bb20612250ada318f28f124eb50d38e13ed4cb1003633d176c56078bce860f2ea419ee3f2c1fd636a0cbaf0a4fe23c18b8cb6d135f3de412d231eeb65df78f4562dbf5e86bda7beac3f18e4ad124850468e0fd9171d31358da2f491981e0cad3080a781b9b650af254a5b04b3ddf1ddc7a9a4410a420d6801dbc902cba288d7e15c668e6e645a6eb3c6821b4fc239653b1bc0db87b8a89f9b79a83915b1a5af001cc1efdcee80046a7f122a07d2de307c295638e1fabef2edc58f289e437a815b1fdc12925c222a9320153f92ffe86de12173fada85e4734b005c56bc88e84fa5c9f16186d8f612a42d65fd4ea1455f6093c2a8e358f6854981edfaff20b3d0564077eab5eb422327503cd4aa7a42266e6f740e7f6545b13937d4b43dadf4874250518943ab6701246fdc3a3ab10ab2ebc2b81c741a11d22eaf58078862e0b218071f159a338e0fb082615a7ade527a74386ef94fc09dc2e524644fab4e47263c9407a19c8a0d57b9419a2d4fdd00abc39d825484f3f1e4ed83db88b2a6c787823bfe193af7db57491a3b5a2dce2cc8d93db1d92047a3380d4e9e4ae146d69f8fb381b87a46d6f24707a14f387d58b2a659ec3bc3b02281eb78afba55dbab6ea7f8bb908fbaea94bb932286245012888c992a8f4315e96e2a56599121b7f3fdc27d3426b4cee5ab4b52beb86788e8a7607a39d717f770c2fba0a4d3e955096073dc45b83779d9d0589e7b2dbe79fca6c95c6bf7e6a8e74d45210d60c5dd2fc237162127c11980be3a8c7c481c08c9e6d4b084510f0432c03c118927f20569067d4d8ab46e340915dad9a37bd80b01d96d17f00be130c9c77bf57f9b1bf4f3f07e8cba2e5a02d21e45e74fd8a033281b7b435286240ab7f5d7225f9f0582d8382898b32207a87dd41ac8739e5ea5ff9a5095a956fb636fdcee5b23843d0b8dda0bf28b4eea6310d039c1f76f51cc882625ff8962c05d02d5b624142f0aac4296844e597f8ce73c10765fa093e8de2b81ebd5b3b13f5c43dd11d8581d433c74d0c18e63d9bfc6c064bbfb1ebfdf51eaebb1e965259bad6fa7",
+  "context": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "signature": "fb6917867d9ce8c292cb7e8fed0a2ea5bc01008378e38cec9914a16dcd80c91b2a2a0d9e94fe2419b4877cfeefeecab401c75b827e2dc5d20941aacf408d5b7c02db0fca9c3bbeeb803ec0d61813fc608aa523c67a4af60cce728e0de3166158c6efeb82ed3d7414d956960b00a78e60b7e4c9df48122785be9b176489b5e08a6fc14a2a65fc524eebe9fa25d778c27fe8c8553c70c7cfd693488cab95920d39e46b2f00a057aff41cfaa39390d28857da5e1b5bf9a05c9ff370dd9d92598f3cd958905df548165e2734af4e55d1f25cc704aa658f86ac721eb4fd614fb551729ff43e6d7f838fb3475782555f7942d4d597298453500911a8841bce98a5f2a0734c9e0e1dc1b3917289f5b91784f9a675373cb3fa89c250e83a427a2e5410b22158fd885fff55a59e628a4d4e4be55a7ac4c138e893a7f0df4711a20abe69ee1f7fe010b681ea2ff226c131911812da24a8c4b1158628b433a84561c7e94b0c20638d0fe3c0871c5858c3ff1e308b0e65e35f0ef656fb5fbb7e96b822ae6026128dd0939cef08cd3b74e26a3e3c19b378088ac5832220c2cfd9694db7784cd4419ca3ef9b14b8eb8bb4358b72d10762295cdaf05a5d8853d03126016916c4922c060c97854bca0222457778243d137088ca2124fcd61e5735a964ff365c324f25b3c57bf111086f77805edf0f2a3574e7cf5f16b524d4abb797968ec2e635fa1a291255360737771ed5587601ee69e9b455aae85000884d98c8972103ca554c4c98e572ce34cc582e25e0e29caf91fbf07ac3581efb541a833bcbb01ceb427e4ab36794bfa02ae0c30cfc33e661dfec2f0543e5",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 9,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 34,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 80,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 136,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 145,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 301,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 394,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 489,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 518,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 560,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 595,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 999,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "context",
+    "byte": 0,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "fallback",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "02afc83b18c6e8799a23294bc18e3217ae459045eb698934359a4c1e4b662562",
+  "context": "",
+  "signature": "ff7d9a6d3ef96e0db813deebc506436e1b93b5d771b40f1ad127d18c1c9c429cb540d34079e57041eb83d0a6711541dff74bcef4df5b04b2fe9549f73836cef8807a325e49939a966d6750652cabdc45e8e23ef4f7da75d44e47d77020c5dff4470e3ae409ad391c9ec4bc4fc2a598dbe5059dd92a7215793f05062c3b822e17738fd558f61387194b381633ba29cb233e7dd12594bff4e54bd1f7a22a5bd22fd04d107b383e8aba08721b5845186450237db8c7a0759cf05f2bfb6682ea1958b105b5721e56d5d76a4a1f932ba935dd81da5b5daaf7c57580f5da5bd658f05199a0f40e1cc17fc7f42d799854353de59b6012bb5f3b73ef314c3f82f863c7edb4bf1892654afa7931125c0a6fce2f9c7a55a76a729802c990b5087d0055fcffeb5230e881ca8e25be41fcd8f5df0c074e0631cb07848ac0825c73b33ccee6d8f307163b6f2561b330491b28f0fdacdb8e36406d7e52744f7a94fb326dc802a0144b5d0ce3c658f870fbbbdcd7f4cbe6f40d78c4fa9b998506f88790478c07b509084553c308cc410478a6fed8df8292dbbcd92cab796e2e3117205f373dcff302b9491a304faa724252774a79351055e872fb471b63e54934f3ccc5ae0d6247b32ed73f36ee3b4051dfa05919d05fe31d52477f97e5aa654befcdca8b1cdb4b7d72695888707a276e181b01f11b557a78fccabc33513eed1afdf0da0b38346ec8a382b2e68be2ec06bc93a9017d5e4bef1f1a216118b51405d6f2ab86c3a8670f599af0dd828f1cccb71e13dcdacbfefa84a00fa6ae7215ae423314f8fa08f24597b71428685794dc0f6196bb1eae748ddcbe95e3881ed3ca0713b0a88cc9b51ffaa1f2a8dd36c148c25a3ab9c6a629300a6629d2f1972047aa7ee4efa82323f162f91c3d45c964962c82c82bd485fb73a82663c8395c7f3ca2eda06ae0f3a4eb1d5af0533a81a4e41d81f81bb755ac3a88d157dfb107082af70ec376323b083d64ebe4afc04e5b6dc1d15bf5b192fae18cccc71fb5561cd8f36dc4c58e8ba3bb154a6b0f7392496dd5637320ba44c8a785c8066f5975a5af25e4b780a7536674faac6c97a214838146029d804ee0b26e188134965d56889ca66c25008b41a1b2e2f44f93e0fe842992f6188f2cf35f58a943be4f25cd09a2f96eda220487ad478450342fbe458cd96199c0170433a2ffca0ba25cb59ce435ccd7bb7a90bb27aa33148af3466275181c5f36034e496c1e99a016ee700d44d7cfe20d133cf537717c8e46010014276b3b92cbb286d93d4bbc4672147cb9e908e31fce54f930ec471febae908daa6b297fbd071e1924cf1c9b5c3f9de31a2351d494e0833e7016ef3a64b7f7b1cba1063ddf4e2b9ebfc86b1b92b6c87e4009a435565ce5d7ff0cf293922f23065f27d67b68aa2271828b09b92f6e9f9ac64235e04a5fbf61eb998ad35b959c74b606f0ff5776c721bda75102d65db6ec202f0719d9809cfac4f409d55b391deefbc6cf8ffc0cd2472b0751eb7febdf27ce89f59b7fd8539ae9cf7c27c20677d47636e1e56d52cc87067a58376a9b93bf6d9dd72e8ecfccd162b5bae22d335d1455130ca728dc7f2a5d00a5a89c7fcb00516cc4bd1c3f59f854cab80cc1ba2cae20e6bc0d1e7ce3f08fe66491fc44541a0903d8c6e4e46f55ac030b9b6ddc38e9524f3145440f2a0a51a9369a8c10ab89320e0ae112fccf8d27c748b637c50c52cf332e4a0b3b6b883a6de032f65430b7587da398850205d97b85152a33d589d1efc55304c0e2caf65ba9d1e7deef516b735ec6e094fc816ceaac56cb4a8cd08a4317d937c1dfbcd015c6afe1c8e1db014b40418fe470bcb2313ed610769c5d246a4ecd3bfacb09a7420ab787e07f01dedd1d30828869310790c85fd13ec7e3caeaee9682fe7066642fc13fb8b5d07a90b107c5afd7b2f7f28c2cf752abff1c1c9573803a61d9e62d7e52bf5f1ddde2591e30e99a880f47c56e8498282b6e1606775f07b43d66c21e67e0f0bb607ed5d78c0c95da86852b7d9502e5220863272ce24cbb00c58b798555d0e606fa6f8ace920475726234fd6af31af92ca152c57a90730cc5957887fdeb3e0057600558d08dff9cc936656f290b28a7350d331f8aceee697f1c0edf5484d74ed329ba7d6c2e36fbe47f6d7db0e48c510b2b5c21a261bd6db6c1a6264d118dd9710215eb85f2194274564a6b478c7aef1da74ef2ea7a566e4261e62780696b28685ff40f0e0bab4cd508d189cc3143206e0f9a7685a23930d984bb01e4434cebafcb7204781056ab9d97f266a37bf83fdd0fb318ddd8376b0f07e63f8d4bf1c91c0c7c905b0d04d2063d928ea818fa92d241e498a90098236c1720a1c35ed675b26705b83e5a4f0ce8c711d0de60d82b846a376ad85ef2ac39c5b4e06a0439415ca70f37deb55759ed7a33b2a7a6e74e0295aa651c7c67ac5dfa561c6d8b1fb3862a5a24dca0bbc92e53e5cc2bdd8afadc2d8e0bdcdb121467d045a3533483f52ac7408d8e4b73e87346429d3800c6a864a53162c21654df2098e42e570421af4329dc37d95da8eeac10be595a9d75bcb83443c3b90e9481e03c18040211786dd02060f8d50d70647ad651770141cb8593e5b9557d20cd08cd046d02039d2e8a5c2ff94fb62592a9609d86a19cedf8a7d4de2d27aa97e9e53901fcaedca963288ac87bc4d868b34feea688dc769450720e5b20f3df9020545d5de9416c4fb8ba618f2b1acb14e8a4fb50d5b23687afd035b6f4f5606319c77871a0777adb6b6fb776d8720b947e5917d4c32b3f55c1e4a8e72a7fc0adba5635d7718d2e36046add81a19f49e3eabcd63c6af30e676e3931faa43a6fb7ba6c7b6ca3bc8d6b530895668db3d6ac9277fec9ea2658f1081b66fee8e2200df242e79fdd9a0fdb2d81e199e95508cc91870bd3d9f77e7dd5007c1c84875642e2a016cac209a37e11d6223c62362257957dc569f17aa4bdb31d1f5da01f9d2e266cac4338a957f997ba6e7e44306a5d33b001c4e5f5049700736ad01ccbb2591dd086bf76f91de44fb20b8298a6d51331c06ef502f5b5707fd9b8dfc37107d6a9502545d7037d807bc3aa63f91dac06eb160eee82b4a17bf39d055d35a9e97ce47da15c4eda2e82d7172e7bb82ec24d70e05f0710f2a051d1e1a7f85d4dd1291c1fc0745d198b5e8b200b57960c533696f2fa9c6896eb3f15133af3648304763f0602e26cfff7afe0649240c94fea4333aef28e3e0679d3019365abf63e40c359a12b4f6618541a3cf79aa2625320f242107ec203d45ad6fbd0a0abacc1d757bedb94ec3953d0f1f9209c143af13669da3c7e10c1ead50e21172ef67823577868306b2d843b37ae383d6d78be12e83b9e374330056a9d00ec8778d4561900673a77638c1d65b6e0a1cb246918011aa14867615a679c1fcd10290243ca4012d5a3b530aac7bf4cb1fc420e0e03e55d7115b71b22309a0780c66b9e7c1224c9f2dd071cd02ca876a7871f8b9ef44fa6c7acce14bc1947518e404ad84256f8ab606e9dbf93af38332010e859a96d611280c9dd324d935698cdb831dab9bf56ec62110631f385fc87d75491b2f6f0d0ba70f37abe7c248a237c9fd1d299d1e4b2454e6a9d5bef6698e777aa37dd34bc19064be168ea6b2e78d28ac89cb3ceec7f47d8f0603c7f3b059aab4d669ec40a758619d0aa1995115948bd6e935445fd988e4e0d22d234ada27583ad5e494e075822d42ec6423a32c5be8e64d95138cd79ccce141951f23ab8f7b82ded688830170d69a3864add9d532a5ba94691c9c84b8fec6a588fd93dacc10625bc1fe05cbf8473c1de1cbb87b231a61afae8aa727df495f7cb7663c8b620e4855d16ffee9e1ab60543c90bcde77da744f95eb748000a7013622f2c5750404f65eba3afc450cead3794106bb4fae459d103b615901e02f1189dde71f308f2c0bde1e90e4943c82785c860dd3c603724d693605fc450b3530aed0a35c7f57e0c5566f60191af70580289dd8995444c8dfabe6f893c6513c3d1bd3b4e84cc66537c239faa1aafe00302f9f86739e7bd8e1dc737963aa5861d13525a1b3b5d4c07ed46613ca7878cf93c6d9256c8385fa043747a1ec8d8a9ebffff13da866749f23c894d4f79c8912772e030a8320871556b414394895e836ae495ebc9a92c83d46f8bcb1749fdd5031503b36fe6bd47ac5c4e39f305305ad1d0a7dafeb5746865b126c40d02f68f7826a29d921c6abc2f744e3fa272565b7c51682d6a1cdb31eb3bca6e842cbfbc8b13c5d9bae45a9d23f442baafca4dcfc9025ddcfcfd36db7943f5e954f9c309b8fc0c8540649b66bee9ee7048b0806f603a9322963fa0510eea13558797322c4e6cdb2cf66dfb0efa634f93fe93524b61fcad520b9cf580271b73ae469d04785236b6f3678f58928003362313ce812d04dd433d504871ab92006dede22f385594fb455b771df2a7784734bf76bc0390449d7645e9f7594b99babad40f133fdab2c84b07f3b77eb82585393285fcadec0fabe53e73d4049195cc82903a35234bc7a1b38af6c2aee278dd3cca8346ec4cfd5236350095923f1b51545e930c44eb9401d1f73f4a4f2a84542f256de25016ed17c209e813d846b86c1eb994e6da51736467f3e547476552d4bce054d858ebc9b38ab0b8e29c0a26726963b08907d03a5965a1b43e2533da08799e2de50fa818bdb93653fb0627d5636f49768189050aa640e27269410512d18db676f831188d80ba34d632e34e4e6990e11bcc7e43cc08b6325e948975562cb0acb0f3f2f477966b6ded1717b4231914dd483075e1492cd1fc8ebb813a2087927eb13e9b6ba588df9e5849c559a01f1f7466c31e763c2969a383defc797fbe7d5419fdd2b5d46a3b5a288dddff488cddc2a047694d1928bf9433fc91a54ac5d13fc4bcb3a6fe1378a30e682cf61db31580599bfd43ef9143caa7d1fd83e9d9c28ef8215d6d193e57804c5369de8ced6b8ffc3247fa4cab645914000fca54ea3ed929745533207b0247834de1ed85de2bbbf9a2e610ae37a22fcf33a186c7c2199fefbe6309ef2326baa83172e6bfb6da44b4690e164adfc94411e1485c59b946a21f262c286fb41bb6761e21431fcf750b0969cb91603733bdec3d010fd1e52dd59cd2dd094bcd75294183227cad015c8bed78f4c7508f645424e49e5ba0fb70d17ee7a1267776b08c773159736dc7043c9105b0379888045d7604a2d8a4af7f7094fd4967a42dc015cbbe84608fb2c6cc70749385f77f72b9e316325faf525466ec64c7c94699fd63c8ca47783025f1cb7bd9ccf38cc1175b0f3da40165a8e5eaeedc61a400b6c01e6ec460180eddb921dba08e55d62a3a8c5d135e71bc45d8cf31f03f689e296d97cf185cf2ee91d8622a440f4d70dba8a9ab22766b9f560baad39c01c7315b7c30058f95df9e8ce4b9d733ce2414cea92015ad09d39b2f4900be2edce28115b4ecf3171cfdf2b81c709ca5f933fb8cbb07dd0a04af65bcade4d15b4fac972344037c6a74c44fc42a9bdf4f290e340a454a0f01d8b511048048a13072847a0f323ab4eef6ca902d9ccb8a3354ce2da9bb7551d4d27542a284a6e7fd7458eefd89c211fe677f05207b76c3c5425d97be82a6ebaff73c4cdf45269a7c7f5b82fc69d157acdf9bf63849a17c90641b01e94df363d2a7eb947d8b90bfbe0cc42b2f6f6899fc4681d6a293a0d1857e514b626a96460060ccd45dbe7181c4920c86d7b36856338dfddb31f66f14623e7834f40a090ab6295f2e2ddd6ece6373e71a679f3ea79b1577879f1fe348897faaed3dc527b514ab315ecef12bf7bb5c586d62607d9d81d5746bc193b189e30a381caa2436a40ac8dce0668ade365abdb135a8cba2c88805025b2d0141f74e6975c416bbc2e6d34e83c61aabd1abce8bfeb928684742a8bc71ffdcb503f66a4c53e4ddf507557c285cec6abe3e4888e1d13845193b1fb0ef5490922453b4e056df2b16aea47617d205fc33a7dbc0b7279df33c2e4669abd48b3ce9786354a08563a4f27340d52e5073deb52026ab51b1886d5506eb52d343c8e0c44766fa5d06558f3d76b637b6eef13488846744410bfb33080dc666bee5df4a1dd5a5ba26472c3f6431cbf6e7d412ba839d2ce4cae2f7d7f6e89820bf06c2ba011ad045e652647a86d3b8809dd4beab3cca008655a1de1bb6a23cb76731cb988772d62a9845706ed9d4c4be8fc49d63a8e27e76f6050558c43cc6c8c743e502c3ccd1cecf9d5aab51268797e0e755bd786f7e1b00a9cb8169cbb3462cd95c6dfe89d762ecba9816c6f9424803a86616824dbbad166ccfd9fbf7b450aedc90686fc7b484ea9bba8bd6f7665df8b9104981de5a9f3b5b8a4190f3e752c081f312e4fb12ca04746a0043399d525c27ae69280e140266100d76702885145aab26a3bd9b5f540f7fabe41f8e01ea93aca9a1793561390df98fcbc50b1a52a126c474f119b7453b8ca446eddb2e10d85fa92ecb717bde5ff153c658286a3745483a158fde5eb0148cf50a7cd9c1738a88ddcf280f9ff68d368b23396f8fc703e022205a66115a71c5161dd5d67fd7983fbda800ffde324bae195886cc78dc0f5867b75cb991997291ed18b10b1db257e929eb132922628b08c8c149be754ef44ff148a336ba17a5858761db11186a97f931071619a2a781c47dc9636b136bc6216589d7f5e4d0fbe5a4a9fcbcc37d1cf7c74931a776b3bd110e8b74b008309aa47722ee282d3dccbbdcf7605eb2b4d15df9430322ae7d1188e2956e6b974d1d10e68f598d0334448cc306fae886908c53dc0d13477544ac923533f894da75b46b93125923924e83cd3caa94b8a1725aa02818a5db222023586f800d6ff82f66d29dc87c9f9f99b10656475938d244fb241793afde5a702e5cb59fe6ce681fced2e185e75fd84a383e6bc876047db48f8eb8a106a1008d88a209216ca81ff5f9203639f1d7a71405967cb793192ee04472eebb3d54d649fb37ab01b130af6d445eab512f90839dca6a20989a2e5deba07ca2cbc154742a9d04e018643241875442da1aba8cada9dd9fd83ba9d1001de1edf2cc50ead0d0213ff82bbe5348f1e3cdc0763b35c9c440d29990099b4e4a8e133b0c3a145421bd96569a53d830da363d57b1c78c622b736f7936d28443f8d20a5e69a0832391c9dd1c191477af8e699182e677c2fdf019ec3242e4ca31fe6d63ce16c21af9fca893e660a3eccb94097f9b18cb2cc263f96068a7908730098245f9adf127258714593cb557407f292652f7546bc9720b7b02c54cb4183776eae30b1fa8e3b11caa0ae71b69ca9d006fdb0d0edcc992741512bb97fd3d6dc34d409fe14b4124e639a4dd3a7f209127ae8cdce263403ecc1d776d418e92e99a6992559a05cc5d5158cf5d765841a2274e8ee7b7174e38bdd53c4d3a62c0f03a4e39584bf4ba4c56c20879ebb232f810d06ac737ae7412af6f45ba132beaade443d3b9eaa9b1a428652d8c88b425d4ac90adaa7a3eae240a42ba1a079b0243277393236dddea6f8f2255f6691c9df084c3223f0b5b97b931f76dbf63aab0df015ff4df9488b7cda17d82017cfaa39060bb46a61fe0028144c0375a5d66cd6a8036450c95955db910f3f039f3e892b1769dd7764d63482f4db8344dd02793f095b21139a657085c290d7bae95a85a4605eaf31de534b1f26ad4db7873c1113c34061dba4b6b01d5c0fab602d9e838a39a2cba857f04f3bc4e244166d229f118c82521a3da0c1650f0735e49bb7df0461427fd0e6afd4922f88de9c72797348b5d5977254c9de60e17c0c7bea03ff18b251699e278cf9d85fa096bf88786c8623169740f63866cfa384172a59394ba8752181f950da4d662f76b90d1462c18971e8455c1ac7c248b55e9e0e2ce2be6ce1e71f9ce81ca6534ae84d29f3b8a4b16483c6e02468a22db524acbbc9a27c36eedbd516a4a9f2b3c11746a6268cbeec25cf01f3e3422750ffecc9d903aed549b1b6cbfac5f4a1cac9d8bee158025fe1d8cb40d392cbcc1b943c15f8ce8c23e2616d3876001076bb2336194bf35a2e65caaeb018a34b8639049db9a40bb5a6922bf865216968f5b544b8c6c41ea0c0df862232b86ae128820430fa6992be4d29e1875a03a068b",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 68,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 232,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 351,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1343,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2184,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2735,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 3687,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 4675,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 5038,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 5437,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 5776,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "fallback, after the last one",
+  "pubkey": "a742e303a5e5069ece6859721fbd71c237ebd053b09a506608ff664aae14f1333e6c272d37283972bf53c34546e27944",
+  "message": "366120e41fd6f5cbf084479a901ccf8e744cea4608439c2e0894cc374ba229f9",
+  "context": "",
+  "signature": "fffc610b3ef474453d158025586b767b78f608457cb6d543070ee986bc1293cf665191c2734f129539db4f0946fa18dde09d75dd3ba71cd298e5a0db11c094d65e2d63e3e6211722e9fab3dd30c05a98fe4aac48a9e33631832691feb8bd25d72835a121c51ed74e5929c0c21c7f444f792338843d03f3edb15965ce190f07e8040df982ceffe63ebde6cf33ee472e4912db8b50f2fdcca0aaad9e02b2e1e046931964f409858a7f0af5ced4e8346e005bc9ef2a3a40bcd2bb4d5708d03ec9bcbbc0a5415b0b66f74ac82f0b03e8ef89fbe52b0815c2f4eaf4697a71b7339b4eed50594d7737eb2993306071c0f69c120b60b09f399316bd1678385eeea8b19405baac55793de2fe0e17287fe18f81c2fa44d24dc60f7d427ee0d0067d44ebd3e01ea96cf9f10e670468411f76d45e24622f0ee90b198f39b6af556a2539eb5932ff1d7c077aae08d39d3525ce334e6c544573172488fa6d9c90cfaeb449843edda1bafca838562773f8216e261a6ff60508922493fb28a782c4a8cc9ecd086389f54c3c54ad35c26fecefd234327b4eee497af3d3a1e0afab8346e3d6a6d21d6924cf581cbc4fe9abfafacd3260f1b922b0976a645f6c20aa856ea6f711334a2561326c2b09f19e0076590340ca8964b986af6b4d2f4ff908868143c21c2576e75f703d9c0b42b82b95cf871668815a173ed93b0d384bb1704cb74a688bc243f43e0f663a2213748d1ee2f29242e242a0fff02391f484a7d975562db2faa5b9b85c6f8dd1372dd5b277b7b8f831af20b4c39ce6613319e4d3cdc61b8aaeb8a7691afeede1b4fceeaf78ccc37a72432610bdaef50cb4b7978d87ff8a30f7a3f06424552f1ad581215ee036027c2cb58d8ce4d50910962eb0dc1009f9397da14fd67be787daeb4790379d027d4722ea3426f8224a842beb2cfb4b7190fb809e2d4f24112bd93d4a6c98ca69c4e804858cc2ae43065a8ab65e66f9c199f71bb9932ac038837ccd8eedca8c38610254d7a25563cd16145a7c5868cdc8d16ec79e5351b956d13e270c733fcd69e32687c2c506a150bf4685d27a1e65f79f6f9dc8cf18f1699a32f9fa61bf6ed0853f9b457842909bb95527892e261084f03d6bd38e3bb34eabc7e679aad4fbfae89a8a590474a69811f2efa80a0df23bfc4b3816917a5dfe28e8c9ea736ea0062bdf0217b644f3ba74d6be4502e4a86d87823c1de4ab55bb4a2f08296b15fedf022dd63d8dd6e26f4cfa8cb5b4785387ab2c9cb92b4a1761f791a6ea256d32d61b670448a9db4a4c6426c5fa35c74f21d348ec5be0e2c436f815efe8cfc271205bb95582121ad5a22cac5a9fac75877ae559b18d3015d037dc1d2fea91d57985f999b4e571b06e8ddcd4bae070bdd9e7a98748df9b537bf3950ebd514240defc836b59dc0541f06ee9e1f9ff58a23b0509ba4fb5680780fc8c84cebb4fd8fc621ac14b443406ffbeecc79f6f88ee5d873eaa2ac32534a0856e2482c47c5a34fe0c8b6a5bd11463574e04a4007e49fd55010b66a6d16612aba7f6cebc8b625ef4c7139b3d254e30b7fe7f02090eb3424dbc8690113d52e7780661f5095bc4deba213004d9ce32c4195a9c01b7d1c32372454fc1157a61e926edb3465f4b12fde218269dccc54242bb478b65e6f01f270ef8f973003cd21c6c2651cd3ee9aa30587068b62ebea3699e1a13c8f9b793208838c010efa89be1d10a5c3fde46c4aa0ea0bf666516ac8089487cc96bf026d1b3999f57bd2e5188306aeb34155ece3914fed702cfd4f7b935bc423610b6435b3b05c05eb32660e3abf813ee99bc99c2e1f4afa46f2d0815729c1a0ac9287648b64981d866d62ed6da333adb300d5e04265308ead3e37f1fb2e3873fc99dd1b75b850bc2eca3e17c2fc9142c6861590dd9b6a0f72a1f4f4f6061df2281b50629ea01af4004d30a2aae97544cecbf90c79ad2866fbf24c725b378d6b3a895fa9cd3c9676c9970db3c16a910fc02f9b426230d0218670cf40ffc1af3b1e38326b3420e1132eadd6c99bd41b20c1d2fc3ee03e41cef2dcb88abf56a4c67cfeed590c82ac49022a93d0a23ec047a1fca45e2182841ae269b005cb01900ebaf5c47c89771a63aca9cf33ac354e68231921ef809a04dba6fd4679b27fd5e78d259159af2fdabddb22c2589705815327e10cfca6400ad4db13b56569ac84f58ca60a2234e586bda5810c37776744096729ba9b1889ff0462dad283f431f734504b2036f77132876d7f74dc33bbd98c7a71b18a9714df64cf02d387779ccd6369b547f6622117a0b33efd52b35c6dfd1ca32b9fd90bf3d32b569147657874a164a0238ee9030d4167aa09972affb8778e9e50d37894d8f793f0ea30a3fc338b529308754aec671438c6f817af7a4c80bf1d463149ece8ea9c579772882b24211adbac4e7afa4ad23631b956b63a7e7bd81fc5eea1498270da030ec1352c71ddfb9005b9e7cc32253e8efbb8219ef80b5b944dfca479207dac6692ad0e44adeb71832a15545080ab8318ef52110577d1a1b36261af61dc55375c40a8d0fd2c2b29ec7999fbe088b5c629ba2a9bd551cd5f5ab73dcaf89743b8c9e19e469440b8f101c2353378f62e16cbb09bdfb217c6d70ab07e0adcb05c03fd5eedf1c64da488cdc440a49c3b753a116b3af9959ea33c6359f591ad7db4517a17ca66b7179139f1a10de89a5a5ddfb79bc3e80d4038995bb2cfb09fe5a3c99103c92e942b61e75ff0a1a8005beb778be59bf0fbc5583a5bc124bbd2e27c7dd3fa99a809ea36241a47d72a5dadb87d2bc035e1e38cacac380a01bdaac428ca9c45150e5eab56c2374d0b6bd5c779bd47b08390a4980c9228ff185ede99681e38337aa3b97156f092df2cf08cb606e8182d501addb3f83ed7c4766ba0abcaa298ef83c5f263fe9c67cc47b26cdab5e768ae7141cca6bd4a8ea11cf94d5eda1c12b7b5afbe5e74471f62badce7467272cf2977b289159164f5d3ab2c91d4af6897c3428f4eda286ebe61d3469173b5a8c933ba556e802f3b95306fff6fedd2b67726bc11589ccab724ce6b54b6bc454d251dfee62c4871549acccf6739e6da8dda7fa38f668e4c498aafb44e548d93b8f0db966287b38e3832da52d5786f82d242d07e0b7c979a0d4e75a5e010c147f7a08042642f7c3785a4b457d668cdc1e169b20c32634c37c463eab91f7d084af43874d33be5483f46bebbe52b9f91b42ced01a576a6e3b2ab5e9efd2af421983d4e0fda94db9fbac1e7fc5813f4819caf81fd28c89574b6d4bc4b8e10b14259e21443f494bad6f421965ed6c697c826451ef1564fba7ea540d19c58960c983d62ed08db249ad123e605c680bb99af58ca80aaebc0ebf685406c47092b721c37410b8e141d61058861ee81e87e210c7d8198758d50f840274d254caca03812431297a693457fd0dcda23739e3741213748440dd04607f977f030c16a64471c5b07661c96304670efb73464c90eea90ed8e4298eef58c0f626ddf33e77da72f932c5bc8fa1e701fee2ff0842de272573a4419c1451aa00a76f658354ce44d53cc76c391bcd43a8784da61d289f4af5dbbe5448e6a8d6eb41ac958b46ad35587af525e68d51dc427ca816a851a98330758a71bfa25000e7a11b256a9de17000dfe56a1b1a1dc04affc4be13453cbbd462945f5e1b2af6f826bae45914ec4a3595b0aea6aa1470eef3c218c66697cd5b8c99a181afae02bd293b43de935f855e4cd121af60455a60b62395742c38dfe375023e47d910f2e1b73c6dfd64ed0d72a8ac755a6fd4ca74f4d46ee1582dab97822b9756a0e9953f1d366396f7cf0f5865b1b8ce678a7dc9d550d54f2e8144cf2424c52cce4b4e1a508279d8dc2d147fa9b2da6958c38cebe9473f9738344687edc66fd527fd99732ed0c057e9f0777b19ed2ad27586ab1a5241eaff432a2c34d1e533c5b4e2e77ac634784bc3f4268157bc091337b0e53bbfa4c336e8811918c69478c0d63807732d793464613be84e8043ed72294b5471a016b6ed5ad93bfc33c6280bc03ceb5080b6da43c8dd395197bed696062b102e8fa09b03cca061d5d24b4178966f0f4921b4d66f089d390214bbb6bb6f6c8f291c52a580785c9eb956be544bae8dc7df5d24413c3758d0ae9ad6d55c4baba32510e318cc43fc3e8feb293e14338b1638d21e202f6d72332f2700e3191fd2a7dbd18d077c68f80d691db1b88abeb304e099f6c340afd5e41f43f0b62d6ad8c439885bebace361e04c171c564ba0985bbf5ccdbf88a7e4f55c5762a54feb8a485f30e5272e7b7a17bc9905a31d36b72ca671985b4d5658127ed1e1c345cb1775606c6a7f519fddcc946150296d96f68025445df16967653e4966423966f30a79114bba9f799170cbb68c23fb44c20dab0c5e9d0be70a09862c40a5d37a5471b024e32ed1c7042f8edd56541bbb2900d25ec557f678c0518eca5a8e9a4fecf52dc0f76e16274167b9de20a246b314c46e14a5560b07fbf68fa6559ee3201e4e1237b4aa0e4926d1d4507ea175e358f9e16df82d8ac0721ea3bb250060e3c3cc886ec746c3fa2325f00a256bc949bc13ebe5abe8520037f381daf25b63755d29be2ec6bb607b34f350d600024e144fb4886d252f5b609d146f5857c3e69223ef32e1e9dd0a4a0be0665e3bb63b1af7a35b1744c1d5a2ddf6c7ae84c5d295606e50e7299f580272b05d20ff62e72292730d0e1ed90d6c51f9d8785ed7ee6e8547abdac675d761fa1efea13f82381f4a02ffdaa8af12a6ff27525c2b529481d0a8c0c1a7792e915e2173de085512146afc96ee83982cf0c0c168c2adabe83aa219b59c2bc6f889a92d302146fd0a84ffda9cb2c968621db6fcc60ce03b36158b8b5b33b72b40dc3a61b3bc0c7f128971aa037dfcfba78dd76e51cb192b9d9807e71bda8d3ee4cbc2f2bbe29c97b66235d9c6e242f755592592e4a4ebde6e2e53912538b7dc4192f75c70b5ea4e1d9ca11577cae0c3d85d5f79db6244baf653cfa679377175f24d0d12fc493c5daa7c6730253916a78ac9aeeb4b52bdda8a7b7f4b2e4ddbd9268beb6940814e091c72c701ac104cc6f76933e2e79065cf330b21071cfa74519e862dfe31c65b0b1cc67c41859c74a16293571e79b656efb81f6311f186b740bcbadeb6549b305e68baf7068cd0cc8ef74e1f42fa46659224e64d61d622f1d7b08c6fd329ae1c7508df78b8edd6d292b194530c524766a41184281e855254b6414ee5a17f67fc71ebc7d41553ae29448207a1f8f1618e10c53a8ba885288a828d59ba3c80e4fdc3f6f1b324cea6601a225469e7b3ad5ec90fe232e17f6c1243d1b684fa48b547b91acb5d409777cba716446ffa6b6727eecdfab29baa7cc0a0ede5ef3d0c771396c2dd465c09e0f2714bf8b12d4dbc6c5369c34d83b0c3aed998d0af2eb8b0a1d28ab11a38f253ece4352925b6689139e72352b1a528dc8eda00e2dac09cfbc2ac7b3b653ca8871d3ba664810028c2a1d6e4145c97a3192bdae3d7979ceb6806208bf0c723e39531921c43326a055aaaaa1916bb4b1c5c46c6bbf6948aca8932babcb58abd65eb3861bba685e2073b6f759ed9b79d4a3eae76ce29b9310c69d81d71492e9539fc13d4dfdfd5c0b7ec5e9e4eaf42847fbbc9b9a0a411111e9412f586e8a555b9e1a0e13a53a8a6ac83b56016e4c9b2432b95beaa826998584ee6ec525f71233af30fdf2139e9fdc5577e0b5e4a66c7f4e1cba07a1ed541e17fe547bda20bc507e04160ece028f78d12b92f6e281079a7c285ae418cf33141040d2ca6f81746401e0fb3384efafb0424aa1c16ae2945a40e9d005c3c7eb28c4fa40c35e1f5b100793dcd8a7c9d98fd012c65188222f343503fded1e174b2ace9f379ef9fef2836edae1b21c05a3c01d379ae3d85ce7f0c7d654e8469f1f700a2676321f0c52d75d47c4360c3da7161b1d1a9026eef034a89d6a77049453969b45ef4760d63df9e745d52ffc74fae9291bdf20745eaf9329cdf6cab436275249ec539bb2d46cabc652285a0a47a372455b7f3ff1d43f2376b13d463c9dde10368e351c931ddf8dc815173d7ef87e84cdf145b3c3c6fbe51f2f79756bb7a99ab8cbf4513bc5ea1f7045d4787eb7de5d6a22fb65fe8e427f0efa9033c6d9607dbe66e7c9ca3a3c3023c47ec186b15ddb87a2f5e3f559831b02306325d75c13650f529394edab157d24a4432cff14d214db9d517d6a78499b58284fc49113fc4b04f39f36a6d9fd9ec8a49dc7dd0ca06c53c22a38528c051a335c8ede0359389b142f9864acebd7dc839a72f25ff84b0ff0a85f1810b9523c72e760fcc57d058017d3b5081fe97ec08b767118d5cdc2a80421feff699a7ff04739d76c5997aa2511cf7f36c97fcc059018c98c23f4a8238d19813914d473dd603eb3ea9f6fd3a30f438c91132b9da6e500e5040b2d326429ac4d1ec3b41c43241c91b4935c95de5f27d32b76b989b402020e72d85066e4820dfda589da18bad00f2797eb23c946cd6b612e2b3fb742069518f5afedc5e8742ba82a3b058f9bd4c6bab39972bdbbadc046e38a44bdab0a63ade8c0d77a7cd6734326acb14bb4b239a43159931e6299b8e2c9018d1253b352e8d64f52d625c6ae3a720930d2b94384157de01fe03e53482b9005cd7a7a610f671669a02d13c90607f71140049edd190d3b749854d23c8fc786fcc52162cfa78a65a0b593ad7a1d4607762a0f75cb9c31f2f1c49223dc2d2cfb4817dbeaf6a07fca63c1198f460ab79c7f88149f6a49a120b7e017b87bf796e13d49906e71582324bd971c480650c6ace9e5d2e418203ab13ba522ca30ab3ae27ee3988997f2d15d13de1bc01891f693f4875a4226cc56ec0dd15369f05af4809d055bd4ad0e4f210dd8b53efe603cbb325213e02fee05acaa8804b1018e58f2d23ea987122e67e631710f682ae1d388510326401a0c1e57164802e9d53764537f7a5fa7f390fd26dc6a6f7a65bbf99b6506aaed7e82fbe2e3d3d042c11c3b4b466ea1ca3b5f7629ff09f640e8987f5c94bc29f3c8064503f190b43764c6e0c51aa4af270ba47d6db6b87ea1f1a484365b2f8d7552eb8d8b776ff3a988918d8b7eab34391a4c80f325a4218be7fa365021ea418979e60f3f239931630a143c2da9c2bd210b90bb65613e4e7f1ba9583a8c8f53c4a66f1f08cdef4c1c8c224610374e45d211375c0fcbdb2cd96ab026b9dc114118bd0f830f6801f70deac533e425844448eef74b87df02c188d373c8f3006646a5415c4a4dada17b9b356de5e75f3894c10445b81f656ff07486a00ece5a5948b1ce613b0f958a8e6c39076dab216b982d4d03b72e3bbc8c22239699bcbebc75efc39e743c1a71b565bc6f71d64879ba48dc4999dbecb3983af4142f9d7d549786969c046f5f7237d06c933c5a58f73d1312b75271f0f1b172dbff1cbb328d0ed7a2361058f9ddf62d80069a9a15bc3aebb8e363bc0e4d92ca7d713c92a8040ef143502e4f6e2c16e7c7724a7218cfc12330350dec24b4cb18833f4aa0605dc79c94431dd6aa2ee49dbdf553c24cb72bac477609926773031e7af2cc17577fc24dba347985d8c3f6d5c7b9efc0f6e1889bd525721cd8d69dfa502852678efa86dd691165eb5d3163d13d09dde8fd4075ec69158f6cd0bb6d84ffcb6f642af30d84d19161dedca46c45282f1aabe33768e21286bf53a54803aa51b02c79226259c7cdabfbc2dface684dbaff9aaf86d31c04b6e011dd8af75c44d00492f91aad59c42014de38480e05ca0c96635919a9765a8d4fa39140b001a03d50135691610e83026a62bd075004f56c62ca2ccd69a22a9396ecd32014376352b849f021f48021b133b03b93f97d2f1131607a5147b9a4a1339c8e369ae601ad05f38940e9365755f6dd797359579def9c36fc14da138593123e428653ae460f9b3e888f7828cf719f2981899fa402fc0be536144e5b870fb2d83f8a4c2e9ee818d6f71c18653c42ceeb54c7b90ad7d20bfd58f0be1cac9d8bee158025fe1d8cb40d392cbcc1b943c15f8ce8c23e2616d3876001076bb2336194bf35a2e65caaeb018a34b8639049db9a40bb5a6922bf865216968f5b544b8c6c41ea0c0df862232b86ae128820430fa6992be4d29e1875a03a068b",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 369,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1329,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1609,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2079,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2237,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2367,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2619,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 4550,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 5282,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 5294,
+    "xor": 128,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 5776,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 31,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ },
+ {
+  "name": "fallback, context, long message",
+  "pubkey": "d9d1f8e512162fe80b537f239cc769ab5240d6e8169019b5c4b6e6c7f3d6c7b1674a35cc9b659b8d1f2725c45bce02fd",
+  "message": "1b17093b859505fe6f5493c860fded2f79b5eabe9ce6a538b8b9a3cd355e3537ab87caebd3bf3e25472ef864029c840ab154e902e3631b53b844c5a24aaa717200f4c68adb75a00ca4bce01ed2a9e896a25bde069f94786f86d7e87ba5fc283597a64619072376d7c08e77ea8b015fcad328140729ddbf5ae0cb676e53795bbeed8a3ca5da4f641f2523ee694958be200b899f46fe9952eb7f799cb367862354a894958a01ce001f70787722966db0819f4de56c5f60a25b7aba01bdfed6fbb2633f78e6387cceff",
+  "context": "746573736572616374",
+  "signature": "ff202f58cfd5cef9035c67e1f0595d58edab1e39a97f1e50c7e4c8dd1cbcdf87ea2ffba3a0e3988203c861a92e203e99a2ef5b4060686ffc147f33bebfa902d50e29c543378a5694e3a8b6d047ad8b321b0944eb19bcccee098afce4458ada14b034fbc87e211ae845ca17db8c8772c24454462e73b8ca8b00b62cbdc2e728f57bb78c75fa320a3ee6f5af78b7da2390345eb958fb8b81f0788449c8dc751445a54c1c112fcc2052b279615383ccade8a463c4d26e1f257646147cfbcd4734ed1fbeb2a8b95fe1e192f71ee95a843ec02b2c2a087734def92efc9c95884603e89cc121bdb7e2abf4936c5030ba371ff06bd3219155d781a268b433b97b4f61dfc516bd22ff1e3ba317a632377f82c7d2aac5c03bb331eb24a09721ece0eaf823a9dd6cb33b34f43b797001aa84af51161f373ace77bf0ed159457472d18e7a6dae76c7ddc99acdd40f114a0762d536eba04a4f80bb89b50316a5cb5e2910c99bf62c339099169daf88726b800abfbafd8c112998c92e2e0755f0ae48907c8b8ca2d57b6b4ec74a9ee7bdf76c1d6e93b5f3cf1f53925c2c719e431fc564d0b310e71b09bdd280675b30a3c10ff005e6966770a48be7b5187385768a4a7a82493f5c6e29b450e79bf857efecf4af2c2c30df13af6b72238b80cfc2bf4c0d1e8343b42423771a65770d9d4be9d1616c710ffc0521334b8f67eccc00f6d0be900c9b54064b1ff546fc3402dce4fc1f1bd195e91cf0865b1b7c4d82ed63433bf7f7395bf6d282a861fc82fa25d61f973a39a64f38d9dbbc86c51172b3492688027f590f0dfb627611ee9fa06e317de1dedfe2e813bcd18c980a273f567e7e3ca10608e2751860dc1e58f8e6d5cbdfe4c96fdfd5e71a5ca32701dde5ddad013739eddc49bef96d53907424f7f554c8e9247b81563b5a0c154576bba16e50a0fb1f1d770269aefb47d11822a9a8bd3b8f1dfade56760446dc399c2e2e4bb6a244c5d750e9166958f8a389dd0821ee5a4c8378e78e3dbae7354e374427b3480b3cfa3f816518f9baec9282b90b2e9d29c9ba385f726f29023700fb8bc2e3a9d2c2e6730858d791ebcd50667d1f77b4b0632aa7be04ffc3b702ec3d1a41b76b15fa9112189ca636cdc40e5a1e6925fb9a4fd13801f30201355922968ea5d279a3662966ed2c6cfcf8c2a3e174f766facad365d1e797739f4e949cf915929ce106cbe13f30f70b83a17080d48dd7fbd58f017dffb0cdff9fec4d8cd736304de359d00089327064fda537494946ff818e1dac10b6d463d3172dc352f228f279595b46b03c3664dd06bbdedce70650f20eb94e42f0bb467509353f20547930f546b981abaa81e4ad4cb15827f93e4714c8466189862cff7ce552bda4fd1d1894e317c78f6afe6a14400ec732276785e0f90b277b06751a3c032771666df6e6c21b91f450f9b5b7049553f14acef366945bedd8ec8d43436222baaf14d0eea469337315cb418bc78208d4733ec4f032871b2ee7c998aaa1bfe60b917ca36c8b53b269963e0c3b6957b1b9b4c922b41dcdb938a17b9434349bb1385054658e9c707a3caab7857251a3e7f4969b90dacc84cf0b611fe951bedd1294ab9c328871d109f27042eb12de387ec1457276565154192541d1188a1d6c8a1d28ff200dd24a105155a8aeba39d4e6c282d1beeadbbb30b3f54289cba710f369c8822611b541ca1700ef5b7ee5545da387fe5934dfe062a7707ab370b883b152c01fc700ef5620fec46b82f032b81c3e02dea9aa1794b3c71b90aac77f2b1d108e734b24f0beba05e1c0492b771ccb3b50d039cabe3a6d38acae12ed6069fc1722632d7011fae5606161602d353ae698f59ab3e792afa5ab1d670c22ecd277ab0354a0b125aac59453b2a2b10626d7bd7fae89356c90c5ad4ea1cdd04137ad41a8f6c718ebb6f0bbbcf2b2203144a4e3f0209eb3434354f46dc1aa8806b249473c3489b8ace0e95c26fe00fca279da6b2dcbf55571751d37387b8d3ac63c0d5e8ec96f45e9f9f436be7b0cacaef4845522046645f47982db95d80bf367a2692f2cf35fdad50ad5cf366741753cd886c3642083d7dde27c3eb2b4dc2ed4000e94bb0901cd31ed1fb8fbd6572073159a76a4e42b0b32b88d22ce289cf5dd8898279062ae609e65465df91f9a6f84055d5e5f30bf6e4d2a176180c659cb9fa3e29521d3ae937ed04226f917f3f709d8fc227d65afb771dfdff7c1bee84bb32cbe3e3b511f2441956d8f9b4df229f62eef5665ac8f884b1a9a2366dd90fec8e464391e52f76c79916881ad2e6a397b0c4fed363c7c2d5195a54b75fa322634844ecb38217c17a51c192076c1297fc409fb43f0187f7e14fb74b5a183e646af8ddcb2b0461ff4030635f225751e010c66ee3cf548635abb41f8d8c87dacd1640b286771a7f518b15b79cd4d4c5cba752d50143113a3d3d59de960cb34d535cf2a9d07d77a9f3f433c8fde5981dd56d78c78870380e932eedef0a7fd12ee392ec1a046d2d63329fbdb6cbca2a244d54b60ded5c67882bc945335be23c5649fdfc4b1e1d12c9eb4544265ffedc48bccfa1bbc126e3d0c446a38c40c4ef9725656ed005599341c7471566495ae10cedf3daedb82ada5d18fdf0003a31f0a705cee3c3cec5baeb6021570f7f04720cb828ea75962ad40789b35136ce5e5cb32588c3a10fc756a18424684c58959806a17a85abd47c391fcfd27b44085b14ad87e830f7aa1303966af7a13576a471f51b7f153e069ba80df993523a22b82111e9136b1a13df49bb129e5883572881bf3289167203d26c9aba056da63c384f7b922891898ac4e721dbde2b67f4f3df1a942b80bf26014dd28691a5dabb8099272f1f1cec5f1383fbcbc75a6a6b8985cfeb135412cfacf380528e783e0129824feb75ee68ebd9829e1346ec8d209378aeeb787f164c7674f5f91fc7fdf9b5e86ef59135ec51030b46c04fb855af01c992aa121291cf0114df0ca5acea0962ee8631925a8a682d5f87528632cdd9651221b1fac0365931995a7d92f1284a4b55a81f823704448bf4759227d33307dc1481c50cd903cdd4824ad095143b1db829d4f29e2d99a829e11aa2fdf802ed53da26c884dc1f812d9eee092531e1b2d7887e382846d2d774a7a5efed3fec080a4c8e80c7d3bba534357c81e7b81d0ae0d04b901a4f4762bfbf6a176b69bbea53702076bbab0c836c48e43c51c141515fe32b688981340d98b3be4388977125dc69973ce263bd555f6b4b67e1c3bb76349abe6315908064cb516c7c7048e3075d5f289e28c23d888df5bc67c90a78c3843516eb91e5455b282279a20fca5d05de995c8f82b1cea6be2a698f2300233278f392462c422300149e3d81c2bb055661004e05f8616032e2c6d02536e7c2e9173462e4a3544fd6fab6ee558819e11306d8d20fc11d1919e857a229dc85bd83a5c3b1010628147263a5b0c37b81113e31e215a5ba881b3d28732d5212c4839830b6da9db709b621bc1f9d4a8c7a64d1587ba9993d036ef6f6c6644da4c1dbb6afc93b32723347e25d45422b1d75ca7f9b56515ccb5747c2e0550231155652d13668b623b58a9b5d3bea22dc3fa11df1f21f90e01339cc6faf7e08161cdf1c9fdc7aee78075cf462262e074e096a7caf5add834751f18d01c97dfc03c6f34bc722a5dfc39fa9754ae91aeca70f5f0cfeebbb6d50aa7866b56da6a40e9dcee9705d2161a6e26a6e66e481eb7bb170714671a65d2cae99cff359324eae810b0b52d80188ad4c8f56e40e159696825a8c2ae52d4c96e8af294a9c3192f0fe825804a2d16e5fce7da1d8f2544df6a328b5139d866039199d3d4fac3688985e5d036cb7ffd24f1c08059dcddbbf103477c2bed1cd237391ad9686619b7abbddabcfd635e7e9de9564e1c0aba6974efa4cd2a87430216114ab4b940192bdb18deae9343db8a236ba328fe5aa379c34ea04d87b1ec459ef172049db87573b35e7fe456786974c54859575a6af05916eb14a260cbf47467e24773577c299e71a471d0bb591a7e3e1c6ae1f30f77a0a72668c72a0e91670f32c694493d8c189d2383130a0bcf8f8c375c9e523bb14db8471c30dd83a8670935d642ee9fa9a9d52f060efcc138e2d81d6978327e00bfe2b5c6665457387213128552eb6fc1cc5d1e09c66ffaf8072c5dd8f3a821e94776f8e9bb47566c5b187b8b8cb0e9230883bbdba413d997e7932c170ad1915380c9ca2dfc413593975d3bdd6ce65a503253dd0aa070a3071b0c50931759b79908551c2daac574864d806d26f5230c9f3f5b80868711c465cb20cedc8da7e22dc4c16dc244b162dfffb9976d89cf0f39eadf337404e56ae2d861507994ee1f093aaf4adc4a40d0f20cbe5df0707fb61be7ed6a7d3b453decc6372aade5bbc77004bdaa6c4eb913567e11141d899d575bea4808c901afacefb668b534b205eb47d59d259f2008d331f145061fb18e9d80fc473d19e01e7722349e723f53cb356dcfeb287afd2a0013943f96954f1f1dbcc0c5b4fe97859d04f5626e27f9cfa958715c6c989b761db2a09a445634ba5665b0d92998b2251096e22a6b6d4ba38f571f28ef4547731ee75b39ac4836e9969de45f5032bfdab1a1cf4021ee0b274350e51b6fba1c89ff76deb0248a2da0fc6c7ec2c20cbe6d1e562caacddf55f3bbf404962221a969c2b7f9308cbc8b01009c60629ac009ec2a554628c2facc4512243c24ccadca9b923b8fe6f3c2268e4a563cc629d9622452f4db3892310c7672abbbd35307ab987a06fbb30154aa0645baa3e146e9fbdcac0d6ec613eb59b19e447ebb2d36619b0cb8c0bfe6debfcea072c9eeef9a6bac6217ea5e94ab816e85b967287f82b05c84b4235d9e62227b7098a0b406d993b7f5341126f609f4367d2f809cfaba2e5b4749b5d30f771d0322c7f45dada88a038fe3e8fa65ddd731287c8c4cf28340c99cb80b4b79771713e32d003373fc19c6c69cad8b7cf3846be56ed3ee5e2e8bd2a202d9573659ba01a3bf92e4e4d1db34c18fbe8425f97f3021f95b19da7e408fdd22dfb276325683543bf5f49f01df84951664539eccdf3fad74c42a08e9d5502f096bfe9b43e451f283154fae75eee51630f1c06b1506bdba0897e0b42785cc21ec72ea1fb432a1fa3f865ee824d732fd955a67d49d2fb7ce2aaf92d5e19f4d6402ffb7630669aa05e79bd9e116b53a893e930cdf4a43b2c5aff27d0e664f48cc7ca4161d482101cf7028a333fa72f8039e7f391145f4c3b1f4a09f00529ab90d4a1f9c87f782e40b4312f18fa9341b12a67602060f87a190058353721bdde5ce903ee5be1ae79bf5188f2861947cee8a6279797d45e63a74560090b56b6d199b341e77cce8c1dce5b9beb15f6b63b51024aa3c0db81451f43a898b84f24caa3f947a6bc299ec563ea48f7fde468f8b70d1eb77071135c741ff5784998e1be514524951ea1976ecfc7649a64ee31fd9cc228e9e25d0bf1d24f2f209c54240eb1a981ed777131f685253b9ff9c3bd27778c0c5d20eca7f08346483fa29fbafa473d59402191872d5c5569c05c4f95b0457eb89b7bdf55a9e14def698768551328abca99fffff3400d5b7ff8b6a583f8396c488b4d828e8d3ce77e9189c84907f2e988bd892cd9821e34737df59f8ad54277b39da8bc12b7708b4a927ca07f6a6d3bcbc99abe1a2a2aabed4f77b376fbf0e00428f81ba5e0ed000447cd2855c2019e63e6cb82e7b4a394a466d183358c5ba2c3f507d2bc5c620b7f629372bfda6d44665c1dbfb2a50631bb0f0db9063e79fa3443d4327d57571a818f5b280f9c16d78fa32a3c070376f9ffb15cf8db7571aef60ed17b3b88e8436e8b4feda8c5816761de467965352f021e7668df59b475c7b0088b363f835dc1bc0eff5892a7a6cd6420112a2fe5d93036b90de33e0c22bcd81f78b3892184ad188f371efb51c1c5e0649ec8913d856b3e85ec33b579ae09234246d12deb9520bc58f681aab376662580f9f7eaa9f6572e933d5a91c9eef901b22beafe742466f4453cd23af9e1cc8a6a616f5a4d18110ab6df4fa58c115aad1c0d77a36eb95df30caa15977fab3f5508679a026c31e27fa46f16498567329e51b81f12587d4037ec5a1a7211f35bc09f364e3fe877d9e5242709e337f3aa99544a442b70d69b85e7602124c4817c11fe4f6d630c1eab0c350bdddefb91b67a63686d1536ac0188350e8cc4e9dce6a1ad73711210d112e264f68f8ec6fbf917ff15e70c9a6844ed0f832068c04cdb23efd8f3f071c7a9b8c2a79addbdbb4c03779b53e79aa9efbc79923735dac1c48a7f7d7fad0099913474de8f163df9b4e0c35b5e9a47f16ba85f0bf7d1fc92e66a47645850e34a2573256246da9847f20ec2b9e11503f4e45019554dff4b94dfa44f262f35c54d72aaf4dafe09178ad2d4f43dd94bbc40b4975f27033f8cc94c59294fb4f3a1b895a3cdb988887c73ef52a534a5cfa801fe0ddaf41608692c3ffac525833f3f9109dbf79fc9e7414358a16a3efeeeef28b9143ad579d6952ea2429d03b2b0456a97973dae5782f7e2936025f5586b38657fd4d21efdbc147e2d4aaf977d975e02ab39a7e1ee4f27512533e0eb303767a0b91da277cc3bc2584e267c4d80998f8d40dcfa36014026ab8f8c818da822bb7e90362e7bd3252b3005af385729bf71e33aa3287f3b0c278adc24c561493cfdf9b7e8db44f3c0532c07d9aaaab3ced9476f267c230c8c94893eee0c839bc3148110ca66f277a69ad16d5d594856f9f5bf362d91ec3e90318228863151e9a6804b1946373175798248728e7daea0a9d5fc5fc0370d14ecaf6154d7243fccccd2904df6beb8e4616c918788acf805d9be22fa0afd0f00a53a902ccd215a7825344f50876d1fb0a846ae3533c74f5788ad41839aeb249b2606cba1cadfbb9a721711d138378d126e44073f16ac7f665bbf132d6f32c4758a4609d0b628f9b5bf4cd7c5aa90c1a2c3877f94bd202b949f28b68fa7f7dd01b04c4a7ff320374a906bdfe74a9b0f53baccecc94d3f0496a5e0a8c9cc775dce13159948f2e5418f62454cbeff89b52e85ed3c7a2884fe59cb288aa4530359c66f06ae9d13d979da76f418c9db7d63ab3483f17c23f13041e2244d1fd095554e4520a73c7e96613c82eda3a95aac3f0450422003469744fc275e96ee9b71be7354abcd80358b1de2fb4ad087f754dc9a5f59bf0e45f5388fefca9666d93b137f028c6eca0bd73c40dbd91826fac565dec0f146de64f2662ad8cf267a56bb1ee7c3a2a56c4b1891d3d1dd3d8c2a0b78463bfaa51f7e3ff7bfce1becd33b61ba31953a98a9150b606b750adaf56e5a569d9843f87ae3c0824310c95102ae40958ff4904bb43a10c25f96d55f6ef4847720befedeb3561ee560de4434dfdc25578e55e12334859630bb6784374b73ddd38539f824e87db903c39c1c872a28867352bf791a3dc79a814aa95590f0a1012a8a9c653198150fe4328f9fd2b3f44b9d5a46de8422469545a06453a480b3a283bc8cc693cc96e0f060729e63b3158022c85f93917bee18a707f9745a2fc860673d7074d08f21a49deda5b9a03f799f15c2fbfc22d244cebb5c84c40bddc8a63edec2123666581b6302c4cf0003b9f77cf5555abb5715c2d07ad21e89af03a0d07e5c54c688c87ea85ff3f0e8d53861c40422adbacc1fda7cb77636407f92dcaff049eba88ec3de2eba5849953f3b74325a6a1e9b68a6df867634fd1f12e9e9ce98aa8d46babc43fc131cf673b9350492c691b64f61afb8a1373d3161f3af5c097207f2ebae77cbbb6e7c449e2fdc684597c7e67f5b15832d05e87d4beae17efa026b1c15a307dac9abf7dd317d9bfc32c0eeca24140624831f39ddb0e72b6d6d7dedfbb54321ee286f0dacffc2730f21581bfb77fc091e0930ab389d7d26eb144b97b357ae53b25083f2a6a167a8543dc0743692e0789b63affe00de161ea1daa5aa4a63358c2e3d77dc488e6c5f8f5b6d42c04f5dee879c7ddac9a3ee22fea0559e2540e31ec228da2f2a4bdc95c6dbd5e255d50e1204c91e13628a87bf5fa28cf2ff25748e27bd6dab3cd8b8fd2bf7be6e0cdc78e2b082ec7015923babf892f80b24a76b4412a36d0065f71c1c036c36fc437580a141b2f1a",
+  "changed": [
+   {
+    "field": "signature",
+    "byte": 0,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 16,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 17,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 18,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 19,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 20,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 21,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 876,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1606,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 1943,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2422,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 2982,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 3253,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 4209,
+    "xor": 4,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 4692,
+    "xor": 8,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 4782,
+    "xor": 32,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 5268,
+    "xor": 64,
+    "valid": false
+   },
+   {
+    "field": "signature",
+    "byte": 5776,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 0,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 15,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 16,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 31,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 32,
+    "xor": 16,
+    "valid": false
+   },
+   {
+    "field": "pubkey",
+    "byte": 47,
+    "xor": 2,
+    "valid": false
+   },
+   {
+    "field": "message",
+    "byte": 199,
+    "xor": 1,
+    "valid": false
+   },
+   {
+    "field": "context",
+    "byte": 0,
+    "xor": 1,
+    "valid": false
+   }
+  ]
+ }
+]
