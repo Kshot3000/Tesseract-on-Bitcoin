@@ -2,8 +2,8 @@
 
 One-time signature: Winternitz over plain SHA-256, n = 32, w = 16. A key is
 67 chains of 15 hashes: 64 for the digits of a 32-byte message, 3 for the
-checksum. Signing twice with one key lets others forge (section 6 of the
-paper), so every signer here writes down what it is about to sign, on disk,
+checksum. Signing twice with one key lets others forge (section 13 of
+the paper), so every signer here writes down what it is about to sign, on disk,
 before the signature exists, and refuses anything else for that key.
 
 * ``Wallet``   Bitcoin outputs: one P2MR output, one key.
