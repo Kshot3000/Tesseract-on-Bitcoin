@@ -43,3 +43,33 @@ Gaps: Core's own unit/fuzz suites were not built in this container
 multi-input, budget under many sigops, P2MR, and getdeploymentinfo
 surfacing are unexercised. The 16-byte sighash compression is a prototype
 choice under review (slice 2).
+
+# Patched Core: P2MR and OP_CAT (issue #3, slice 3)
+
+`0002-p2mr-cat.patch` goes on top of the first patch and adds the two proposals
+the [layer 2](../docs/layer2.md) needs:
+
+- **BIP 360, P2MR.** Witness version 2 with a 32-byte program is the Merkle root
+  of a script tree. There is no key path. Control byte `0xc1`, BIP 342 tapscript
+  inside the leaf. Turned on with `-testactivationheight=p2mr@H`.
+- **BIP 347, OP_CAT.** Opcode `0x7e` in tapscript joins the top two stack items, up
+  to 520 bytes. Turned on with `-testactivationheight=cat@H`.
+- Both are off by default and gated to regtest, like the first patch.
+- Policy: a leaf that contains OP_CAT may carry witness items of up to 520 bytes.
+  Stock relay stops at 80, which would keep these spends out of the mempool.
+
+`test_p2mr_cat.py` runs three nodes (neither rule, P2MR alone, both) and offers 13
+spends to the mempool and to a block producer in each. Observed: 39 of 39 as
+expected, `../results/p2mr_cat.md`.
+
+```sh
+python3 core-patch/test_p2mr_cat.py --bin /path/to/workdir/src/build/bin --out results/p2mr_cat
+```
+
+Core's own `script_tests`, `transaction_tests`, `script_p2sh_tests`,
+`txvalidation_tests`, `script_segwit_tests`, `sighash_tests` and
+`versionbits_tests` pass on the patched tree (63 cases).
+
+Gaps: `getdeploymentinfo` and address decoding were not reviewed for the new rules,
+Core's functional and fuzz suites were not run, and nobody else has reviewed the
+patch.

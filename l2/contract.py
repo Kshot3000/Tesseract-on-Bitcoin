@@ -24,7 +24,7 @@ create a state that can never be spent.
 from dataclasses import dataclass
 from functools import lru_cache
 
-from script import Asm, num, push
+from script import Asm, push
 from tx import G, H, tag, tapbranch, tapleaf, tree
 
 DEPTH = 20           # accounts, deposits, paid totals

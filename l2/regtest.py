@@ -22,9 +22,9 @@ from chain import Node, Refused  # noqa: E402
 ACTIVE = 110
 
 
-def start(folder, bindir, port):
+def start(folder, bindir, port, p2mr=ACTIVE, cat=ACTIVE):
     args = [f"{bindir}/bitcoind", "-regtest", f"-datadir={folder}", f"-rpcport={port}", "-listen=0", "-dnsseed=0",
-            f"-testactivationheight=p2mr@{ACTIVE}", f"-testactivationheight=cat@{ACTIVE}", "-fallbackfee=0.0001",
+            f"-testactivationheight=p2mr@{p2mr}", f"-testactivationheight=cat@{cat}", "-fallbackfee=0.0001",
             "-printtoconsole=0", "-server=1"]
     node = Node(f"{bindir}/bitcoin-cli", folder, port)
     proc = subprocess.Popen(args)
@@ -39,15 +39,13 @@ def start(folder, bindir, port):
 
 def report(s, version):
     k, p = s.c, s.c.p
-    out = {
-        "node": version, "params": vars(p) if hasattr(p, "__dict__") else {},
+    return {
+        "node": version, "params": {f: getattr(p, f) for f in p.__dataclass_fields__},
         "scripts": {n: len(x) for n, x in k.scripts.items()} | {
             "escrow": len(k.escrow.code), "wallet": len(c.wallet_leaf(bytes(32)).code)},
         "steps": s.steps, "refusals": s.refusals, "vault_sats": s.view.amount,
         "owed_sats": sum(a.balance + a.out - s.view.paid.get(i, 0) for i, a in s.view.final.by.items()),
     }
-    out["params"] = {f: getattr(p, f) for f in p.__dataclass_fields__}
-    return out
 
 
 def markdown(r):
@@ -55,12 +53,12 @@ def markdown(r):
          "Written by `l2/regtest.py`. Regtest, test coins only.", "",
          f"- Node: {r['node']}, with `core-patch/0001` and `0002`; BIP 360 and BIP 347 active from block {ACTIVE}.",
          f"- Window {r['params']['window']} blocks, answer {r['params']['answer']} blocks (shortened for the run).",
-         f"- {len(r['steps'])} transactions relayed and mined. {len(r['refusals'])} attacks refused, each by the "
-         "mempool and again inside a block (`generateblock`).",
+         f"- {len(r['steps'])} transactions relayed and mined. {len(r['refusals'])} attempts to break the rules "
+         "refused, each by the mempool and again inside a block (`generateblock`).",
          f"- At the end the vault held {r['vault_sats']:,} sats and owed {r['owed_sats']:,}. The other 1,000 opened it.",
          "", "| Transaction | Weight (WU) | vB | Fee (sats) | Txid |", "|---|---|---|---|---|"]
     m += [f"| {x['label']} | {x['weight']:,} | {x['vsize']:,} | {x['fee']:,} | `{x['txid']}` |" for x in r["steps"]]
-    m += ["", "## Attacks", "", "| Attack | Mempool | In a block |", "|---|---|---|"]
+    m += ["", "## Refused", "", "| Attempt | Mempool | In a block |", "|---|---|---|"]
     m += [f"| {x['label']} | {x['mempool']} | {x['block']} |" for x in r["refusals"]]
     m += ["", "## Script sizes", "", "| Leaf | Bytes |", "|---|---|"]
     m += [f"| {n} | {x:,} |" for n, x in r["scripts"].items()]

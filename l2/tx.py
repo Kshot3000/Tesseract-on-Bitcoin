@@ -46,9 +46,7 @@ def tapbranch(a, b):
 
 
 def tree(leaves):
-    """Merkle root of tapleaf hashes and the path of each one.
-
-    Splits by weight so that small leaves do not pay for the depth."""
+    """Root of a balanced tree of leaf hashes, and the path of each one."""
     if len(leaves) == 1:
         return leaves[0], [[]]
     mid = (len(leaves) + 1) // 2

@@ -147,7 +147,6 @@ class Node:
         """Ask a block producer to include it anyway: consensus only."""
         self.rpc("generateblock", self.addr, [tx.ser().hex()])
 
-
     def spends(self, height, txid):
         out, want = [], txid[::-1].hex()
         for t in self.rpc("getblock", self.rpc("getblockhash", height), 2)["tx"]:

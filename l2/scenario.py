@@ -1,6 +1,7 @@
 """The whole life of the ledger, thefts included, on any chain in chain.py."""
 import copy
 import time
+from functools import lru_cache
 
 import build as b
 import keys
@@ -13,6 +14,11 @@ FEE = 30_000
 USERS = 12
 
 
+@lru_cache(maxsize=None)
+def account_keys(i):
+    return keys.Account(H(b"account" + bytes([i])))
+
+
 class Story:
     def __init__(self, chain, params=Params(window=10, answer=4), say=print, users=USERS):
         self.chain, self.say = chain, say
@@ -21,7 +27,7 @@ class Story:
         self.op = Purse(chain, H(b"operator"))
         self.watch_purse = Purse(chain, H(b"watcher"))
         self.purses = [Purse(chain, H(b"user" + bytes([i]))) for i in range(users)]
-        self.accounts = [keys.Account(H(b"account" + bytes([i]))) for i in range(users)]
+        self.accounts = [account_keys(i) for i in range(users)]
         self.thief = Purse(chain, H(b"thief"))
         self.op.receive(40_000_000)
         self.op.receive(1_000_000)
@@ -153,6 +159,7 @@ def run(chain, say=print, big=True, params=Params(window=10, answer=4)):
     s.finalize_all()
     s.pay(3, 0, 1_234_567)
     s.commit("Batch: a withdrawal", s.operator.pack())
+    s.refused("prove a true batch false", lambda: b.fraud(v, v.n("tn"), 0, s.thief.address()))
     s.refused("finalise before the window ends", lambda: b.finalize(v))
     s.refused("finalise early and name a shorter wait", lambda: b.finalize(v, 0))
     s.finalize_all()
@@ -163,11 +170,12 @@ def run(chain, say=print, big=True, params=Params(window=10, answer=4)):
     s.refused("claim the same withdrawal twice", lambda: claim_again(s, 3, 1_234_567))
 
     say("A false balance")
-    s.false_batch(lambda acc: grab(acc, 1, 9_000_000), label="False batch: account 1 gives itself 9,000,000 sats")
+    full = b"".join(record(i, i % USERS + 1, 1) for i in range(1, USERS + 1))     # the most a proof has to re-run
+    s.false_batch(lambda acc: grab(acc, 1, 9_000_000), full, "False batch: account 1 gives itself 9,000,000 sats")
     innocent = v.batches[s.commit("Honest batch built on the false one", empty(v))]
     fault = s.watcher.follow().fault()
     assert fault == (v.n("tn") - 1, 0)
-    s.refused("prove fraud in a group that is right", lambda: b.fraud(v, fault[0], 1, s.watch_purse.address()))
+    s.refused("prove fraud by starting from another state", lambda: b.fraud(v, fault[0], 1, s.watch_purse.address()))
     s.send("Prove the fraud", b.fraud(s.watcher.view, *fault, s.watch_purse.address()))
     assert not v.batches
 
@@ -234,6 +242,7 @@ def attacks_on_vault(s):
     s.refused("take the bond of a waiting batch", lambda: b.touch(v, bond, (s.c.p.bond // 2, op.address())))
     early = b.bond_of(v, batch, False)
     s.refused("take back a bond before the batch is final", lambda: b.touch(v, early, (s.c.p.bond, batch.escrow["refund"])))
+    s.refused("free a bond with another ledger", lambda: other_ledger(s, batch))
     s.refused("spend the vault with a copy of the ledger", lambda: fake_ledger(s))
     s.refused("finalise with an old lookalike of the bond", lambda: fake_clock(s))
     s.refused("post a batch without a bond", lambda: no_bond(s))
@@ -266,6 +275,26 @@ def fake_ledger(s):
     v.before_last, v.past = s.view.last, s.view.hash(s.view.s)
     bond = b.bond_of(v, batch, True)
     return b.touch(v, bond, (s.c.p.bond // 2, s.thief.address()))
+
+
+def other_ledger(s, batch):
+    """A thief opens a real ledger of their own, lets a batch of the same
+    number become final in it, and shows that to the victim's bond."""
+    s.thief.receive(8_000_000)
+    s.thief.receive(1_000_000)
+    s.thief.coins = s.thief.coins[-2:]
+    v, _ = open_ledger(s.chain, s.c, s.thief, FEE)
+
+    def send(tx):
+        s.chain.send(tx)
+        v.apply(tx)
+        s.thief.notice(tx)
+    while v.n("fn") < batch.n:
+        need = s.c.p.bond + s.c.p.fee + FEE + 1_000
+        send(b.commit(v, empty(v), s.thief.pay(need), s.thief.address(), s.thief.address(), FEE))
+        s.chain.mine(s.c.p.window)
+        send(b.finalize(v))
+    return b.touch(v, b.bond_of(s.view, batch, False), (s.c.p.bond, batch.escrow["refund"]))
 
 
 def fake_clock(s):

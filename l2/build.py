@@ -5,7 +5,7 @@ import keys
 from contract import (ANSWERED, BATCH, ESCROW, GROUP, KEY_DEPTH, REC, RECORD_DEPTH, SLOT_DEPTH, STATE, ZERO, le,
                       wallet_leaf)
 from state import NOTHING, Acct, View, data_tree, i4, message, place, record
-from tx import H, H2, Tx, challenge, spk, tapleaf
+from tx import H, Tx, challenge, spk, tapleaf
 
 RBF = 0xFFFFFFFD
 START_TIME = 500_000_000    # a lock time in 1985: always past, free to vary
@@ -182,7 +182,7 @@ def genesis(contract, view_gid, seed_amount, second_in, out_change):
 
 # ------------------------------------------------------------------ actions
 def commit(view, groups, pay, refund, change_program, fee):
-    c, p = view.contract, view.contract.p
+    p = view.contract.p
     n = view.n("tn") + 1
     w = {}
     for g, (recs, post) in enumerate(groups):
