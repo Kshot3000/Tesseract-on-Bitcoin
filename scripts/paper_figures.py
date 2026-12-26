@@ -1,12 +1,12 @@
 """The white paper's figures, drawn as SVG. Colours and type come from paper/paper.css.
 
-Numbers in the figures come from model/layer2.py, so from the run on the node."""
+Numbers in the figures come from model/fork.py, so from the run on the nodes."""
 import html
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "model"))
-import layer2  # noqa: E402
+import fork  # noqa: E402
 
 W = 740
 
@@ -43,153 +43,102 @@ def card(x, y, w, h, title, sub, cls=""):
         x + w / 2, top + 17, sub, "d-s" + on)
 
 
-def life():
-    """Life of a payment: the straight way on top, the two objections below."""
-    g, y, h = [text(12, 22, "The way a payment goes", "d-s")], 36, 74
-    xs = [(12, 96), (138, 118), (286, 118), (434, 144), (608, 120)]
-    cards = [("Deposit", ["on Bitcoin"], ""), ("Pay", ["signed, given to", "the operator"], "d"),
-             ("Batch", ["on Bitcoin,", "with a bond"], "a"), ("Wait", ["144 blocks: anyone", "can object"], ""),
-             ("Final", ["withdrawals can", "be paid out"], "f")]
-    for (x, w), (t, sub, cls) in zip(xs, cards):
-        g.append(card(x, y, w, h, t, sub, cls))
-    for (x, w), (x2, _) in zip(xs, xs[1:]):
-        g.append(arrow(x + w + 4, y + h / 2, x2 - 4, y + h / 2, "a"))
-    mid, up = 506, y + h
-    g += [path(f"M{mid} {up}V136M190 136H{mid}M190 136V150M{mid} 136V150", "w")]
-    g += [arrow(190, 140, 190, 158, "w"), arrow(mid, 140, mid, 158, "w")]
-    g.append(text(12, 178, "Objections", "d-s"))
-    g.append(card(95, 160, 190, 58, "A balance is wrong", ["Bitcoin runs 12 records again"], "w"))
-    g.append(card(411, 160, 190, 58, "A signature is missing", ["anyone can demand it"], "w"))
-    g += [arrow(190, 220, 190, 262, "w"), arrow(456, 220, 456, 262, "w"), path("M560 220V291H668", "")]
-    g += [arrow(668, 291, 668, y + h + 4, "")]
-    g.append(text(448, 246, "not shown in 36 blocks", "d-s", "end"))
-    g.append(text(572, 283, "shown", "d-s"))
-    g.append(card(95, 264, 406, 54, "The batch is dropped, and every later one", ["Its author loses the bond. Balances stay as they were."], "w"))
-    return svg(334, g)
+def stages():
+    """What each stage changes, for new and old addresses."""
+    x0, w, top = 196, 132, 78
+    heads = [("Today", ""), ("Stage 1", "a safe address"), ("Stage 2", "no new exposure"), ("Stage 3", "old keys retire")]
+    g = [path(f"M{x0} 50H728", "a")]
+    for i, (h, sub) in enumerate(heads):
+        x = x0 + i * w + 2
+        g.append(text(x + 62, 22, h, "d-b", "middle") + text(x + 62, 39, sub, "d-s", "middle"))
+        if i:
+            g.append(path(f"M{x - 2} 44V56", "a"))
+    rows = [("New address", "spend with SHRINCS", [("does not exist", "d"), ("works", "f"), ("works", "f"), ("works", "f")]),
+            ("Old address", "receive coins", [("works", ""), ("works", ""), ("refused", "w"), ("refused", "w")]),
+            ("Old address", "spend, curve signature", [("works", ""), ("works", ""), ("to new addresses", "a"), ("needs a rescue", "a")])]
+    for r, (name, sub, cells) in enumerate(rows):
+        y = top + r * 56
+        g.append(text(12, y + 19, name, "d-b") + text(12, y + 36, sub, "d-s"))
+        for i, (t, cls) in enumerate(cells):
+            on = " d-i" if cls == "f" else " d-w" if cls == "w" else ""
+            g.append(box(x0 + i * w + 2, y, 124, 44, cls) + text(x0 + i * w + 64, y + 27, t, "d-t" + on, "middle"))
+    return svg(258, g)
 
 
-def mirror():
+def output():
+    """Today's output beside the new one."""
     g = []
-    rows = ["version, lock time", "two inputs it spends", "their amounts", "outputs: the vault, then change"]
-    for x, title, sub, cls in ((12, "The real transaction", "what Bitcoin sees", ""),
-                               (478, "The description", "what the sender told the script", "a")):
-        g.append(box(x, 12, 250, 176, cls))
-        g.append(text(x + 16, 38, title, "d-b") + text(x + 16, 55, sub, "d-s"))
-        for i, r in enumerate(rows):
-            g.append(box(x + 16, 68 + i * 28, 218, 22, "", 4) + text(x + 26, 83 + i * 28, r, "d-s"))
-    for x, m in ((137, "hash m"), (603, "hash m′")):
-        g.append(arrow(x, 190, x, 222, "a") + box(x - 46, 224, 92, 30, "f") + text(x, 243, m, "d-t d-i", "middle"))
-    g.append(arrow(185, 239, 274, 239, "a") + arrow(555, 239, 466, 239, "a"))
-    g.append(box(278, 212, 184, 54, "a") + text(370, 235, "OP_CHECKSIG", "d-b", "middle")
-             + text(370, 252, "are they the same?", "d-s", "middle"))
-    g.append(lines(370, 92, ["The only key used is", "the number 1, which", "everybody knows."], "d-s"))
-    g.append(arrow(320, 268, 320, 296, "") + arrow(420, 268, 420, 296, "w"))
-    g.append(text(316, 314, "yes: the rules apply", "d-t d-g", "end") + text(424, 314, "no: refused", "d-t d-w"))
-    return svg(328, g)
-
-
-def state():
-    g = []
-    for i, (x, n, s) in enumerate(((12, "Vault, step 41", "state 41"), (262, "Vault, step 42", "state 42"),
-                                   (512, "Vault, step 43", "state 43"))):
-        g.append(box(x, 12, 216, 190, ""))
-        g.append(text(x + 108, 34, n, "d-b", "middle"))
-        g.append(path(f"M{x + 108} 78V94M{x + 58} 110V94H{x + 158}V110", "a"))
-        g.append(box(x + 48, 48, 120, 30, "") + text(x + 108, 67, "root = address", "d-t", "middle"))
-        g.append(box(x + 12, 112, 92, 50, "f") + lines(x + 58, 134, ["the scripts"], "d-t d-i") + lines(
-            x + 58, 150, ["never change"], "d-s d-i"))
-        g.append(box(x + 112, 112, 92, 50, "a") + lines(x + 158, 134, [s], "d-t") + lines(
-            x + 158, 150, ["a hash"], "d-s"))
-        g.append(text(x + 108, 187, ["5.0 bitcoin", "5.1 bitcoin", "5.1 bitcoin"][i], "d-s", "middle"))
-        if i < 2:
-            g.append(arrow(x + 218, 107, x + 248, 107, "a"))
-    g.append(path("M120 204V222H370V206M370 222H620V206", "d"))
-    g.append(text(245, 240, "a deposit adds 0.1", "d-s", "middle") + text(495, 240, "a batch changes balances only", "d-s", "middle"))
-    return svg(254, g)
-
-
-def fraud():
-    g = [text(12, 24, "The batch on Bitcoin", "d-s")]
-    x = 12
-    states = [("state 0", ""), ("state 1", ""), ("state 2", "w"), ("state 3", "w")]
-    for i, (s, cls) in enumerate(states):
-        g.append(box(x, 38, 78, 40, cls) + text(x + 39, 62, s, "d-t", "middle"))
-        if i < 3:
-            for k in range(12):
-                g.append(f'<rect x="{x + 94 + (k % 6) * 17:g}" y="{41 + (k // 6) * 19}" width="13" height="15" rx="2" '
-                         f'class="box {"w" if i == 1 else "a"}"/>')
-            g.append(text(x + 143, 94, "12 payments", "d-s", "middle"))
-        x += 212
-    g.append(path("M302 104V122", "w") + path("M206 122H512M206 122V128M512 122V128", "w"))
-    g.append(arrow(359, 122, 359, 144, "w"))
-    g.append(box(130, 146, 458, 86, "w"))
-    g.append(text(148, 170, "One transaction runs these 12 again, inside Bitcoin", "d-b"))
-    g.append(text(148, 192, "Starting from state 1, the balances come to", "d-t"))
-    g.append(text(570, 192, "4,995,300 sats", "d-m", "end"))
-    g.append(text(148, 214, "The batch says", "d-t") + text(570, 214, "13,995,300 sats", "d-m d-w", "end"))
-    g.append(arrow(240, 234, 240, 262, "w") + arrow(478, 234, 478, 262, "w"))
-    g.append(card(130, 264, 220, 56, "The batch falls", ["and every batch after it"], "w"))
-    g.append(card(368, 264, 220, 56, "The bond is split", ["half to the finder, half to the miner"], ""))
-    return svg(334, g)
-
-
-def weights():
-    rows = [[c.strip() for c in r.strip("| ").split(" | ")] for r in layer2.table_steps().splitlines()[2:]]
-    rows = [(r[0], int(r[3].replace(",", ""))) for r in rows]
-    top, x0, span = max(v for _, v in rows), 306, 360
-    g = [text(12, 20, "Size on Bitcoin, vB", "d-s")]
-    for i, (name, v) in enumerate(rows):
-        y = 34 + i * 25
-        w = max(3, span * v / top)
-        hot = "5,376" in name or "false balance" in name
-        g.append(text(x0 - 12, y + 13, name, "d-s" if not hot else "d-t", "end"))
-        g.append(f'<path class="{"barf" if hot else "barm"}" d="M{x0} {y + 2}h{w - 3:.1f}a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h{3 - w:.1f}z">'
-                 f'<title>{html.escape(name)}: {v:,} vB</title></path>')
-        g.append(text(x0 + w + 8, y + 13, f"{v:,}", "d-t"))
-    g.append(f'<path class="ln" d="M{x0} 30V{36 + 25 * len(rows)}"/>')
-    return svg(46 + 25 * len(rows), g)
-
-
-def dots(x, y, n, cols, cell):
-    """n dots in rows of cols, drawn as dotted lines."""
-    d = ""
-    while n > 0:
-        k = min(n, cols)
-        d += f"M{x:g} {y:g}h{(k - 1) * cell + .01:g}"
-        n, y = n - k, y + cell
-    return (f'<path d="{d}" fill="none" stroke="var(--accent)" stroke-width="2.7" stroke-linecap="round" '
-            f'stroke-dasharray="0 {cell}"/>')
-
-
-def capacity():
-    b = layer2._batch(layer2.run())["vsize"]
-    vb = layer2.payment_vb()
-    g = [text(16, 40, "5,376", "d-n"), text(104, 40, "payments in the layer 2", "d-t"), dots(18, 60, 5376, 96, 4)]
-    y = 40
-    for name, scheme in (("payments, Schnorr, as today", 0), ("payments, WOTS+ opcode", 1), ("payments, ML-DSA-44", 3)):
-        n = int(b // vb[layer2.RIVALS[scheme]])
-        g.append(text(438, y, str(n), "d-n") + text(498, y, name, "d-t") + dots(440, y + 20, n, 72, 4))
-        y += 86
-    return svg(298, g)
-
-
-def quantum():
-    g = []
-    for x, title, cls in ((12, "A Taproot output, today", "w"), (382, "The vault in this paper", "a")):
+    for x, title, cls in ((12, "A Taproot address, today", "w"), (382, "The new address", "a")):
         g.append(box(x, 12, 346, 226, "") + text(x + 18, 38, title, "d-b"))
         g.append(box(x + 113, 54, 120, 34, cls) + text(x + 173, 75, "the coins", "d-t", "middle"))
-    # today
     g.append(path("M185 90V108M102 126V108H268V126", ""))
     g.append(box(30, 128, 144, 44, "w") + lines(102, 146, ["a public key"], "d-t") + lines(102, 162, ["opens everything"], "d-s"))
     g.append(box(196, 128, 144, 44, "") + lines(268, 146, ["scripts"], "d-t") + lines(268, 162, ["the other way in"], "d-s"))
     g.append(arrow(102, 210, 102, 176, "w"))
     g.append(text(30, 227, "A quantum computer finds the private key.", "d-t d-w"))
-    # vault
-    g.append(path("M555 90V108M472 126V108H638V126", "a"))
-    g.append(box(400, 128, 144, 44, "f") + lines(472, 146, ["scripts"], "d-t d-i") + lines(472, 162, ["the only way in"], "d-s d-i"))
-    g.append(box(566, 128, 144, 44, "a") + lines(638, 146, ["the state"], "d-t") + lines(638, 162, ["can never run"], "d-s"))
-    g.append(arrow(472, 210, 472, 176, "d"))
-    g.append(text(400, 227, "It finds hashes, and no key to work on.", "d-t"))
+    g.append(arrow(555, 90, 555, 124, "a"))
+    g.append(box(455, 128, 200, 44, "f") + lines(555, 146, ["a hash of the script"], "d-t d-i") + lines(555, 162, ["the only way in"], "d-s d-i"))
+    g.append(arrow(555, 210, 555, 176, "d"))
+    g.append(text(555, 227, "It finds hashes, and no curve to work on.", "d-t", "middle"))
+    return svg(250, g)
+
+
+def sizes():
+    """One payment under each signature."""
+    rows = [[c.strip(" *") for c in r.strip("| ").split(" | ")] for r in fork.table_choice().splitlines()[2:]]
+    rows = sorted(((r[0], int(r[4].replace(",", ""))) for r in rows), key=lambda r: r[1])
+    top, x0, span = max(v for _, v in rows), 206, 460
+    g = [text(12, 20, "Size of a payment, vB", "d-s")]
+    for i, (name, v) in enumerate(rows):
+        y, w, hot = 34 + i * 29, span * v / top, "SHRINCS" in name
+        g.append(text(x0 - 12, y + 14, name, "d-t" if hot else "d-s", "end"))
+        g.append(f'<path class="{"barf" if hot else "barm"}" d="M{x0} {y + 2}h{w - 3:.1f}a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h{3 - w:.1f}z">'
+                 f'<title>{html.escape(name)}: {v:,} vB</title></path>')
+        g.append(text(x0 + w + 8, y + 14, f"{v:,}", "d-t"))
+    g.append(f'<path class="ln" d="M{x0} 30V{36 + 29 * len(rows)}"/>')
+    return svg(46 + 29 * len(rows), g)
+
+
+def key():
+    """The two halves of a SHRINCS key."""
+    g = [box(310, 12, 120, 44, "f") + lines(370, 30, ["one key"], "d-t d-i") + lines(370, 46, ["48 bytes"], "d-s d-i")]
+    g.append(path("M370 58V74M178 92V74H562V92", "a"))
+    g.append(box(12, 92, 332, 172, "a") + text(30, 116, "Everyday: one-time keys in a row", "d-b"))
+    for i, size in enumerate((548, 564, 580, 596)):
+        x = 30 + i * 74
+        g.append(box(x, 132, 62, 44, "", 4) + text(x + 31, 151, f"no. {i + 1}", "d-t", "middle") + text(x + 31, 167, f"{size} B", "d-s", "middle"))
+        if i < 3:
+            g.append(arrow(x + 63, 154, x + 73, 154, "a"))
+    g.append(lines(30, 202, ["Each use costs 16 bytes more than the last.", "The wallet must remember the count: using one",
+                             "twice can let a thief forge a signature."], "d-s", "start", 17))
+    g.append(box(396, 92, 332, 172, "") + text(414, 116, "Fallback: works without memory", "d-b"))
+    g.append(path("M562 136L468 176H656ZM468 176V182M656 176V182", ""))
+    g.append(text(562, 166, "5,777 B", "d-t", "middle"))
+    g.append(lines(414, 202, ["Always the same size, at any time.", "For a wallet restored from its seed words,",
+                              "or whenever the count is in doubt."], "d-s", "start", 17))
+    return svg(276, g)
+
+
+def rescue():
+    """Promise, wait, open; and why a thief comes too late."""
+    y = 128
+    g = [path(f"M12 {y}H728", "")]
+    g.append(text(12, 24, "The owner", "d-b"))
+    for x, w, t, sub, cls in ((12, 176, "1. Promise", ["a hash of the secret,", "locked to a new key"], "a"),
+                              (226, 150, "2. Wait", ["1,008 blocks,", "about a week"], "d"),
+                              (414, 176, "3. Open", ["show the secret, move", "the old coins"], "f")):
+        g.append(card(x, 36, w, 68, t, sub, cls))
+    g.append(arrow(190, 70, 222, 70, "a") + arrow(378, 70, 410, 70, "a"))
+    g.append(text(604, 66, "The coins are in a", "d-s") + text(604, 81, "new address.", "d-s"))
+    for x, t in ((100, "promise in a block"), (502, "secret first seen")):
+        g.append(f'<circle cx="{x}" cy="{y}" r="5" fill="var(--accent)"/>' + path(f"M{x} 106V122", "a"))
+        g.append(text(x, y + 22, t, "d-s", "middle"))
+    g.append(path("M502 156V176", "w"))
+    g.append(text(12, 196, "A thief with a quantum computer", "d-b"))
+    g.append(card(414, 178, 176, 58, "Sees the secret", ["and promises it too"], "w"))
+    g.append(arrow(592, 207, 614, 207, "w"))
+    g.append(card(618, 178, 110, 58, "Refused", ["promised too late"], "w"))
+    g.append(lines(12, 216, ["Before this moment it has the old private key,", "but not the secret behind the hash."], "d-s", "start"))
     return svg(250, g)
 
 
@@ -198,41 +147,28 @@ def svg(h, parts):
 
 
 FIGURES = {   # name: (drawing, title, caption, description for screen readers)
-    "life": (life, "From deposit to withdrawal",
-             "Only the boxes with a solid border are on Bitcoin. If nobody objects for 144 blocks, about a day, the batch "
-             "is final. Either objection can drop it, and then its author pays.",
-             "Flow chart: deposit, pay, batch, wait 144 blocks, final. Two objections branch off the wait. A wrong balance is "
-             "run again by Bitcoin and drops the batch. A missing signature is demanded: shown, the batch goes on; not shown in "
-             "36 blocks, the batch is dropped and its author loses the bond."),
-    "mirror": (mirror, "How a script sees its own transaction",
-               "The sender describes the transaction to the script, and the script turns that into a signature. Bitcoin compares "
-               "it with the real transaction. A false description gives another hash, and the spend fails.",
-               "Diagram: the real transaction and the sender's description of it are each hashed. OP_CHECKSIG compares the two. "
-               "Equal: the rules apply. Different: refused."),
-    "state": (state, "A vault that remembers",
-              "The address is a hash of two things: the scripts, which stay the same, and the state, which each step replaces. "
-              "Each step moves the coins to the address of the next state. The amounts are examples.",
-              "Three boxes in a row, steps 41 to 43 of the vault. Each shows a root made of the unchanging scripts and a "
-              "changing state. A deposit adds 0.1 bitcoin, then a batch changes only balances."),
-    "fraud": (fraud, "How a false balance falls",
-              "Here account 1 gave itself 9,000,000 sats, as in the run of section 8. The proof repeats twelve payments and nothing else, so its size "
-              "does not depend on the size of the batch. The sums are examples.",
-              "Diagram: a batch as a chain of states with twelve payments between them. State 2 is false. One transaction runs "
-              "its twelve payments again and gets another balance. The batch and all later ones fall, and the bond is split."),
-    "weights": (weights, "What each step takes on Bitcoin",
-                "Measured on the patched node. A full batch and a fraud proof are the two large ones. The rest are mostly the "
-                "one-time signature of the coin that pays the fee, and the proof of where the vault came from.",
-                "Bar chart of transaction sizes in vB; the same numbers are in the table above."),
-    "capacity": (capacity, "The same block space, four ways",
-                 "Each dot is a payment. All four groups take the same space on Bitcoin, that of one full batch. Layer 2: measured. The others: from the "
-                 "sizes in section 11. Deposits, withdrawals and disputes are not counted.",
-                 "Four groups of dots: 5,376 payments in the layer 2, and far fewer with today's signatures, a WOTS+ opcode and "
-                 "ML-DSA-44; the numbers are in the table above."),
-    "quantum": (quantum, "Where the key used to be",
-                "Shor's algorithm turns a public key into its private key. A Taproot output is a public key, so it is exposed from the moment it exists. The vault's "
-                "output holds none.",
-                "Two outputs side by side. Today's Taproot output can be opened with a public key, which a quantum computer breaks. "
-                "The vault can only be opened by its scripts and has no key."),
+    "stages": (stages, "The three stages",
+               "Nothing changes for anybody until stage 2, and an old coin can move in the ordinary way until stage 3.",
+               "Table over time. The new address works from stage 1. Old addresses receive coins until stage 2. Old coins are spent with a "
+               "curve signature: freely until stage 2, then only to new addresses, and from stage 3 only with a rescue."),
+    "output": (output, "Where the key used to be",
+               "Shor's algorithm turns a public key into its private key. A Taproot address is a public key, so its coins are exposed "
+               "from the moment they arrive. The new address holds a hash.",
+               "Two addresses side by side. Taproot can be opened with a public key, which a quantum computer breaks. The new address "
+               "can only be opened by the script behind its hash."),
+    "sizes": (sizes, "What each signature does to a payment",
+              "One coin in, two out. The two orange bars are the two halves of SHRINCS. The SHRINCS sizes are what the node measured, the others "
+              "come from the published sizes.",
+              "Bar chart of payment sizes in vB; the same numbers are in the table above."),
+    "key": (key, "One key, two ways to sign",
+            "Both signatures belong to the same address. The node sees from the first byte which one it is.",
+            "Diagram: one 48-byte key leads to two parts. Everyday signatures use one-time keys in a row and start at 548 bytes, 16 more "
+            "each time. The fallback is always 5,777 bytes and needs no memory."),
+    "rescue": (rescue, "A rescue, and a thief who comes too late",
+               "A promise counts only if it is older than the moment the chain first showed the secret. The owner knew the secret before "
+               "that moment. A thief learns it at that moment.",
+               "Timeline. The owner puts a promise in a block, waits 1,008 blocks, then shows the secret and moves the coins. A thief sees "
+               "the secret at that point and promises it too, but too late, and is refused."),
 }
 
 

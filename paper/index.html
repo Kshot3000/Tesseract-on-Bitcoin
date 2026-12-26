@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tesseract for Bitcoin: a post-quantum layer 2 with no key to steal</title>
-<meta name="description" content="Draft 0.2 of the Tesseract for Bitcoin white paper: a post-quantum layer 2 whose vault no key can spend, run on a patched Bitcoin Core test node. Research only: not audited, and not possible on Bitcoin today.">
+<title>Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant</title>
+<meta name="description" content="Draft 0.3 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
 <meta name="theme-color" content="#b84a00">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Tesseract">
-<meta property="og:title" content="Tesseract for Bitcoin: a post-quantum layer 2 with no key to steal">
-<meta property="og:description" content="Draft 0.2 of the Tesseract for Bitcoin white paper: a post-quantum layer 2 whose vault no key can spend, run on a patched Bitcoin Core test node. Research only: not audited, and not possible on Bitcoin today.">
+<meta property="og:title" content="Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant">
+<meta property="og:description" content="Draft 0.3 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Tesseract for Bitcoin: a post-quantum layer 2 with no key to steal">
-<meta name="twitter:description" content="Draft 0.2 of the Tesseract for Bitcoin white paper: a post-quantum layer 2 whose vault no key can spend, run on a patched Bitcoin Core test node. Research only: not audited, and not possible on Bitcoin today.">
+<meta name="twitter:title" content="Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant">
+<meta name="twitter:description" content="Draft 0.3 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23b84a00' stroke-width='2'%3E%3Crect x='3' y='3' width='26' height='26' rx='2'/%3E%3Crect x='10' y='10' width='12' height='12' rx='1'/%3E%3Cpath d='M3 3l7 7M29 3l-7 7M3 29l7-7M29 29l-7-7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,11 +29,11 @@
       <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="26" height="26" rx="2"/><rect x="10" y="10" width="12" height="12" rx="1" class="bi"/><path d="M3 3l7 7M29 3l-7 7M3 29l7-7M29 29l-7-7" class="bi"/></svg>
       <span>Tesseract<span class="b-x"> for Bitcoin</span></span>
     </a>
-    <span class="bar-title" aria-hidden="true">White paper <em>draft 0.2</em></span>
+    <span class="bar-title" aria-hidden="true">White paper <em>draft 0.3</em></span>
     <span class="bar-sec" aria-live="off"></span>
     <nav class="bar-links" aria-label="Paper">
       <button type="button" class="toc-btn" aria-expanded="false" aria-controls="toc">Contents</button>
-      <a href="tesseract-bitcoin-whitepaper-draft-0.2.pdf">PDF</a>
+      <a href="tesseract-bitcoin-whitepaper-draft-0.3.pdf">PDF</a>
       <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin">Code</a>
       <a href="https://tesseract.kshot.tech/" class="nl-x">Project site</a>
       <button type="button" class="theme" aria-label="Switch colour theme" title="Theme"><span aria-hidden="true"></span></button>
@@ -46,62 +46,53 @@
   <figure class="cover-fig"><canvas id="hero" role="img" aria-label="A tesseract, the four-dimensional cube, turning slowly. Drag to turn it."></canvas>
     <figcaption><b>Fig. 1.</b> A tesseract turning in four dimensions. Drag to turn it.</figcaption></figure>
   <div class="cover-text">
-    <p class="kicker"><span>White paper</span><span>Draft 0.2</span><span>26 December 2026</span></p>
-    <h1>Tesseract for Bitcoin:<br>a post&#8209;quantum layer&nbsp;2<br>with no key to steal</h1>
-    <p class="dek">Payments signed with hashes alone, settled in batches by a vault that only its scripts can open. It runs from deposit to withdrawal on a patched Bitcoin node.</p>
-    <p class="status"><b>Research prototype, not audited.</b> It cannot run on Bitcoin today. It needs two proposed upgrades, BIP 360 and OP_CAT, and neither has an activation date. Test coins only.</p>
+    <p class="kicker"><span>White paper</span><span>Draft 0.3</span><span>26 December 2026</span></p>
+    <h1>Tesseract for Bitcoin:<br>a fork that makes Bitcoin quantum&nbsp;resistant</h1>
+    <p class="dek">A soft fork in three stages: a new address that only hashes protect, an end to new exposure, and a rescue for old coins. It runs on patched Bitcoin Core nodes.</p>
+    <p class="status"><b>Research prototype, not audited.</b> Bitcoin has not adopted it, and only its users can. It runs on a private test network with test coins only.</p>
     <div class="cover-cta">
       <a class="btn primary" href="#abstract">Read the paper <span aria-hidden="true">&darr;</span></a>
-      <a class="btn" href="tesseract-bitcoin-whitepaper-draft-0.2.pdf">Download PDF</a>
+      <a class="btn" href="tesseract-bitcoin-whitepaper-draft-0.3.pdf">Download PDF</a>
       <a class="btn ghost" href="https://tesseract.kshot.tech/">Project site</a>
     </div>
-    <p class="meta">About 48 minutes to read &middot; <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/whitepaper.md">Source</a> &middot; <a href="#cite">Cite</a></p>
+    <p class="meta">About 22 minutes to read &middot; <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/whitepaper.md">Source</a> &middot; <a href="#cite">Cite</a></p>
   </div>
-  <div class="stats"><a class="stat" href="#81-block-space-for-a-payment"><b>5,376</b><span>payments in one Bitcoin transaction, on a patched test node</span></a><a class="stat" href="#51-reading-its-own-transaction"><b>0</b><span>keys that can spend the vault</span></a><a class="stat" href="#82-what-was-tried-against-it"><b>37</b><span>attempts to break the rules, all refused</span></a><a class="stat" href="#93-what-it-does-not-do"><b>2</b><span>Bitcoin upgrades it still waits for</span></a></div>
+  <div class="stats"><a class="stat" href="#3-why-hashes-and-not-ml-dsa"><b>1.9×</b><span>the size of today's payment, with a quantum-safe signature</span></a><a class="stat" href="#7-one-soft-fork-in-three-stages"><b>3</b><span>stages, one soft fork, no new coin</span></a><a class="stat" href="#83-what-was-tried-against-it"><b>21</b><span>attacks tried on our test nodes, all refused</span></a><a class="stat" href="#84-the-chain-as-a-whole"><b>155</b><span>of Bitcoin Core's test suites, all passing</span></a></div>
 </div></section>
 
 <section class="since" id="since" aria-labelledby="since-h">
   <div class="since-in">
-    <h2 id="since-h">Since draft 0.1</h2>
-    <table class="ledger"><thead><tr><th scope="col">What</th><th scope="col">In draft 0.1</th><th scope="col">In draft 0.2</th><th scope="col">Where</th></tr></thead><tbody><tr class="new"><th scope="row">Layer 2 for Bitcoin</th><td class="then" data-l="In draft 0.1">None</td><td class="now" data-l="In draft 0.2">Runs end to end on a patched node</td><td class="at"><a href="#4-the-layer-2-on-one-page">Section 4</a></td></tr><tr class="new"><th scope="row">Payments in one Bitcoin transaction</th><td class="then" data-l="In draft 0.1">One</td><td class="now num" data-l="In draft 0.2">5,376</td><td class="at"><a href="#8-what-ran">Section 8</a></td></tr><tr class="new"><th scope="row">Block space for a payment</th><td class="then" data-l="In draft 0.1">288.5 vB, WOTS+</td><td class="now" data-l="In draft 0.2">4.8 vB</td><td class="at"><a href="#81-block-space-for-a-payment">Section 8.1</a></td></tr><tr class="new"><th scope="row">Keys that can spend the shared funds</th><td class="then" data-l="In draft 0.1">Not applicable</td><td class="now num" data-l="In draft 0.2">0</td><td class="at"><a href="#51-reading-its-own-transaction">Section 5.1</a></td></tr><tr class="new"><th scope="row">P2MR and OP_CAT in the test node</th><td class="then" data-l="In draft 0.1">None</td><td class="now" data-l="In draft 0.2">Both, off by default</td><td class="at"><a href="#16-a-real-node-a-real-signature-and-the-missing-check">Section 16</a></td></tr><tr class="new"><th scope="row">Labelled claims</th><td class="then" data-l="In draft 0.1">16</td><td class="now num" data-l="In draft 0.2">30</td><td class="at"><a href="#17-claims-register">Section 17</a></td></tr><tr class="same"><th scope="row">Works on Bitcoin mainnet</th><td class="then" data-l="In draft 0.1">No</td><td class="now" data-l="In draft 0.2">No</td><td class="at"><a href="#93-what-it-does-not-do">Section 9.3</a></td></tr></tbody></table>
+    <h2 id="since-h">Since draft 0.2</h2>
+    <table class="ledger"><thead><tr><th scope="col">What</th><th scope="col">In draft 0.2</th><th scope="col">In draft 0.3</th><th scope="col">Where</th></tr></thead><tbody><tr class="new"><th scope="row">What is proposed</th><td class="then" data-l="In draft 0.2">A layer 2 beside Bitcoin</td><td class="now" data-l="In draft 0.3">A fork of Bitcoin itself</td><td class="at"><a href="#7-one-soft-fork-in-three-stages">Section 7</a></td></tr><tr class="new"><th scope="row">Ordinary bitcoin becomes quantum resistant</th><td class="then" data-l="In draft 0.2">No</td><td class="now" data-l="In draft 0.3">Yes, once it moves to a new address</td><td class="at"><a href="#4-stage-1-a-new-kind-of-address">Section 4</a></td></tr><tr class="new"><th scope="row">Signature</th><td class="then" data-l="In draft 0.2">One-time WOTS+, for the layer 2</td><td class="now" data-l="In draft 0.3">SHRINCS, hashes only, reusable</td><td class="at"><a href="#3-why-hashes-and-not-ml-dsa">Section 3</a></td></tr><tr class="new"><th scope="row">Old coins once quantum computers exist</th><td class="then" data-l="In draft 0.2">No answer</td><td class="now" data-l="In draft 0.3">A rescue for most, a freeze for the rest</td><td class="at"><a href="#6-stage-3-old-signatures-stop-being-enough">Section 6</a></td></tr><tr class="new"><th scope="row">Bitcoin Core&#x27;s own unit tests on our code</th><td class="then" data-l="In draft 0.2">Not run</td><td class="now" data-l="In draft 0.3">All 155 suites pass</td><td class="at"><a href="#8-what-ran">Section 8</a></td></tr><tr class="new"><th scope="row">Checked against code by other people</th><td class="then" data-l="In draft 0.2">No</td><td class="now" data-l="In draft 0.3">The BIP 363 authors&#x27; signer</td><td class="at"><a href="#81-the-signature-check">Section 8.1</a></td></tr><tr class="new"><th scope="row">Labelled claims</th><td class="then" data-l="In draft 0.2">30</td><td class="now num" data-l="In draft 0.3">20</td><td class="at"><a href="#13-claims-register">Section 13</a></td></tr><tr class="same"><th scope="row">Works on Bitcoin mainnet</th><td class="then" data-l="In draft 0.2">No</td><td class="now" data-l="In draft 0.3">No</td><td class="at"><a href="#10-how-far-the-safety-goes">Section 10</a></td></tr></tbody></table>
   </div>
 </section>
 
 <div class="layout">
   <aside class="toc" id="toc" aria-label="Contents">
     <p class="toc-h">Contents</p>
-    <nav><ol><li><a href="#1-how-to-read-this-paper"><span class="toc-n">1</span>How to read this paper</a></li><li><a href="#2-where-bitcoin-depends-on-elliptic-curves"><span class="toc-n">2</span>Where Bitcoin depends on elliptic curves</a></li><li><a href="#3-the-output-type-p2mr"><span class="toc-n">3</span>The output type: P2MR</a></li><li><a href="#4-the-layer-2-on-one-page"><span class="toc-n">4</span>The layer 2 on one page</a></li><li><a href="#5-how-a-bitcoin-script-keeps-a-ledger"><span class="toc-n">5</span>How a Bitcoin script keeps a ledger</a><ol><li><a href="#51-reading-its-own-transaction">5.1 Reading its own transaction</a></li><li><a href="#52-carrying-state-from-one-output-to-the-next">5.2 Carrying state from one output to the next</a></li><li><a href="#53-telling-the-real-vault-from-a-copy">5.3 Telling the real vault from a copy</a></li></ol></li><li><a href="#6-batches-proofs-and-exits"><span class="toc-n">6</span>Batches, proofs and exits</a><ol><li><a href="#61-what-a-batch-holds">6.1 What a batch holds</a></li><li><a href="#62-false-balances-bitcoin-runs-it-again">6.2 False balances: Bitcoin runs it again</a></li><li><a href="#63-unsigned-payments-show-me-the-signature">6.3 Unsigned payments: show me the signature</a></li><li><a href="#64-bonds">6.4 Bonds</a></li><li><a href="#65-getting-in-and-out">6.5 Getting in and out</a></li></ol></li><li><a href="#7-keys"><span class="toc-n">7</span>Keys</a></li><li><a href="#8-what-ran"><span class="toc-n">8</span>What ran</a><ol><li><a href="#81-block-space-for-a-payment">8.1 Block space for a payment</a></li><li><a href="#82-what-was-tried-against-it">8.2 What was tried against it</a></li><li><a href="#83-script-sizes">8.3 Script sizes</a></li></ol></li><li><a href="#9-how-far-the-safety-goes"><span class="toc-n">9</span>How far the safety goes</a><ol><li><a href="#91-what-a-quantum-computer-can-reach">9.1 What a quantum computer can reach</a></li><li><a href="#92-the-claim">9.2 The claim</a></li><li><a href="#93-what-it-does-not-do">9.3 What it does not do</a></li></ol></li><li><a href="#10-beside-the-other-designs"><span class="toc-n">10</span>Beside the other designs</a><ol><li><a href="#101-the-layer-2-on-cardano-and-midnight">10.1 The layer 2 on Cardano and Midnight</a></li><li><a href="#102-other-work-on-bitcoin">10.2 Other work on Bitcoin</a></li></ol></li><li><a href="#11-block-space"><span class="toc-n">11</span>Block space</a><ol><li><a href="#111-one-payment">11.1 One payment</a></li><li><a href="#112-deeper-trees">11.2 Deeper trees</a></li><li><a href="#113-multisignature">11.3 Multisignature</a></li></ol></li><li><a href="#12-verification-time"><span class="toc-n">12</span>Verification time</a></li><li><a href="#13-one-time-keys-and-fee-bumping"><span class="toc-n">13</span>One-time keys and fee bumping</a></li><li><a href="#14-migration"><span class="toc-n">14</span>Migration</a><ol><li><a href="#141-what-is-exposed">14.1 What is exposed</a></li><li><a href="#142-how-long-moving-everything-takes">14.2 How long moving everything takes</a></li><li><a href="#143-against-bip-361s-schedule">14.3 Against BIP 361&#x27;s schedule</a></li><li><a href="#144-migration-while-a-quantum-computer-exists">14.4 Migration while a quantum computer exists</a></li></ol></li><li><a href="#15-wallets-multisig-and-lightning"><span class="toc-n">15</span>Wallets, multisig and Lightning</a><ol><li><a href="#151-key-derivation">15.1 Key derivation</a></li><li><a href="#152-multisig-and-aggregation">15.2 Multisig and aggregation</a></li><li><a href="#153-lightning">15.3 Lightning</a></li></ol></li><li><a href="#16-a-real-node-a-real-signature-and-the-missing-check"><span class="toc-n">16</span>A real node, a real signature, and the missing check</a></li><li><a href="#17-claims-register"><span class="toc-n">17</span>Claims register</a></li><li><a href="#18-what-comes-next"><span class="toc-n">18</span>What comes next</a></li><li><a href="#references"><span class="toc-n"></span>References</a></li></ol></nav>
-    <p class="toc-foot"><a href="tesseract-bitcoin-whitepaper-draft-0.2.pdf">PDF</a> &middot; <a href="https://tesseract.kshot.tech/">Project site</a></p>
+    <nav><ol><li><a href="#1-how-to-read-this-paper"><span class="toc-n">1</span>How to read this paper</a></li><li><a href="#2-what-has-to-change"><span class="toc-n">2</span>What has to change</a></li><li><a href="#3-why-hashes-and-not-ml-dsa"><span class="toc-n">3</span>Why hashes, and not ML-DSA</a></li><li><a href="#4-stage-1-a-new-kind-of-address"><span class="toc-n">4</span>Stage 1: a new kind of address</a></li><li><a href="#5-stage-2-no-new-coins-to-old-addresses"><span class="toc-n">5</span>Stage 2: no new coins to old addresses</a></li><li><a href="#6-stage-3-old-signatures-stop-being-enough"><span class="toc-n">6</span>Stage 3: old signatures stop being enough</a><ol><li><a href="#61-promise-wait-open">6.1 Promise, wait, open</a></li><li><a href="#62-which-secrets-count">6.2 Which secrets count</a></li><li><a href="#63-which-old-coins-can-be-rescued">6.3 Which old coins can be rescued</a></li></ol></li><li><a href="#7-one-soft-fork-in-three-stages"><span class="toc-n">7</span>One soft fork in three stages</a></li><li><a href="#8-what-ran"><span class="toc-n">8</span>What ran</a><ol><li><a href="#81-the-signature-check">8.1 The signature check</a></li><li><a href="#82-payments-and-rescues-on-the-node">8.2 Payments and rescues on the node</a></li><li><a href="#83-what-was-tried-against-it">8.3 What was tried against it</a></li><li><a href="#84-the-chain-as-a-whole">8.4 The chain as a whole</a></li></ol></li><li><a href="#9-work-for-a-node"><span class="toc-n">9</span>Work for a node</a></li><li><a href="#10-how-far-the-safety-goes"><span class="toc-n">10</span>How far the safety goes</a></li><li><a href="#11-beside-other-proposals"><span class="toc-n">11</span>Beside other proposals</a></li><li><a href="#12-the-tesseract-layer-2"><span class="toc-n">12</span>The Tesseract layer 2</a></li><li><a href="#13-claims-register"><span class="toc-n">13</span>Claims register</a></li><li><a href="#14-what-comes-next"><span class="toc-n">14</span>What comes next</a></li><li><a href="#references"><span class="toc-n"></span>References</a></li></ol></nav>
+    <p class="toc-foot"><a href="tesseract-bitcoin-whitepaper-draft-0.3.pdf">PDF</a> &middot; <a href="https://tesseract.kshot.tech/">Project site</a></p>
   </aside>
   <article class="paper" id="paper">
     <section class="abstract" id="abstract" aria-labelledby="abstract-h">
       <h2 id="abstract-h">Abstract</h2>
-      <p>Bitcoin uses elliptic-curve signatures wherever a key authorises something, and Shor's algorithm
-breaks all of them. Post-quantum signatures exist, but they are large: with every spend moved to one,
-a block holds between ×1.9<!-- fig:wots16_ratio --> and ×28.7<!-- fig:slh128f_ratio --> fewer payments
-than today. <a href="https://github.com/Kshot3000/Tesseract">Tesseract</a> already has a post-quantum layer 2 for
-Cardano and Midnight. This paper builds its counterpart for Bitcoin, and it has to be a different
-machine, because Bitcoin scripts have no memory and cannot see the transaction they are in.</p>
-<p>The result is a vault of bitcoin that no key can spend. A script holds it, and the script lets coins
-out only by the rules of a ledger. Accounts pay each other with hash-based one-time signatures. An
-operator, or anybody else, posts payments to Bitcoin in batches of up to 5,376. The payments are on
-Bitcoin in full, so anyone can rebuild every balance from the blocks alone. A batch counts after a
-waiting time, unless somebody shows that it is wrong. For a false balance Bitcoin re-runs twelve
-payments and drops the batch. For a payment whose owner never signed, anyone can demand the signature, and
-if none is shown the batch is dropped too.</p>
-<p>We ran the whole life of this ledger on a patched Bitcoin Core node:
-35<!-- fig:l2_steps --> transactions were relayed and mined, and 37<!-- fig:l2_refused --> attempts
-to break the rules were refused by the mempool and again inside a block. A payment in a full batch takes
-4.8<!-- fig:l2_vb_each --> vB, which is 32<!-- fig:l2_vs_today --> times less than an ordinary payment
-today and 224<!-- fig:l2_vs_mldsa --> times less than one signed with ML-DSA-44.</p>
-<p><strong>What stands between this and real bitcoin.</strong> The vault needs two changes to Bitcoin that are
-proposed and not adopted: BIP 360, an output type without a public key, and BIP 347, the opcode
-<code>OP_CAT</code>. Neither has an activation date. On Bitcoin today anyone could take coins sent to such a vault.
-It needs no new signature opcode. Within the design, safety rests on SHA-256, on Bitcoin itself, and on one honest person watching
-in time. Nobody outside the project has reviewed it.</p>
-<p>The second half of the paper is draft 0.1's study of what a post-quantum Bitcoin costs without a
-layer 2: block space, verification time, one-time keys and fee bumping, migration, and the parts of
-Bitcoin that still have no answer.</p>
+      <p>Every bitcoin is guarded by an elliptic curve key, and a large enough quantum computer can work out the private key
+from the public one. This paper proposes a change to Bitcoin's own rules that ends that dependence. It is a soft
+fork: it only makes rules stricter, so nodes that never upgrade can stay on the same chain. It is not a new coin and
+not a layer 2. Every existing bitcoin stays a bitcoin.</p>
+<p>The fork comes in three stages. First, a new kind of address, spent with a hash-based signature. Second, no new
+coins to old kinds of address. Third, a curve signature stops being enough: an old coin moves only if its owner
+also proves a secret that a quantum computer cannot work out.</p>
+<p>For the signature we chose SHRINCS (BIP 363, a draft), which rests on SHA-256 alone. Bitcoin already rests on SHA-256
+for its history and its mining. A key and its first signature take 596<!-- fig:f_keysig --> bytes, against
+3,732<!-- fig:f_mldsa_keysig --> for ML-DSA-44. An everyday payment grows to 290<!-- fig:f_first_vb --> vB,
+1.9<!-- fig:f_first_ratio --> times today's.</p>
+<p>All three stages are built into Bitcoin Core 32.1. On private test nodes, payments and rescues of old coins confirmed,
+and 21<!-- fig:f_refused --> attacks were refused by the mempool and again inside a block. An unmodified Bitcoin node followed the
+upgraded chain through all three stages to the same block and the same set of coins.</p>
+<p><strong>What stands between this and real bitcoin.</strong> SHRINCS is a draft and its security proof is unfinished. Nobody
+outside the project has reviewed our code. Some old coins cannot prove their owner in any quantum-safe way, and stage 3
+freezes those rather than leave them to a thief. Whether to do that is for Bitcoin's users to decide.</p>
     </section>
     <div class="legend" aria-label="Claim labels used in this paper">
       <p>Every claim carries a label:</p><ul><li><span class="lbl proven">Proven</span></li><li><span class="lbl cited">Cited</span></li><li><span class="lbl measured">Measured</span></li><li><span class="lbl estimate">Estimate</span></li><li><span class="lbl conjectured">Conjectured</span></li><li><span class="lbl gap">Gap</span></li></ul>
@@ -126,11 +117,11 @@ Bitcoin that still have no answer.</p>
 </tr>
 <tr>
 <td><span class="claim"><span class="lbl measured">Measured</span></span></td>
-<td>Produced by code in this repository (or in Tesseract, where named), with the file that holds the raw result.</td>
+<td>Produced by code in this repository, with the file that holds the raw result.</td>
 </tr>
 <tr>
 <td><span class="claim"><span class="lbl estimate">Estimate</span></span></td>
-<td>Arithmetic from published figures or from measured sizes. Not measured on a Bitcoin node.</td>
+<td>Arithmetic from published figures or from measured sizes.</td>
 </tr>
 <tr>
 <td><span class="claim"><span class="lbl conjectured">Conjectured</span></span></td>
@@ -142,1239 +133,271 @@ Bitcoin that still have no answer.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Sections 4 to 10 are the layer 2. Sections 11 to 16 are the study of Bitcoin itself. Sections 2 and
-3 serve both.</p>
-<p>The numbers about the layer 2 come from one run of <code>l2/regtest.py</code> on a patched node, kept in
-<code>results/layer2.json</code>. The numbers in sections 11 to 14 are printed by <code>model/blockspace.py</code> and
-<code>model/wots_reuse.py</code>. <code>scripts/check_paper.py</code> runs in CI and fails if a generated table or a marked figure here
-differs from them. Sizes are in bytes (B), transaction weight in weight units (WU), and virtual size
-in vbytes (vB, a quarter of a weight unit). One bitcoin is 100,000,000 sats.</p>
+<p>The numbers about the fork come from one run of <code>fork/regtest.py</code>, kept in <code>results/fork.json</code>, and from
+<code>fork/bench.py</code>. <code>scripts/check_paper.py</code> runs in CI and fails if a table or a marked figure here differs from them.
+Sizes are in bytes (B), transaction weight in weight units (WU), and virtual size in vbytes (vB, a quarter of a
+weight unit). A block holds 4,000,000 WU. The exact rules are in <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/fork.md"><code>docs/fork.md</code></a>.</p>
 <p><strong>Short answers.</strong></p>
 <ul>
-<li><em>Does it work on Bitcoin now?</em> No. It works on a test node with two proposed upgrades switched on.</li>
-<li><em>Is it quantum resistant?</em> By design, yes, in every step that moves money: only hashes are trusted.
-  There is an argument for that in section 9 and no complete proof.</li>
-<li><em>Who do I have to trust?</em> Nobody with your money. You need one honest person, possibly yourself,
-  who checks each batch in time.</li>
-<li><em>Can the operator run off or lock me out?</em> It cannot take coins, and anyone may post a batch, so an
-  exit does not need the operator.</li>
+<li><em>Is this a new coin?</em> No. It is an upgrade to Bitcoin. Your coins stay where they are.</li>
+<li><em>Hard fork or soft fork?</em> Soft. Old nodes accept every block that the new rules allow.</li>
+<li><em>Hashes or ML-DSA?</em> Hashes. Section 3 says why, and what that costs.</li>
+<li><em>What happens to my old coins?</em> Move them to a new address before stage 3 and nothing else changes for you. After stage 3
+  most can still be rescued. Section 6.3 lists those that cannot.</li>
+<li><em>Can I use it today?</em> No. It runs on a private test network. Do not send real coins to it.</li>
 </ul>
-<h2 id="2-where-bitcoin-depends-on-elliptic-curves">2. Where Bitcoin depends on elliptic curves</h2>
+<h2 id="2-what-has-to-change">2. What has to change</h2>
+<p>Shor's algorithm turns a public key into its private key. Bitcoin shows public keys in three places, and each
+needs its own answer.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>#</th>
-<th>Dependency</th>
-<th>What a quantum computer does to it</th>
-<th>Replacement studied here</th>
-<th>Label</th>
+<th>Where the key is shown</th>
+<th>What an attacker can do</th>
+<th>What answers it</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>1</td>
-<td>Spending signatures (ECDSA, BIP 340 Schnorr)</td>
-<td>Recovers the private key from a public key, then signs anything</td>
-<td>A post-quantum signature checked in a P2MR leaf script (sections 3 and 11 to 13)</td>
-<td>Replacement <span class="claim"><span class="lbl cited">Cited</span></span> (FIPS 204, 205), opcode <span class="claim"><span class="lbl gap">Gap</span></span></td>
+<td>In the coin itself: Taproot, P2PK, and any address that was used before</td>
+<td>Take the coin at leisure</td>
+<td>Stage 1 gives a safe place to go. Stage 2 stops new exposure. Stage 3 ends the theft</td>
 </tr>
 <tr>
-<td>2</td>
-<td>Taproot's key path (BIP 341)</td>
-<td>The output itself is a public key, so every Taproot output is exposed before it is spent</td>
-<td>P2MR: same script trees, no key path (BIP 360)</td>
-<td><span class="claim"><span class="lbl cited">Cited</span></span></td>
+<td>In a payment that waits for a block</td>
+<td>Replace the payment before it confirms</td>
+<td>Stage 1. The new signature gives nothing away</td>
 </tr>
 <tr>
-<td>3</td>
-<td>Public keys already on chain: P2PK outputs, reused addresses, all Taproot outputs</td>
-<td>Long-exposure theft at any time</td>
-<td>Migration before the threat, then a rescue rule or a freeze (BIP 361)</td>
-<td><span class="claim"><span class="lbl cited">Cited</span></span>, policy open</td>
-</tr>
-<tr>
-<td>4</td>
-<td>Public keys in the mempool</td>
-<td>Short-exposure theft during the minutes before confirmation</td>
-<td>Only a post-quantum signature fixes it. P2MR alone does not (BIP 360 says so)</td>
-<td><span class="claim"><span class="lbl cited">Cited</span></span></td>
-</tr>
-<tr>
-<td>5</td>
-<td>Extended public keys (BIP 32 xpubs)</td>
-<td>An xpub gives up every child private key once its key is broken</td>
-<td>Hardened-only derivation, address lists for watch-only wallets</td>
-<td><span class="claim"><span class="lbl gap">Gap</span></span></td>
-</tr>
-<tr>
-<td>6</td>
-<td>Key aggregation: MuSig2, FROST</td>
-<td>Aggregate keys are ordinary curve keys</td>
-<td>k-of-n in a leaf script, one signature per signer (section 15.2)</td>
-<td><span class="claim"><span class="lbl gap">Gap</span></span> for aggregation</td>
-</tr>
-<tr>
-<td>7</td>
-<td>Lightning: per-commitment points, revocation keys, PTLC adaptor signatures</td>
-<td>All derived from curve arithmetic</td>
-<td>Hashlocks survive, the rest is open</td>
-<td><span class="claim"><span class="lbl gap">Gap</span></span></td>
-</tr>
-<tr>
-<td>8</td>
-<td>Silent payments (BIP 352)</td>
-<td>Built on Diffie–Hellman between sender and receiver keys</td>
-<td>None known</td>
-<td><span class="claim"><span class="lbl gap">Gap</span></span></td>
-</tr>
-<tr>
-<td>9</td>
-<td>Peer-to-peer encryption (BIP 324)</td>
-<td>Ephemeral secp256k1 Diffie–Hellman: recorded traffic can be decrypted later</td>
-<td>A post-quantum key exchange. Privacy only, no coins at risk</td>
-<td><span class="claim"><span class="lbl gap">Gap</span></span>, low stakes</td>
-</tr>
-<tr>
-<td>10</td>
-<td>Proof of work (SHA-256d), txids, Merkle trees, headers, SPV proofs</td>
-<td>Grover's algorithm gives at most a quadratic speedup</td>
-<td>Unchanged</td>
-<td><span class="claim"><span class="lbl cited">Cited</span></span> (Aggarwal et al. 2017)</td>
+<td>In old coins whose owner never moves them</td>
+<td>Take the coin years later</td>
+<td>Stage 3, with a rescue for owners who can prove more than the key</td>
 </tr>
 </tbody>
 </table></div>
-<p>Rows 1 to 4 decide whether coins can be stolen. Rows 5 to 9 are what a wallet or a protocol built
-on Bitcoin loses. Row 10 is why Bitcoin is a good candidate for a hash-based migration at all: it
-already trusts hash functions for everything except keys.</p>
-<h2 id="3-the-output-type-p2mr">3. The output type: P2MR</h2>
-<p><span class="claim"><span class="lbl cited">Cited</span></span> BIP 360 (Draft, version 0.13.0) defines Pay-to-Merkle-Root, a SegWit version 2 output
-whose 32-byte witness program is the Merkle root of a tapscript tree. Spending reveals one leaf
-script and a control block of 1 + 32m bytes, where m is the leaf's depth. Unlike Taproot, there is
-no internal key and no key path. BIP 360 adds no post-quantum signature. It says P2MR protects
-against long-exposure attacks only, and that short-exposure protection "may require the
-introduction of post-quantum signatures".</p>
-<p>The layer 2 in sections 4 to 10 needs P2MR and <code>OP_CAT</code> and nothing else. The study in sections 11 to
-16 is about ordinary spends. It takes P2MR as the output and adds one assumption: a soft fork that redefines one <code>OP_SUCCESSx</code>
-opcode as a post-quantum signature check. The leaf script is <code>&lt;public key&gt; OP_CHECKSIG_PQ</code>.</p>
-<p><span class="claim"><span class="lbl cited">Cited</span></span> Two tapscript rules from BIP 342 shape that opcode:</p>
-<ul>
-<li><strong>The 520-byte limit.</strong> No stack element may exceed 520 bytes, in the initial stack or in a
-  push. Every post-quantum signature in section 11 is larger than that as one element (WOTS+ n=16
-  included, at 560 bytes), and so are the ML-DSA and FN-DSA public keys. BIP 342 allows a new
-  opcode derived from <code>OP_SUCCESSx</code> to lift the limit, because <code>OP_SUCCESSx</code> is checked before
-  the size limits. A stateless opcode must lift it, or a new leaf version could. The WOTS+ leaf
-  in section 16 instead splits its signature 272+288 bytes and leaves the limit untouched.</li>
-<li><strong>The sigops budget.</strong> Each input gets a budget of 50 plus its witness size, and each signature
-  check costs 50. Section 12 shows the budget is already safe for post-quantum checks.</li>
-</ul>
-<h2 id="4-the-layer-2-on-one-page">4. The layer 2 on one page</h2>
-<p>A <strong>layer 2</strong> keeps many small payments off the chain and settles them on it. This one is an
-<em>optimistic rollup</em>: payments are posted in batches, and a batch counts unless someone shows within a
-set time that it is wrong. <code>docs/layer2.md</code> describes the code, and <code>l2/</code> holds it.</p>
-<figure class="fig" id="fig-life"><div class="fig-stage"><svg viewBox="0 0 740 334" role="img" aria-label="Flow chart: deposit, pay, batch, wait 144 blocks, final. Two objections branch off the wait. A wrong balance is run again by Bitcoin and drops the batch. A missing signature is demanded: shown, the batch goes on; not shown in 36 blocks, the batch is dropped and its author loses the bond."><text x="12" y="22" class="d-s">The way a payment goes</text><rect x="12" y="36" width="96" height="74" rx="6" class="box "/><text x="60" y="70.5" class="d-b" text-anchor="middle">Deposit</text><text x="60" y="87.5" class="d-s" text-anchor="middle">on Bitcoin</text><rect x="138" y="36" width="118" height="74" rx="6" class="box d"/><text x="197" y="63" class="d-b" text-anchor="middle">Pay</text><text x="197" y="80" class="d-s" text-anchor="middle">signed, given to</text><text x="197" y="95" class="d-s" text-anchor="middle">the operator</text><rect x="286" y="36" width="118" height="74" rx="6" class="box a"/><text x="345" y="63" class="d-b" text-anchor="middle">Batch</text><text x="345" y="80" class="d-s" text-anchor="middle">on Bitcoin,</text><text x="345" y="95" class="d-s" text-anchor="middle">with a bond</text><rect x="434" y="36" width="144" height="74" rx="6" class="box "/><text x="506" y="63" class="d-b" text-anchor="middle">Wait</text><text x="506" y="80" class="d-s" text-anchor="middle">144 blocks: anyone</text><text x="506" y="95" class="d-s" text-anchor="middle">can object</text><rect x="608" y="36" width="120" height="74" rx="6" class="box f"/><text x="668" y="63" class="d-b d-i" text-anchor="middle">Final</text><text x="668" y="80" class="d-s d-i" text-anchor="middle">withdrawals can</text><text x="668" y="95" class="d-s d-i" text-anchor="middle">be paid out</text><path class="ln a" d="M112 73L134 73"/><path class="ln a" d="M127 69L134 73L127 77"/><path class="ln a" d="M260 73L282 73"/><path class="ln a" d="M275 69L282 73L275 77"/><path class="ln a" d="M408 73L430 73"/><path class="ln a" d="M423 69L430 73L423 77"/><path class="ln a" d="M582 73L604 73"/><path class="ln a" d="M597 69L604 73L597 77"/><path class="ln w" d="M506 110V136M190 136H506M190 136V150M506 136V150"/><path class="ln w" d="M190 140L190 158"/><path class="ln w" d="M186 151L190 158L194 151"/><path class="ln w" d="M506 140L506 158"/><path class="ln w" d="M502 151L506 158L510 151"/><text x="12" y="178" class="d-s">Objections</text><rect x="95" y="160" width="190" height="58" rx="6" class="box w"/><text x="190" y="186.5" class="d-b" text-anchor="middle">A balance is wrong</text><text x="190" y="203.5" class="d-s" text-anchor="middle">Bitcoin runs 12 records again</text><rect x="411" y="160" width="190" height="58" rx="6" class="box w"/><text x="506" y="186.5" class="d-b" text-anchor="middle">A signature is missing</text><text x="506" y="203.5" class="d-s" text-anchor="middle">anyone can demand it</text><path class="ln w" d="M190 220L190 262"/><path class="ln w" d="M186 255L190 262L194 255"/><path class="ln w" d="M456 220L456 262"/><path class="ln w" d="M452 255L456 262L460 255"/><path class="ln " d="M560 220V291H668"/><path class="ln " d="M668 291L668 114"/><path class="ln " d="M672 121L668 114L664 121"/><text x="448" y="246" class="d-s" text-anchor="end">not shown in 36 blocks</text><text x="572" y="283" class="d-s">shown</text><rect x="95" y="264" width="406" height="54" rx="6" class="box w"/><text x="298" y="288.5" class="d-b" text-anchor="middle">The batch is dropped, and every later one</text><text x="298" y="305.5" class="d-s" text-anchor="middle">Its author loses the bond. Balances stay as they were.</text></svg></div><figcaption><b>Fig. 2.</b> <span class="fig-title">From deposit to withdrawal.</span> Only the boxes with a solid border are on Bitcoin. If nobody objects for 144 blocks, about a day, the batch is final. Either objection can drop it, and then its author pays.</figcaption></figure>
+<p><span class="claim"><span class="lbl cited">Cited</span><span class="lbl-note">secondary</span></span> Two trackers put the bitcoin whose keys are already public at about 7.2 million (Bitcoin Years, December
+2026, and a Delving Bitcoin roadmap). We have not reproduced that number.</p>
+<p>Mining, transaction ids and Merkle trees use SHA-256 and no curve. Grover's algorithm gives at most a quadratic speedup
+against them <span class="claim"><span class="lbl cited">Cited</span></span> (Aggarwal et al. 2017). They stay as they are.</p>
+<figure class="fig" id="fig-output"><div class="fig-stage"><svg viewBox="0 0 740 250" role="img" aria-label="Two addresses side by side. Taproot can be opened with a public key, which a quantum computer breaks. The new address can only be opened by the script behind its hash."><rect x="12" y="12" width="346" height="226" rx="6" class="box "/><text x="30" y="38" class="d-b">A Taproot address, today</text><rect x="125" y="54" width="120" height="34" rx="6" class="box w"/><text x="185" y="75" class="d-t" text-anchor="middle">the coins</text><rect x="382" y="12" width="346" height="226" rx="6" class="box "/><text x="400" y="38" class="d-b">The new address</text><rect x="495" y="54" width="120" height="34" rx="6" class="box a"/><text x="555" y="75" class="d-t" text-anchor="middle">the coins</text><path class="ln " d="M185 90V108M102 126V108H268V126"/><rect x="30" y="128" width="144" height="44" rx="6" class="box w"/><text x="102" y="146" class="d-t" text-anchor="middle">a public key</text><text x="102" y="162" class="d-s" text-anchor="middle">opens everything</text><rect x="196" y="128" width="144" height="44" rx="6" class="box "/><text x="268" y="146" class="d-t" text-anchor="middle">scripts</text><text x="268" y="162" class="d-s" text-anchor="middle">the other way in</text><path class="ln w" d="M102 210L102 176"/><path class="ln w" d="M106 183L102 176L98 183"/><text x="30" y="227" class="d-t d-w">A quantum computer finds the private key.</text><path class="ln a" d="M555 90L555 124"/><path class="ln a" d="M551 117L555 124L559 117"/><rect x="455" y="128" width="200" height="44" rx="6" class="box f"/><text x="555" y="146" class="d-t d-i" text-anchor="middle">a hash of the script</text><text x="555" y="162" class="d-s d-i" text-anchor="middle">the only way in</text><path class="ln d" d="M555 210L555 176"/><path class="ln d" d="M559 183L555 176L551 183"/><text x="555" y="227" class="d-t" text-anchor="middle">It finds hashes, and no curve to work on.</text></svg></div><figcaption><b>Fig. 2.</b> <span class="fig-title">Where the key used to be.</span> Shor's algorithm turns a public key into its private key. A Taproot address is a public key, so its coins are exposed from the moment they arrive. The new address holds a hash.</figcaption></figure>
 
+<h2 id="3-why-hashes-and-not-ml-dsa">3. Why hashes, and not ML-DSA</h2>
+<!-- table:fork_choice -->
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>Who</th>
-<th>What they do</th>
-<th>What they can do wrong</th>
+<th>Signature</th>
+<th>Rests on</th>
+<th>Key (B)</th>
+<th>Signature (B)</th>
+<th>Payment (vB)</th>
+<th>Against today</th>
+<th>Payments per block</th>
+<th>Needs memory</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>User</strong></td>
-<td>Deposits bitcoin, signs payments, withdraws to a Bitcoin address fixed at the start</td>
-<td>Sign two different payments with one key (section 7)</td>
+<td>Schnorr, today</td>
+<td>Elliptic curves</td>
+<td>32</td>
+<td>64</td>
+<td>154</td>
+<td>×1.0</td>
+<td>6,493</td>
+<td>No</td>
 </tr>
 <tr>
-<td><strong>Operator</strong></td>
-<td>Collects signed payments and posts them in batches, with a bond</td>
-<td>Delay or ignore a user. It cannot move coins</td>
-</tr>
-<tr>
-<td><strong>Watcher</strong></td>
-<td>Rebuilds the ledger from Bitcoin's blocks and challenges what is wrong. Anyone can be one</td>
-<td>Not watch</td>
-</tr>
-</tbody>
-</table></div>
-<p>Four rules carry the design:</p>
-<ol>
-<li><strong>No key opens the vault.</strong> The coins sit in one output that only the contract's scripts can
-   spend. There is no operator key, no multisignature and no emergency key. That also means nobody can fix a
-   bug later.</li>
-<li><strong>Everything is on Bitcoin.</strong> The script hashes every payment and every state itself, so
-   a batch cannot be posted without its data.</li>
-<li><strong>Anyone can take every role.</strong> Posting a batch, challenging one, making it final, paying
-   out a withdrawal: each is a transaction anybody can send. Some need a bond.</li>
-<li><strong>Only hashes are trusted.</strong> Payments, coins and the contract use SHA-256 and nothing else.</li>
-</ol>
-<p><span class="claim"><span class="lbl cited">Cited</span></span> It needs two proposals. BIP 360 gives an output without a public key (section 3). BIP 347
-brings back <code>OP_CAT</code>, an opcode from Bitcoin's first release that joins two pieces of data and was
-switched off in 2010. Neither is active and neither has a date. With them, no signature opcode for any
-post-quantum scheme is needed: joining and hashing are enough to check a hash-based signature
-inside a script, as conduition showed for single coins in 2025.</p>
-<h2 id="5-how-a-bitcoin-script-keeps-a-ledger">5. How a Bitcoin script keeps a ledger</h2>
-<p>A contract on Cardano sees the transaction that calls it and carries data from one output to the
-next. A Bitcoin script does neither. It gets some items, runs, and says yes or no. This section
-builds the two missing abilities out of hashing.</p>
-<h3 id="51-reading-its-own-transaction">5.1 Reading its own transaction</h3>
-<p><span class="claim"><span class="lbl cited">Cited</span></span> The idea is Poelstra's "CAT and Schnorr tricks" (2021). <code>OP_CHECKSIG</code> compares a
-signature with the transaction being spent. If the script builds the signature itself, out of a
-description of the transaction, then the check passes only if the description is true.</p>
-<figure class="fig" id="fig-mirror"><div class="fig-stage"><svg viewBox="0 0 740 328" role="img" aria-label="Diagram: the real transaction and the sender&#x27;s description of it are each hashed. OP_CHECKSIG compares the two. Equal: the rules apply. Different: refused."><rect x="12" y="12" width="250" height="176" rx="6" class="box "/><text x="28" y="38" class="d-b">The real transaction</text><text x="28" y="55" class="d-s">what Bitcoin sees</text><rect x="28" y="68" width="218" height="22" rx="4" class="box "/><text x="38" y="83" class="d-s">version, lock time</text><rect x="28" y="96" width="218" height="22" rx="4" class="box "/><text x="38" y="111" class="d-s">two inputs it spends</text><rect x="28" y="124" width="218" height="22" rx="4" class="box "/><text x="38" y="139" class="d-s">their amounts</text><rect x="28" y="152" width="218" height="22" rx="4" class="box "/><text x="38" y="167" class="d-s">outputs: the vault, then change</text><rect x="478" y="12" width="250" height="176" rx="6" class="box a"/><text x="494" y="38" class="d-b">The description</text><text x="494" y="55" class="d-s">what the sender told the script</text><rect x="494" y="68" width="218" height="22" rx="4" class="box "/><text x="504" y="83" class="d-s">version, lock time</text><rect x="494" y="96" width="218" height="22" rx="4" class="box "/><text x="504" y="111" class="d-s">two inputs it spends</text><rect x="494" y="124" width="218" height="22" rx="4" class="box "/><text x="504" y="139" class="d-s">their amounts</text><rect x="494" y="152" width="218" height="22" rx="4" class="box "/><text x="504" y="167" class="d-s">outputs: the vault, then change</text><path class="ln a" d="M137 190L137 222"/><path class="ln a" d="M133 215L137 222L141 215"/><rect x="91" y="224" width="92" height="30" rx="6" class="box f"/><text x="137" y="243" class="d-t d-i" text-anchor="middle">hash m</text><path class="ln a" d="M603 190L603 222"/><path class="ln a" d="M599 215L603 222L607 215"/><rect x="557" y="224" width="92" height="30" rx="6" class="box f"/><text x="603" y="243" class="d-t d-i" text-anchor="middle">hash m′</text><path class="ln a" d="M185 239L274 239"/><path class="ln a" d="M267 235L274 239L267 243"/><path class="ln a" d="M555 239L466 239"/><path class="ln a" d="M473 243L466 239L473 235"/><rect x="278" y="212" width="184" height="54" rx="6" class="box a"/><text x="370" y="235" class="d-b" text-anchor="middle">OP_CHECKSIG</text><text x="370" y="252" class="d-s" text-anchor="middle">are they the same?</text><text x="370" y="92" class="d-s" text-anchor="middle">The only key used is</text><text x="370" y="107" class="d-s" text-anchor="middle">the number 1, which</text><text x="370" y="122" class="d-s" text-anchor="middle">everybody knows.</text><path class="ln " d="M320 268L320 296"/><path class="ln " d="M316 289L320 296L324 289"/><path class="ln w" d="M420 268L420 296"/><path class="ln w" d="M416 289L420 296L424 289"/><text x="316" y="314" class="d-t d-g" text-anchor="end">yes: the rules apply</text><text x="424" y="314" class="d-t d-w">no: refused</text></svg></div><figcaption><b>Fig. 3.</b> <span class="fig-title">How a script sees its own transaction.</span> The sender describes the transaction to the script, and the script turns that into a signature. Bitcoin compares it with the real transaction. A false description gives another hash, and the spend fails.</figcaption></figure>
-
-<p>Whoever sends the transaction hands the script a full description of it: inputs, amounts, outputs.
-The script joins the pieces, hashes them the way BIP 341 does, and gets a message digest <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>m</mi><mi>&#x02032;</mi></msup></mrow></math>. It then
-forms the one signature that fits, using the number 1 as the private key. The public key for the
-number 1 is the curve's base point <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi></mrow></math>, and everybody knows it.</p>
-<p class="thm"><strong>Proposition 1</strong><span class="claim"><span class="lbl proven">Proven</span></span> Let the script force the signature to be <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>G</mi><mo>&#x0002C;</mo><msup><mi>e</mi><mi>&#x02032;</mi></msup><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math> with
-<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>e</mi><mi>&#x02032;</mi></msup><mo>&#x0003D;</mo><mi>H</mi><mo stretchy="false">&#x00028;</mo><mi>G</mi><mo>&#x0002C;</mo><mi>G</mi><mo>&#x0002C;</mo><msup><mi>m</mi><mi>&#x02032;</mi></msup><mo stretchy="false">&#x00029;</mo></mrow></math>, checked against the public key <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi></mrow></math>. If the check passes, then <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>m</mi><mi>&#x02032;</mi></msup></mrow></math> is the digest
-<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math> of the real transaction, unless two different inputs to SHA-256 with the same hash (modulo
-the group order) have been found.</p>
-<p class="proof"><em>Proof.</em> BIP 340 accepts <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>G</mi><mo>&#x0002C;</mo><mi>s</mi><mo stretchy="false">&#x00029;</mo></mrow></math> for the key <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>G</mi></mrow></math> and message <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math> exactly when <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mi>G</mi><mo>&#x0003D;</mo><mi>G</mi><mo>&#x0002B;</mo><mi>e</mi><mi>G</mi></mrow></math> with
-<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi><mo>&#x0003D;</mo><mi>H</mi><mo stretchy="false">&#x00028;</mo><mi>G</mi><mo>&#x0002C;</mo><mi>G</mi><mo>&#x0002C;</mo><mi>m</mi><mo stretchy="false">&#x00029;</mo></mrow></math>, so when <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mo>&#x0003D;</mo><mi>e</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math> modulo the order. The script fixed <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>s</mi><mo>&#x0003D;</mo><msup><mi>e</mi><mi>&#x02032;</mi></msup><mo>&#x0002B;</mo><mn>1</mn></mrow></math>. So <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi><mo>&#x0003D;</mo><msup><mi>e</mi><mi>&#x02032;</mi></msup></mrow></math>, and
-equal hashes mean equal messages unless a collision was found. <span class="qed" aria-label="end of proof">∎</span></p>
-<p>Nothing in this is secret, so a quantum computer that computes private keys has nothing to
-compute. The check does not say <em>who</em> may spend. It only stops the spender from lying to
-the script about the transaction. What the transaction must look like is then ordinary script. In this contract
-every transaction has exactly two inputs, every output is P2MR, and the first output is the vault.</p>
-<p>One detail costs a little work: scripts have no arithmetic on 32-byte numbers, so <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>e</mi><mi>&#x02032;</mi></msup><mo>&#x0002B;</mo><mn>1</mn></mrow></math> is only
-easy when the last byte of <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mi>e</mi><mi>&#x02032;</mi></msup></mrow></math> is between 1 and 126. The sender varies the lock time, a field with
-no other use here, until it is. That takes about four tries, a moment on any computer.</p>
-<h3 id="52-carrying-state-from-one-output-to-the-next">5.2 Carrying state from one output to the next</h3>
-<p>A P2MR output is the root of a tree of scripts and nothing more (section 3). So a script can compute
-one by hashing, which it cannot do for a Taproot output, because that also needs curve arithmetic. The vault
-uses this to write its memory into its own address:</p>
-<figure class="fig" id="fig-state"><div class="fig-stage"><svg viewBox="0 0 740 254" role="img" aria-label="Three boxes in a row, steps 41 to 43 of the vault. Each shows a root made of the unchanging scripts and a changing state. A deposit adds 0.1 bitcoin, then a batch changes only balances."><rect x="12" y="12" width="216" height="190" rx="6" class="box "/><text x="120" y="34" class="d-b" text-anchor="middle">Vault, step 41</text><path class="ln a" d="M120 78V94M70 110V94H170V110"/><rect x="60" y="48" width="120" height="30" rx="6" class="box "/><text x="120" y="67" class="d-t" text-anchor="middle">root = address</text><rect x="24" y="112" width="92" height="50" rx="6" class="box f"/><text x="70" y="134" class="d-t d-i" text-anchor="middle">the scripts</text><text x="70" y="150" class="d-s d-i" text-anchor="middle">never change</text><rect x="124" y="112" width="92" height="50" rx="6" class="box a"/><text x="170" y="134" class="d-t" text-anchor="middle">state 41</text><text x="170" y="150" class="d-s" text-anchor="middle">a hash</text><text x="120" y="187" class="d-s" text-anchor="middle">5.0 bitcoin</text><path class="ln a" d="M230 107L260 107"/><path class="ln a" d="M253 103L260 107L253 111"/><rect x="262" y="12" width="216" height="190" rx="6" class="box "/><text x="370" y="34" class="d-b" text-anchor="middle">Vault, step 42</text><path class="ln a" d="M370 78V94M320 110V94H420V110"/><rect x="310" y="48" width="120" height="30" rx="6" class="box "/><text x="370" y="67" class="d-t" text-anchor="middle">root = address</text><rect x="274" y="112" width="92" height="50" rx="6" class="box f"/><text x="320" y="134" class="d-t d-i" text-anchor="middle">the scripts</text><text x="320" y="150" class="d-s d-i" text-anchor="middle">never change</text><rect x="374" y="112" width="92" height="50" rx="6" class="box a"/><text x="420" y="134" class="d-t" text-anchor="middle">state 42</text><text x="420" y="150" class="d-s" text-anchor="middle">a hash</text><text x="370" y="187" class="d-s" text-anchor="middle">5.1 bitcoin</text><path class="ln a" d="M480 107L510 107"/><path class="ln a" d="M503 103L510 107L503 111"/><rect x="512" y="12" width="216" height="190" rx="6" class="box "/><text x="620" y="34" class="d-b" text-anchor="middle">Vault, step 43</text><path class="ln a" d="M620 78V94M570 110V94H670V110"/><rect x="560" y="48" width="120" height="30" rx="6" class="box "/><text x="620" y="67" class="d-t" text-anchor="middle">root = address</text><rect x="524" y="112" width="92" height="50" rx="6" class="box f"/><text x="570" y="134" class="d-t d-i" text-anchor="middle">the scripts</text><text x="570" y="150" class="d-s d-i" text-anchor="middle">never change</text><rect x="624" y="112" width="92" height="50" rx="6" class="box a"/><text x="670" y="134" class="d-t" text-anchor="middle">state 43</text><text x="670" y="150" class="d-s" text-anchor="middle">a hash</text><text x="620" y="187" class="d-s" text-anchor="middle">5.1 bitcoin</text><path class="ln d" d="M120 204V222H370V206M370 222H620V206"/><text x="245" y="240" class="d-s" text-anchor="middle">a deposit adds 0.1</text><text x="495" y="240" class="d-s" text-anchor="middle">a batch changes balances only</text></svg></div><figcaption><b>Fig. 4.</b> <span class="fig-title">A vault that remembers.</span> The address is a hash of two things: the scripts, which stay the same, and the state, which each step replaces. Each step moves the coins to the address of the next state. The amounts are examples.</figcaption></figure>
-
-<p>The left branch holds the contract's scripts and never changes. The right branch is a script that can
-never run, <code>OP_RETURN</code> followed by the hash of the state. A script that spends the vault opens the
-old state, checks that it matches the output being spent, applies one rule, and forces the first
-output to be the same code with the new state. The state is twelve fields (273 bytes in
-all): the final balances, the newest balances, the batches still waiting, deposits, and totals paid.</p>
-<p>BIP 360 sorts the two sides of a branch before hashing. If a new state happened to sort the other
-way, the output would be impossible to spend, forever. The contract rules that out: the code side is
-chosen once so that its hash starts with a zero byte, and every new state must not.</p>
-<h3 id="53-telling-the-real-vault-from-a-copy">5.3 Telling the real vault from a copy</h3>
-<p>Anyone can pay a few sats to an address that contains this code and any state they like. That copy
-would say whatever its author wants. So before it does anything, every script checks where its
-output came from:</p>
-<ul>
-<li>the vault remembers the coin that its very first transaction spent, which is its identity;</li>
-<li>its script is shown the transaction that made this output, and the one before that;</li>
-<li>either the parent spent that first coin itself, or the grandparent already carried the
-  same code.</li>
-</ul>
-<p class="thm"><strong>Proposition 2</strong><span class="claim"><span class="lbl proven">Proven</span></span> An output that passes this check descends from the ledger's first
-transaction through steps that the contract allowed, unless a SHA-256 collision was found.</p>
-<p class="proof"><em>Proof.</em> A coin can be spent once, so exactly one transaction spent the first coin, and the first
-case holds only for its output. In the second case the grandparent's output had this code, so only this code could spend
-it. That spend ran the same check on the parent's own past, forced its first output to the state it
-allowed, and carried the identity along. Going back one step at a time ends at the first
-transaction, because each step is an earlier one. <span class="qed" aria-label="end of proof">∎</span></p>
-<p>The first transaction itself is made by a person. Anyone who joins checks it once: it must be an
-empty ledger with the published code.</p>
-<h2 id="6-batches-proofs-and-exits">6. Batches, proofs and exits</h2>
-<h3 id="61-what-a-batch-holds">6.1 What a batch holds</h3>
-<p>A payment is a 12-byte <strong>record</strong>: from, to, amount, four bytes each. Records come in groups of
-twelve, and after each group stands the 32-byte state that it leads to. Accounts are leaves in a tree
-of 1,048,576 places, and each leaf commits to the account's key, its address on Bitcoin, the number of
-its next key, its balance, and what it has withdrawn in total.</p>
-<p>A full batch has 448 groups, 5,376 records. The script that accepts it hashes every record and every
-state, so there is no way to post a batch and hide what is in it. Signatures are left out. The
-operator checks and keeps them, and section 6.3 says what happens if it does not.</p>
-<p>A record that breaks a rule, such as paying more than the sender has, is not a fault. It counts for
-nothing. This keeps one meaning for every possible record, which matters for the next part.</p>
-<h3 id="62-false-balances-bitcoin-runs-it-again">6.2 False balances: Bitcoin runs it again</h3>
-<p>If a state in a batch does not follow from the one before, a watcher sends a <strong>fraud proof</strong>: the
-twelve records of that group, the accounts they touch, and the paths in the tree. The script applies
-the records one by one and compares. If the result differs from what the batch says, the batch and
-every later one is dropped. One transaction is enough, 22,513<!-- fig:l2_fraud_vb --> vB when all
-twelve records are payments, and it runs a script of 67,256<!-- fig:l2_fraud_script --> bytes.</p>
-<figure class="fig" id="fig-fraud"><div class="fig-stage"><svg viewBox="0 0 740 334" role="img" aria-label="Diagram: a batch as a chain of states with twelve payments between them. State 2 is false. One transaction runs its twelve payments again and gets another balance. The batch and all later ones fall, and the bond is split."><text x="12" y="24" class="d-s">The batch on Bitcoin</text><rect x="12" y="38" width="78" height="40" rx="6" class="box "/><text x="51" y="62" class="d-t" text-anchor="middle">state 0</text><rect x="106" y="41" width="13" height="15" rx="2" class="box a"/><rect x="123" y="41" width="13" height="15" rx="2" class="box a"/><rect x="140" y="41" width="13" height="15" rx="2" class="box a"/><rect x="157" y="41" width="13" height="15" rx="2" class="box a"/><rect x="174" y="41" width="13" height="15" rx="2" class="box a"/><rect x="191" y="41" width="13" height="15" rx="2" class="box a"/><rect x="106" y="60" width="13" height="15" rx="2" class="box a"/><rect x="123" y="60" width="13" height="15" rx="2" class="box a"/><rect x="140" y="60" width="13" height="15" rx="2" class="box a"/><rect x="157" y="60" width="13" height="15" rx="2" class="box a"/><rect x="174" y="60" width="13" height="15" rx="2" class="box a"/><rect x="191" y="60" width="13" height="15" rx="2" class="box a"/><text x="155" y="94" class="d-s" text-anchor="middle">12 payments</text><rect x="224" y="38" width="78" height="40" rx="6" class="box "/><text x="263" y="62" class="d-t" text-anchor="middle">state 1</text><rect x="318" y="41" width="13" height="15" rx="2" class="box w"/><rect x="335" y="41" width="13" height="15" rx="2" class="box w"/><rect x="352" y="41" width="13" height="15" rx="2" class="box w"/><rect x="369" y="41" width="13" height="15" rx="2" class="box w"/><rect x="386" y="41" width="13" height="15" rx="2" class="box w"/><rect x="403" y="41" width="13" height="15" rx="2" class="box w"/><rect x="318" y="60" width="13" height="15" rx="2" class="box w"/><rect x="335" y="60" width="13" height="15" rx="2" class="box w"/><rect x="352" y="60" width="13" height="15" rx="2" class="box w"/><rect x="369" y="60" width="13" height="15" rx="2" class="box w"/><rect x="386" y="60" width="13" height="15" rx="2" class="box w"/><rect x="403" y="60" width="13" height="15" rx="2" class="box w"/><text x="367" y="94" class="d-s" text-anchor="middle">12 payments</text><rect x="436" y="38" width="78" height="40" rx="6" class="box w"/><text x="475" y="62" class="d-t" text-anchor="middle">state 2</text><rect x="530" y="41" width="13" height="15" rx="2" class="box a"/><rect x="547" y="41" width="13" height="15" rx="2" class="box a"/><rect x="564" y="41" width="13" height="15" rx="2" class="box a"/><rect x="581" y="41" width="13" height="15" rx="2" class="box a"/><rect x="598" y="41" width="13" height="15" rx="2" class="box a"/><rect x="615" y="41" width="13" height="15" rx="2" class="box a"/><rect x="530" y="60" width="13" height="15" rx="2" class="box a"/><rect x="547" y="60" width="13" height="15" rx="2" class="box a"/><rect x="564" y="60" width="13" height="15" rx="2" class="box a"/><rect x="581" y="60" width="13" height="15" rx="2" class="box a"/><rect x="598" y="60" width="13" height="15" rx="2" class="box a"/><rect x="615" y="60" width="13" height="15" rx="2" class="box a"/><text x="579" y="94" class="d-s" text-anchor="middle">12 payments</text><rect x="648" y="38" width="78" height="40" rx="6" class="box w"/><text x="687" y="62" class="d-t" text-anchor="middle">state 3</text><path class="ln w" d="M302 104V122"/><path class="ln w" d="M206 122H512M206 122V128M512 122V128"/><path class="ln w" d="M359 122L359 144"/><path class="ln w" d="M355 137L359 144L363 137"/><rect x="130" y="146" width="458" height="86" rx="6" class="box w"/><text x="148" y="170" class="d-b">One transaction runs these 12 again, inside Bitcoin</text><text x="148" y="192" class="d-t">Starting from state 1, the balances come to</text><text x="570" y="192" class="d-m" text-anchor="end">4,995,300 sats</text><text x="148" y="214" class="d-t">The batch says</text><text x="570" y="214" class="d-m d-w" text-anchor="end">13,995,300 sats</text><path class="ln w" d="M240 234L240 262"/><path class="ln w" d="M236 255L240 262L244 255"/><path class="ln w" d="M478 234L478 262"/><path class="ln w" d="M474 255L478 262L482 255"/><rect x="130" y="264" width="220" height="56" rx="6" class="box w"/><text x="240" y="289.5" class="d-b" text-anchor="middle">The batch falls</text><text x="240" y="306.5" class="d-s" text-anchor="middle">and every batch after it</text><rect x="368" y="264" width="220" height="56" rx="6" class="box "/><text x="478" y="289.5" class="d-b" text-anchor="middle">The bond is split</text><text x="478" y="306.5" class="d-s" text-anchor="middle">half to the finder, half to the miner</text></svg></div><figcaption><b>Fig. 5.</b> <span class="fig-title">How a false balance falls.</span> Here account 1 gave itself 9,000,000 sats, as in the run of section 8. The proof repeats twelve payments and nothing else, so its size does not depend on the size of the batch. The sums are examples.</figcaption></figure>
-
-<p><span class="claim"><span class="lbl measured">Measured</span></span> The proof must work against every false batch and against no true one. A test draws
-1,500 random situations covering every kind of record, valid and not, and the script and a plain Python version of the rules
-agree on each. Another takes 500 random records and tells the script eight different stories
-about each one. It accepts a story only when it leads to the one right result.</p>
-<h3 id="63-unsigned-payments-show-me-the-signature">6.3 Unsigned payments: show me the signature</h3>
-<p>A batch can add up and still be theft, if the operator writes a payment that its owner never
-signed. So anyone may <strong>demand</strong> the signature of any record in a waiting batch:</p>
-<ol>
-<li>The demand names the record and locks 200,000 sats.</li>
-<li>Whoever has the signature shows it. The script checks it in full, against the key in the sender's account
-   and the position of this payment, and they collect the 200,000 sats. So a needless
-   demand costs the person who made it.</li>
-<li>If nobody does within the answer time, anyone can drop the batch.</li>
-</ol>
-<p>A batch cannot become final while a demand is open. Each record has its own place for a demand, so many
-can be open at the same time and nobody can use one demand to block another. An earlier version of
-this contract allowed one at a time. An attacker could have kept that place occupied while a false
-batch became final. We found that while reviewing the code, before this draft.</p>
-<p>Publishing signatures only on demand is where the space comes from. A signature with its path is
-about 2,500 bytes, and a record is 12.</p>
-<h3 id="64-bonds">6.4 Bonds</h3>
-<p>Whoever posts a batch locks a bond, 0.05 bitcoin by default. When the batch is final the bond goes
-back to its author. If the batch is dropped, half goes to whoever sends the transaction that
-collects it, and half goes to the miner as a fee. Paying out all of it would let a cheat prove their
-own fraud and lose nothing. Paying half means every false batch costs its author at least half.</p>
-<p>Batches that were built on a false one fall with it. Their authors did nothing wrong, and they get
-the bond back once a later batch of the same number is final.</p>
-<p>The bond also serves as a clock. Bitcoin can require that a coin is a certain number of blocks old
-before it is spent (BIP 68), so a batch is made final by spending its bond after 144 blocks, about a day.
-The script checks that this is the very bond the batch created and not an older coin that looks the same.</p>
-<h3 id="65-getting-in-and-out">6.5 Getting in and out</h3>
-<p><strong>In.</strong> A deposit is one transaction that adds coins to the vault and opens an account. It
-fixes the account's key and the Bitcoin address that withdrawals will pay. The next batch picks it up. Deposits need
-no operator.</p>
-<p><strong>Out.</strong> A withdrawal is a payment to account 0. When its batch is final, anyone can send the
-transaction that pays it, to the address fixed at the start and nowhere else. The vault remembers
-the total that each account was paid, so nothing is paid twice.</p>
-<p><strong>When the operator is gone.</strong> A user can post a batch themselves, with their own withdrawal in it.
-In the run of section 8, one did. They need a bond, about a day of patience, and block space:
-a batch, a finalising transaction and a payout, about 8,600 vB in all.</p>
-<h2 id="7-keys">7. Keys</h2>
-<p>An account's key is a tree of 1,024 one-time keys, and each payment uses the next one. A one-time key
-is Winternitz's scheme over SHA-256: 67 chains of 15 hashes, 32 bytes each. A signature reveals one point
-on each chain. The ledger, not the user, says which key is next, so an old signature cannot be used
-again: each signature covers the ledger's identity, the record and the key's number.</p>
-<p><span class="claim"><span class="lbl proven">Proven</span></span> <em>Signing two different payments with the same one-time key gives the key
-away.</em> After two signatures, an ordinary computer can forge a third (section 13, Proposition 3). The wallet in <code>l2/keys.py</code>
-writes down what it is about to sign, on disk, before the signature exists, and refuses any other
-message for that key. This has consequences a user will notice:</p>
-<ul>
-<li>A signed payment that is stuck cannot be replaced by a different one. It can only be sent again
-  as it was.</li>
-<li>Restoring a wallet from an old backup is dangerous, because it forgets signatures. Section 16
-  describes an anchor that stops that for single coins. The layer 2 wallet does not have it yet. <span class="claim"><span class="lbl gap">Gap</span></span></li>
-<li>An account can send 1,024 times. The wallet keeps the last key for leaving, since an account with no keys left
-  can never move its money.</li>
-</ul>
-<p>Bitcoin coins that pay fees use the same kind of key, one per address. Checking such a
-signature inside a script takes 5,869 bytes of script, which is why small transactions here are large. A post-quantum
-signature opcode would shrink them. The layer 2 does not wait for one.</p>
-<h2 id="8-what-ran">8. What ran</h2>
-<p><span class="claim"><span class="lbl measured">Measured</span></span> <code>l2/regtest.py</code> starts a patched Bitcoin Core 32.1 node on regtest, a private test
-chain, and plays the life of a ledger with twelve users. Every transaction below went through the
-node's mempool and into a block. A second program that reads nothing but blocks rebuilt the ledger
-and agreed at every step. Waiting times were cut to 10 and 4 blocks.</p>
-<!-- table:l2_steps -->
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Transaction</th>
-<th>Who can send it</th>
-<th>Weight (WU)</th>
-<th>Size (vB)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Create the vault</td>
-<td>Anyone, once</td>
-<td>17,829</td>
-<td>4,458</td>
-</tr>
-<tr>
-<td>Deposit and open an account</td>
-<td>The user</td>
-<td>13,042</td>
-<td>3,261</td>
-</tr>
-<tr>
-<td>Post a full batch: 5,376 payments</td>
-<td>The operator, or anyone</td>
-<td>102,909</td>
-<td>25,728</td>
-</tr>
-<tr>
-<td>Post the smallest batch: up to 48 payments</td>
-<td>Anyone</td>
-<td>13,862</td>
-<td>3,466</td>
-</tr>
-<tr>
-<td>Make a batch final</td>
-<td>Anyone</td>
-<td>6,137</td>
-<td>1,535</td>
-</tr>
-<tr>
-<td>Pay out a withdrawal</td>
-<td>Anyone, to the user's address</td>
-<td>14,552</td>
-<td>3,638</td>
-</tr>
-<tr>
-<td>Demand a signature</td>
-<td>Anyone in doubt</td>
-<td>15,035</td>
-<td>3,759</td>
-</tr>
-<tr>
-<td>Show the signature</td>
-<td>Whoever has it</td>
-<td>19,054</td>
-<td>4,764</td>
-</tr>
-<tr>
-<td>Drop a batch after no answer</td>
-<td>Anyone</td>
-<td>6,783</td>
-<td>1,696</td>
-</tr>
-<tr>
-<td>Prove a false balance, 12 payments run again</td>
-<td>Anyone</td>
-<td>90,051</td>
-<td>22,513</td>
-</tr>
-<tr>
-<td>Collect half the bond</td>
-<td>Anyone</td>
-<td>4,816</td>
-<td>1,204</td>
-</tr>
-<tr>
-<td>Refund the bond of an innocent batch</td>
-<td>Anyone, to its author</td>
-<td>4,817</td>
-<td>1,205</td>
-</tr>
-</tbody>
-</table></div>
-<!-- /table -->
-
-<figure class="fig" id="fig-weights"><div class="fig-stage"><svg viewBox="0 0 740 346" role="img" aria-label="Bar chart of transaction sizes in vB; the same numbers are in the table above."><text x="12" y="20" class="d-s">Size on Bitcoin, vB</text><text x="294" y="47" class="d-s" text-anchor="end">Create the vault</text><path class="barm" d="M306 36h59.4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-59.4z"><title>Create the vault: 4,458 vB</title></path><text x="376.379" y="47" class="d-t">4,458</text><text x="294" y="72" class="d-s" text-anchor="end">Deposit and open an account</text><path class="barm" d="M306 61h42.6a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-42.6z"><title>Deposit and open an account: 3,261 vB</title></path><text x="359.63" y="72" class="d-t">3,261</text><text x="294" y="97" class="d-t" text-anchor="end">Post a full batch: 5,376 payments</text><path class="barf" d="M306 86h357.0a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-357.0z"><title>Post a full batch: 5,376 payments: 25,728 vB</title></path><text x="674" y="97" class="d-t">25,728</text><text x="294" y="122" class="d-s" text-anchor="end">Post the smallest batch: up to 48 payments</text><path class="barm" d="M306 111h45.5a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-45.5z"><title>Post the smallest batch: up to 48 payments: 3,466 vB</title></path><text x="362.498" y="122" class="d-t">3,466</text><text x="294" y="147" class="d-s" text-anchor="end">Make a batch final</text><path class="barm" d="M306 136h18.5a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-18.5z"><title>Make a batch final: 1,535 vB</title></path><text x="335.479" y="147" class="d-t">1,535</text><text x="294" y="172" class="d-s" text-anchor="end">Pay out a withdrawal</text><path class="barm" d="M306 161h47.9a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-47.9z"><title>Pay out a withdrawal: 3,638 vB</title></path><text x="364.905" y="172" class="d-t">3,638</text><text x="294" y="197" class="d-s" text-anchor="end">Demand a signature</text><path class="barm" d="M306 186h49.6a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-49.6z"><title>Demand a signature: 3,759 vB</title></path><text x="366.598" y="197" class="d-t">3,759</text><text x="294" y="222" class="d-s" text-anchor="end">Show the signature</text><path class="barm" d="M306 211h63.7a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-63.7z"><title>Show the signature: 4,764 vB</title></path><text x="380.66" y="222" class="d-t">4,764</text><text x="294" y="247" class="d-s" text-anchor="end">Drop a batch after no answer</text><path class="barm" d="M306 236h20.7a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-20.7z"><title>Drop a batch after no answer: 1,696 vB</title></path><text x="337.731" y="247" class="d-t">1,696</text><text x="294" y="272" class="d-t" text-anchor="end">Prove a false balance, 12 payments run again</text><path class="barf" d="M306 261h312.0a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-312.0z"><title>Prove a false balance, 12 payments run again: 22,513 vB</title></path><text x="629.014" y="272" class="d-t">22,513</text><text x="294" y="297" class="d-s" text-anchor="end">Collect half the bond</text><path class="barm" d="M306 286h13.8a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-13.8z"><title>Collect half the bond: 1,204 vB</title></path><text x="330.847" y="297" class="d-t">1,204</text><text x="294" y="322" class="d-s" text-anchor="end">Refund the bond of an innocent batch</text><path class="barm" d="M306 311h13.9a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-13.9z"><title>Refund the bond of an innocent batch: 1,205 vB</title></path><text x="330.861" y="322" class="d-t">1,205</text><path class="ln" d="M306 30V336"/></svg></div><figcaption><b>Fig. 6.</b> <span class="fig-title">What each step takes on Bitcoin.</span> Measured on the patched node. A full batch and a fraud proof are the two large ones. The rest are mostly the one-time signature of the coin that pays the fee, and the proof of where the vault came from.</figcaption></figure>
-
-<p>At the end the vault held 56,766,433<!-- fig:l2_vault --> sats and owed its users
-56,765,433<!-- fig:l2_owed -->. The other 1,000 are what it was opened with.</p>
-<h3 id="81-block-space-for-a-payment">8.1 Block space for a payment</h3>
-<p>A full batch is one transaction of 25,728<!-- fig:l2_batch_vb --> vB with 5,376 payments, so
-4.8<!-- fig:l2_vb_each --> vB each. The table sets it beside payments made directly on Bitcoin. The first row is
-<span class="claim"><span class="lbl measured">Measured</span></span>, the rest <span class="claim"><span class="lbl estimate">Estimate</span></span> from section 11.</p>
-<!-- table:l2_space -->
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>How the payment is made</th>
-<th>vB per payment</th>
-<th>Payments in the space of that one batch</th>
-<th>Space against the layer 2</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Layer 2, full batch, measured</td>
-<td>4.79</td>
-<td>5,376</td>
-<td>×1</td>
-</tr>
-<tr>
-<td>P2TR key path, Schnorr (today)</td>
-<td>154.00</td>
-<td>167</td>
-<td>×32</td>
-</tr>
-<tr>
-<td>P2MR leaf, WOTS+ n=16 (Tesseract parameters)</td>
-<td>288.50</td>
-<td>89</td>
-<td>×60</td>
-</tr>
-<tr>
-<td>P2MR leaf, FN-DSA-512 (Falcon)</td>
-<td>553.00</td>
-<td>46</td>
-<td>×116</td>
-</tr>
-<tr>
-<td>P2MR leaf, ML-DSA-44</td>
-<td>1,073.75</td>
-<td>23</td>
-<td>×224</td>
-</tr>
-<tr>
-<td>P2MR leaf, SLH-DSA-SHA2-128s</td>
-<td>2,111.75</td>
-<td>12</td>
-<td>×441</td>
-</tr>
-</tbody>
-</table></div>
-<!-- /table -->
-
-<figure class="fig" id="fig-capacity"><div class="fig-stage"><svg viewBox="0 0 740 298" role="img" aria-label="Four groups of dots: 5,376 payments in the layer 2, and far fewer with today&#x27;s signatures, a WOTS+ opcode and ML-DSA-44; the numbers are in the table above."><text x="16" y="40" class="d-n">5,376</text><text x="104" y="40" class="d-t">payments in the layer 2</text><path d="M18 60h380.01M18 64h380.01M18 68h380.01M18 72h380.01M18 76h380.01M18 80h380.01M18 84h380.01M18 88h380.01M18 92h380.01M18 96h380.01M18 100h380.01M18 104h380.01M18 108h380.01M18 112h380.01M18 116h380.01M18 120h380.01M18 124h380.01M18 128h380.01M18 132h380.01M18 136h380.01M18 140h380.01M18 144h380.01M18 148h380.01M18 152h380.01M18 156h380.01M18 160h380.01M18 164h380.01M18 168h380.01M18 172h380.01M18 176h380.01M18 180h380.01M18 184h380.01M18 188h380.01M18 192h380.01M18 196h380.01M18 200h380.01M18 204h380.01M18 208h380.01M18 212h380.01M18 216h380.01M18 220h380.01M18 224h380.01M18 228h380.01M18 232h380.01M18 236h380.01M18 240h380.01M18 244h380.01M18 248h380.01M18 252h380.01M18 256h380.01M18 260h380.01M18 264h380.01M18 268h380.01M18 272h380.01M18 276h380.01M18 280h380.01" fill="none" stroke="var(--accent)" stroke-width="2.7" stroke-linecap="round" stroke-dasharray="0 4"/><text x="438" y="40" class="d-n">167</text><text x="498" y="40" class="d-t">payments, Schnorr, as today</text><path d="M440 60h284.01M440 64h284.01M440 68h88.01" fill="none" stroke="var(--accent)" stroke-width="2.7" stroke-linecap="round" stroke-dasharray="0 4"/><text x="438" y="126" class="d-n">89</text><text x="498" y="126" class="d-t">payments, WOTS+ opcode</text><path d="M440 146h284.01M440 150h64.01" fill="none" stroke="var(--accent)" stroke-width="2.7" stroke-linecap="round" stroke-dasharray="0 4"/><text x="438" y="212" class="d-n">23</text><text x="498" y="212" class="d-t">payments, ML-DSA-44</text><path d="M440 232h88.01" fill="none" stroke="var(--accent)" stroke-width="2.7" stroke-linecap="round" stroke-dasharray="0 4"/></svg></div><figcaption><b>Fig. 7.</b> <span class="fig-title">The same block space, four ways.</span> Each dot is a payment. All four groups take the same space on Bitcoin, that of one full batch. Layer 2: measured. The others: from the sizes in section 11. Deposits, withdrawals and disputes are not counted.</figcaption></figure>
-
-<p>The comparison leaves out what surrounds the payments: deposits, withdrawals, making a batch final, and the rare
-disputes. A user who deposits, pays once and leaves would do better without a layer 2. It pays off
-with many payments for each deposit.</p>
-<p><strong>How many per second?</strong><span class="claim"><span class="lbl estimate">Estimate</span></span> A block has room for 38<!-- fig:l2_batches_block --> full
-batches, or 204,288<!-- fig:l2_pay_block --> payments, about 340<!-- fig:l2_pay_s --> a second. That
-is arithmetic, not a measurement. Every batch spends the output of the one before, and Bitcoin Core
-relays at most 101,000 vB of unconfirmed transactions that hang together. So without help from a
-miner it is 3<!-- fig:l2_relay_batches --> batches a block, 16,128<!-- fig:l2_relay_pay --> payments,
-about 27<!-- fig:l2_relay_s --> a second for one vault. Several vaults can run side by side.</p>
-<h3 id="82-what-was-tried-against-it">8.2 What was tried against it</h3>
-<p><span class="claim"><span class="lbl measured">Measured</span></span> Each of these 37<!-- fig:l2_refused --> transactions was built to be right in every way except the
-rule it breaks. Each was refused by the mempool, and again when a miner was asked to put it in a block
-directly:</p>
-<!-- table:l2_refused -->
-<div class="table-wrap"><table class="tall">
-<thead>
-<tr>
-<th>Tried</th>
-<th>Tried</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Rewrite the vault's state (one try for each of its 11 fields)</td>
-<td>Take 100,000 sats out of the vault</td>
-</tr>
-<tr>
-<td>Take 1 sat out of the vault</td>
-<td>Deposit less than the account is credited</td>
-</tr>
-<tr>
-<td>Take the bond of a waiting batch</td>
-<td>Take back a bond before the batch is final</td>
-</tr>
-<tr>
-<td>Free a bond with another ledger</td>
-<td>Spend the vault with a copy of the ledger</td>
-</tr>
-<tr>
-<td>Finalise with an old lookalike of the bond</td>
-<td>Post a batch without a bond</td>
-</tr>
-<tr>
-<td>Answer with one chain value changed</td>
-<td>Answer with the sender's signature on another payment</td>
-</tr>
-<tr>
-<td>Answer with somebody else's key</td>
-<td>Demand the same signature again</td>
-</tr>
-<tr>
-<td>Prove a true batch false</td>
-<td>Finalise before the window ends</td>
-</tr>
-<tr>
-<td>Finalise early and name a shorter wait</td>
-<td>Claim one sat more than was withdrawn</td>
-</tr>
-<tr>
-<td>Claim to another address</td>
-<td>Claim the same withdrawal twice</td>
-</tr>
-<tr>
-<td>Prove fraud by starting from another state</td>
-<td>Finalise while a demand is open</td>
-</tr>
-<tr>
-<td>Call time on a demand too early</td>
-<td>The same, naming a shorter wait</td>
-</tr>
-<tr>
-<td>Keep the whole bond of a dropped batch</td>
-<td>Take back its bond before that number is final</td>
-</tr>
-<tr>
-<td>Send its bond to somebody else</td>
-<td></td>
-</tr>
-</tbody>
-</table></div>
-<!-- /table -->
-
-<p>A refusal only means something if it happens for the right reason. So the tests also run the other
-way round. They take one check out of the contract, thirteen checks in turn, and confirm that the matching theft then
-succeeds. Two more tests change transactions in flight: every output of every ledger
-transaction, and 600 random bits of what is handed to the scripts. Nothing that matters could be
-changed.</p>
-<h3 id="83-script-sizes">8.3 Script sizes</h3>
-<!-- table:l2_scripts -->
-<div class="table-wrap"><table class="tall">
-<thead>
-<tr>
-<th>Script</th>
-<th>Bytes</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Post a batch, up to 5,376 records</td>
-<td>12,077</td>
-</tr>
-<tr>
-<td>Post a batch, up to 768 records</td>
-<td>3,315</td>
-</tr>
-<tr>
-<td>Post a batch, up to 48 records</td>
-<td>2,075</td>
-</tr>
-<tr>
-<td>Deposit</td>
-<td>1,927</td>
-</tr>
-<tr>
-<td>Make a batch final</td>
-<td>1,396</td>
-</tr>
-<tr>
-<td>Prove a false batch</td>
-<td>67,256</td>
-</tr>
-<tr>
-<td>Demand a signature</td>
-<td>2,779</td>
-</tr>
-<tr>
-<td>Show the signature</td>
-<td>9,769</td>
-</tr>
-<tr>
-<td>Drop a batch after no answer</td>
-<td>1,565</td>
-</tr>
-<tr>
-<td>Pay out a withdrawal</td>
-<td>2,510</td>
-</tr>
-<tr>
-<td>Change nothing (lets a bond look at the vault)</td>
-<td>842</td>
-</tr>
-<tr>
-<td>Bonds and stakes</td>
-<td>1,060</td>
-</tr>
-<tr>
-<td>An ordinary coin behind a one-time key</td>
-<td>5,869</td>
-</tr>
-</tbody>
-</table></div>
-<!-- /table -->
-
-<p>Only the script that is used appears on the chain. All of them stay within Bitcoin's present limits
-for a script: 1,000 items on the stack, 520 bytes in an item, 400,000 WU for a relayed transaction.</p>
-<h2 id="9-how-far-the-safety-goes">9. How far the safety goes</h2>
-<h3 id="91-what-a-quantum-computer-can-reach">9.1 What a quantum computer can reach</h3>
-<figure class="fig" id="fig-quantum"><div class="fig-stage"><svg viewBox="0 0 740 250" role="img" aria-label="Two outputs side by side. Today&#x27;s Taproot output can be opened with a public key, which a quantum computer breaks. The vault can only be opened by its scripts and has no key."><rect x="12" y="12" width="346" height="226" rx="6" class="box "/><text x="30" y="38" class="d-b">A Taproot output, today</text><rect x="125" y="54" width="120" height="34" rx="6" class="box w"/><text x="185" y="75" class="d-t" text-anchor="middle">the coins</text><rect x="382" y="12" width="346" height="226" rx="6" class="box "/><text x="400" y="38" class="d-b">The vault in this paper</text><rect x="495" y="54" width="120" height="34" rx="6" class="box a"/><text x="555" y="75" class="d-t" text-anchor="middle">the coins</text><path class="ln " d="M185 90V108M102 126V108H268V126"/><rect x="30" y="128" width="144" height="44" rx="6" class="box w"/><text x="102" y="146" class="d-t" text-anchor="middle">a public key</text><text x="102" y="162" class="d-s" text-anchor="middle">opens everything</text><rect x="196" y="128" width="144" height="44" rx="6" class="box "/><text x="268" y="146" class="d-t" text-anchor="middle">scripts</text><text x="268" y="162" class="d-s" text-anchor="middle">the other way in</text><path class="ln w" d="M102 210L102 176"/><path class="ln w" d="M106 183L102 176L98 183"/><text x="30" y="227" class="d-t d-w">A quantum computer finds the private key.</text><path class="ln a" d="M555 90V108M472 126V108H638V126"/><rect x="400" y="128" width="144" height="44" rx="6" class="box f"/><text x="472" y="146" class="d-t d-i" text-anchor="middle">scripts</text><text x="472" y="162" class="d-s d-i" text-anchor="middle">the only way in</text><rect x="566" y="128" width="144" height="44" rx="6" class="box a"/><text x="638" y="146" class="d-t" text-anchor="middle">the state</text><text x="638" y="162" class="d-s" text-anchor="middle">can never run</text><path class="ln d" d="M472 210L472 176"/><path class="ln d" d="M476 183L472 176L468 183"/><text x="400" y="227" class="d-t">It finds hashes, and no key to work on.</text></svg></div><figcaption><b>Fig. 8.</b> <span class="fig-title">Where the key used to be.</span> Shor's algorithm turns a public key into its private key. A Taproot output is a public key, so it is exposed from the moment it exists. The vault's output holds none.</figcaption></figure>
-
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Where a key or a hash is used</th>
-<th>What protects it</th>
-<th>Quantum computer</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Spending the vault</td>
-<td>The contract's scripts. No key exists</td>
-<td>Nothing to compute</td>
-</tr>
-<tr>
-<td>Payments between accounts</td>
-<td>Winternitz one-time signatures, SHA-256</td>
-<td>Has to invert or collide SHA-256</td>
-</tr>
-<tr>
-<td>Coins that pay fees and bonds</td>
-<td>The same signatures, checked in a P2MR script</td>
-<td>The same</td>
-</tr>
-<tr>
-<td>The script's view of its transaction</td>
-<td>A signature by the public private key 1</td>
-<td>Nothing to compute (Proposition 1)</td>
-</tr>
-<tr>
-<td>Balances, batches, state</td>
-<td>SHA-256 Merkle trees</td>
-<td>Has to find a collision</td>
-</tr>
-<tr>
-<td>Bitcoin's blocks and mining</td>
-<td>SHA-256 proof of work</td>
-<td>Grover's algorithm helps a miner at most by a square root</td>
-</tr>
-<tr>
-<td>Bitcoin's peer-to-peer encryption</td>
-<td>Elliptic curves (BIP 324)</td>
-<td>Can read it. No coins depend on it</td>
-</tr>
-</tbody>
-</table></div>
-<p>Finding a preimage of SHA-256 takes a quantum computer about <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>128</mn></mrow></msup></mrow></math> steps. Finding a collision
-takes about <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>128</mn></mrow></msup></mrow></math> on ordinary machines. A quantum algorithm lowers that to about <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mn>2</mn><mrow><mn>85</mn></mrow></msup></mrow></math> steps on
-paper, but needs an enormous quantum memory, and Bernstein argued in 2009 that it does not beat ordinary machines at the same
-cost. <span class="claim"><span class="lbl cited">Cited</span></span></p>
-<p>Depositing is the one moment that touches the old world. A coin locked by an elliptic-curve key must first move to a P2MR output, and that
-move is signed with the old key. Section 14 is about that.</p>
-<h3 id="92-the-claim">9.2 The claim</h3>
-<p><span class="claim"><span class="lbl conjectured">Conjectured</span></span> <em>A user's coins can leave the vault only if the user signed for it, provided that</em></p>
-<ol>
-<li><em>Bitcoin enforces BIP 360 and BIP 347, and its blocks cannot be rewritten deeper than the waiting time;</em></li>
-<li><em>SHA-256 is collision resistant, and its chains are one-way;</em></li>
-<li><em>the user never signed two different payments with one key;</em></li>
-<li><em>someone honest reads every batch and gets one transaction into a block within the window of 144
-   blocks, and one more for a demand that goes unanswered.</em></li>
-</ol>
-<p>The argument has three steps. By Propositions 1 and 2, every state of the vault follows from the one before by
-a rule of the contract. Money leaves only through a final state. And a batch that becomes final went through its
-window without a fraud proof or an unanswered demand, so with one honest watcher every state in it
-follows from its records, and every record that anyone doubted was signed. To rely on that, the watcher must demand every signature it has not
-seen, or users must check their own accounts: a payment nobody signed always takes money from someone, and that person can
-see it. What is missing is a full proof, a formal
-check of the scripts, and a review by anyone outside this project.</p>
-<h3 id="93-what-it-does-not-do">9.3 What it does not do</h3>
-<ul>
-<li><strong>It does not work on Bitcoin today.</strong> Before BIP 360 and BIP 347 are active, an output like
-  this one can be taken by anyone with the help of a miner. We tested that too: on a node without the new rules,
-  a block with a garbage spend was accepted (<code>results/p2mr_cat.md</code>). Do not send real coins to it.</li>
-<li><strong>It does not make Bitcoin itself post-quantum.</strong> Coins outside the vault keep their elliptic-curve
-  keys until their owners move them.</li>
-<li><strong>The watcher is a real assumption.</strong> If nobody looks for a day, a false batch can become final and
-  take everything in the vault. The bond makes that costly to try. It does not cover the loss.</li>
-<li><strong>Censorship is a risk.</strong> A challenge has to get into a block before the window closes. The vault is one output,
-  so transactions queue for it, and an attacker who outbids the watcher for 144 blocks wins. Large
-  dependent transactions can also be used to hold one back (pinning). We have not simulated either. <span class="claim"><span class="lbl gap">Gap</span></span></li>
-<li><strong>Rewards can be copied.</strong> A fraud proof is public while it waits, so anyone, miners first, can
-  send it under their own name. The batch still falls. The finder may not be paid. The
-  Cardano version has a notice that prevents this, and this one does not yet. <span class="claim"><span class="lbl gap">Gap</span></span></li>
-<li><strong>A posted batch can be overtaken.</strong> Two people who post at once compete for the same output, and one of them has to
-  build theirs again. Someone willing to lock bonds and pay fees can slow others down that way.</li>
-<li><strong>It is small.</strong> Numbers in scripts stop at 2,147,483,647, so one vault holds at most 21.47 bitcoin.</li>
-<li><strong>Joining costs a deposit.</strong> An account opens with a deposit on Bitcoin,
-  3,261<!-- fig:l2_deposit_vb --> vB. Nobody can be paid who has not joined.</li>
-<li><strong>It is not private.</strong> Every payment is on Bitcoin for all to read.</li>
-<li><strong>Fees inside bonds are fixed.</strong> Each bond sets aside 50,000 sats for the transaction that returns it. If fees rise far above that,
-  somebody has to add a child transaction that pays more.</li>
-<li><strong>It is not reviewed, and not a service.</strong> One program played every part in the run.</li>
-</ul>
-<h2 id="10-beside-the-other-designs">10. Beside the other designs</h2>
-<h3 id="101-the-layer-2-on-cardano-and-midnight">10.1 The layer 2 on Cardano and Midnight</h3>
-<p>Both follow the same plan: batches, fraud proofs, signatures on demand, bonds. The chains
-underneath differ, and so do the results.</p>
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th></th>
-<th>On Bitcoin (this paper)</th>
-<th>On Cardano and Midnight</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Where it ran</td>
-<td>A patched private test node</td>
-<td>The public test networks, Preprod and Preview</td>
-</tr>
-<tr>
-<td>Works on the chain as it is</td>
-<td>No, needs BIP 360 and BIP 347</td>
+<td><strong>SHRINCS, everyday</strong></td>
+<td>SHA-256</td>
+<td>48</td>
+<td>548</td>
+<td>290</td>
+<td>×1.9</td>
+<td>3,457</td>
 <td>Yes</td>
 </tr>
 <tr>
-<td>Payments in one transaction</td>
-<td>5,376</td>
-<td>820</td>
-</tr>
-<tr>
-<td>Account signatures</td>
-<td>One-time hash-based keys, 1,024 payments an account</td>
-<td>ML-DSA-44, no limit</td>
-</tr>
-<tr>
-<td>Classical signatures in the path</td>
-<td>None</td>
-<td>Cardano's own, on every transaction</td>
-</tr>
-<tr>
-<td>Trusted group</td>
-<td>None</td>
-<td>None for payments. Two of three attestors for Midnight</td>
-</tr>
-<tr>
-<td>Who may post a batch</td>
-<td>Anyone with a bond</td>
-<td>The sequencer, or anyone after it goes silent</td>
-</tr>
-<tr>
-<td>Reward for a fraud proof</td>
-<td>Can be copied</td>
-<td>Protected by a notice</td>
-</tr>
-<tr>
-<td>Other chains</td>
-<td>None</td>
-<td>Midnight, both ways</td>
-</tr>
-</tbody>
-</table></div>
-<p>The Cardano column is from Tesseract's white paper, draft 0.12, section 12.</p>
-<h3 id="102-other-work-on-bitcoin">10.2 Other work on Bitcoin</h3>
-<ul>
-<li><strong>Signature opcodes in P2MR.</strong> The larger effort is to give Bitcoin a post-quantum signature check.
-  It serves every user and every wallet, and this design would use one gladly. Section 11 prices the options.</li>
-<li><strong>QSB</strong> (Levy, StarkWare, 2026) makes a quantum-safe spend under today's rules, with no upgrade at all.
-  Its authors call it a last resort: each spend costs about 75 to 150 dollars of GPU time. <span class="claim"><span class="lbl cited">Cited</span></span></li>
-<li><strong>BIP 443 (<code>OP_CHECKCONTRACTVERIFY</code>)</strong> and the MATT proposals carry state in an output with a
-  dedicated opcode. Our state is kept in a similar way, with hashing alone, which only became possible with P2MR.</li>
-<li><strong>BitVM</strong> runs disputes on Bitcoin today, with a group that signs transactions in advance. Its safety
-  needs one honest member of that group and elliptic-curve signatures.</li>
-<li><strong>OP_CAT for Winternitz signatures</strong> is Rubin's idea (2021), and conduition built a working
-  spend (2025). Section 5.1 is Poelstra's. We combined known parts. We are not aware of a rollup built from exactly
-  these, and we have not done a full search.</li>
-</ul>
-<h2 id="11-block-space">11. Block space</h2>
-<p>The model counts bytes exactly as Bitcoin serialises them. It uses the BIP 141 weight rule
-(non-witness bytes weigh 4, witness bytes 1) and the signature and key sizes fixed by the
-standards. The anchors are the BIPs' own worked examples. A Taproot key-path input is
-57.5<!-- fig:p2tr_keypath_input_vb --> vB. BIP 360's one-signature P2MR witness is
-103<!-- fig:p2mr_schnorr_witness --> bytes, plus 32 per tree level, plus 2 from depth 8.
-<code>tests/test_models.py</code> checks all of these. <span class="claim"><span class="lbl estimate">Estimate</span></span> for everything below. Each scheme is
-priced in its plainest form: the public key in the leaf script and the signature on the witness
-stack.</p>
-<h3 id="111-one-payment">11.1 One payment</h3>
-<p>The everyday payment has one input and two outputs:</p>
-<!-- table:spends -->
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Spend (1 input, 2 P2MR outputs)</th>
-<th>Witness (B)</th>
-<th>Tx weight (WU)</th>
-<th>Tx size (vB)</th>
-<th>Tx per block</th>
-<th>Fewer than today</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>P2TR key path, Schnorr (today)</td>
-<td>66</td>
-<td>616</td>
-<td>154.00</td>
-<td>6,493</td>
-<td>×1.0</td>
-</tr>
-<tr>
-<td>P2MR leaf, Schnorr (BIP 340)</td>
-<td>103</td>
-<td>653</td>
-<td>163.25</td>
-<td>6,125</td>
-<td>×1.1</td>
-</tr>
-<tr>
-<td>P2MR leaf, FN-DSA-512 (Falcon)</td>
-<td>1,662</td>
-<td>2,212</td>
-<td>553.00</td>
-<td>1,808</td>
-<td>×3.6</td>
-</tr>
-<tr>
-<td>P2MR leaf, ML-DSA-44</td>
-<td>3,745</td>
-<td>4,295</td>
-<td>1,073.75</td>
-<td>931</td>
-<td>×7.0</td>
-</tr>
-<tr>
-<td>P2MR leaf, SLH-DSA-SHA2-128s</td>
-<td>7,897</td>
-<td>8,447</td>
-<td>2,111.75</td>
-<td>473</td>
-<td>×13.7</td>
-</tr>
-<tr>
-<td>P2MR leaf, SLH-DSA-SHA2-128f</td>
-<td>17,129</td>
-<td>17,679</td>
-<td>4,419.75</td>
-<td>226</td>
-<td>×28.7</td>
-</tr>
-<tr>
-<td>P2MR leaf, WOTS+ n=16 (Tesseract parameters)</td>
-<td>604</td>
-<td>1,154</td>
-<td>288.50</td>
-<td>3,466</td>
-<td>×1.9</td>
-</tr>
-<tr>
-<td>P2MR leaf, WOTS+ n=32, w=16</td>
-<td>2,227</td>
-<td>2,777</td>
-<td>694.25</td>
-<td>1,440</td>
-<td>×4.5</td>
-</tr>
-<tr>
-<td>P2MR leaf, WOTS via OP_CAT (conduition prototype)</td>
-<td>7,948</td>
-<td>8,498</td>
-<td>2,124.50</td>
-<td>470</td>
-<td>×13.8</td>
-</tr>
-</tbody>
-</table></div>
-<!-- /table -->
-
-<p>Sources: FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), the Falcon specification (FN-DSA, 752 B is the
-largest signature), Tesseract <code>src/wots.rs</code> (WOTS+ n=16: 35 chains of 16 bytes). The OP_CAT row
-is conduition's prototype on Bitcoin Inquisition regtest, a 7,948-byte witness. That prototype
-works today with OP_CAT and no new signature opcode. It still checks a Schnorr signature inside the
-script and needs P2MR or an unspendable key path.</p>
-<p>What the table says:</p>
-<ul>
-<li><strong>Even a Schnorr P2MR leaf costs 37 bytes more than today's key path.</strong> The script and control
-  block are revealed on every spend. This is the price of removing the key path before any
-  post-quantum signature exists.</li>
-<li><strong>Hash-based schemes have tiny public keys and large signatures. Lattice schemes have both
-  medium-sized.</strong> On a chain where the public key is revealed only at spend time, the total is
-  what matters. FN-DSA-512 is the smallest stateless option at ×3.6<!-- fig:fndsa512_ratio -->.
-  ML-DSA-44 costs ×7.0<!-- fig:mldsa44_ratio -->. SLH-DSA-128s, the scheme whose security rests on
-  hash functions alone, costs ×13.7<!-- fig:slh128s_ratio -->. That is
-  2,015<!-- fig:slh128s_input_vb --> vB for one input.</li>
-<li><strong>WOTS+ is the cheapest option by far</strong> (×1.9<!-- fig:wots16_ratio -->), but it is one-time.
-  Section 13 is about what that costs in practice.</li>
-<li><strong>Smaller hash-based signatures are coming.</strong> Kudinov and Nick (ePrint 2025/2203) tune SPHINCS+
-  for Bitcoin by capping the number of signatures per key. They report significant savings over
-  SLH-DSA. We do not price those parameter sets until we have checked them against their scripts.
-  <span class="claim"><span class="lbl gap">Gap</span></span></li>
-</ul>
-<h3 id="112-deeper-trees">11.2 Deeper trees</h3>
-<p>A P2MR output can hold many leaves: a post-quantum leaf, a timelocked recovery leaf, a few
-one-time leaves for fee bumps. Each level of the tree adds 32 bytes to the spend:</p>
-<!-- table:depth -->
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Merkle depth m</th>
-<th>Leaves</th>
-<th>Control block (B)</th>
-<th>Schnorr-leaf witness (B)</th>
-<th>Extra vs depth 0 (B)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>0</td>
-<td>1</td>
-<td>1</td>
-<td>103</td>
-<td>0</td>
-</tr>
-<tr>
-<td>1</td>
-<td>2</td>
-<td>33</td>
-<td>135</td>
-<td>32</td>
-</tr>
-<tr>
-<td>2</td>
-<td>4</td>
-<td>65</td>
-<td>167</td>
-<td>64</td>
-</tr>
-<tr>
-<td>3</td>
-<td>8</td>
-<td>97</td>
-<td>199</td>
-<td>96</td>
-</tr>
-<tr>
-<td>4</td>
-<td>16</td>
-<td>129</td>
-<td>231</td>
-<td>128</td>
-</tr>
-<tr>
-<td>7</td>
-<td>128</td>
-<td>225</td>
-<td>327</td>
-<td>224</td>
-</tr>
-<tr>
-<td>8</td>
-<td>256</td>
-<td>257</td>
-<td>361</td>
-<td>258</td>
-</tr>
-<tr>
-<td>10</td>
-<td>1,024</td>
-<td>321</td>
-<td>425</td>
-<td>322</td>
-</tr>
-<tr>
-<td>16</td>
-<td>65,536</td>
-<td>513</td>
-<td>617</td>
-<td>514</td>
-</tr>
-</tbody>
-</table></div>
-<!-- /table -->
-
-<h3 id="113-multisignature">11.3 Multisignature</h3>
-<p>Without key aggregation, k-of-n means k full signatures and n full public keys in one leaf:</p>
-<!-- table:multisig -->
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Scheme</th>
-<th>2-of-3 leaf witness (B)</th>
-<th>2-of-3 input (vB)</th>
-<th>1-of-1 input (vB)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Schnorr (BIP 340)</td>
-<td>239</td>
-<td>100.75</td>
-<td>66.75</td>
+<td><strong>SHRINCS, fallback</strong></td>
+<td>SHA-256</td>
+<td>48</td>
+<td>5,777</td>
+<td>1,604</td>
+<td>×10.4</td>
+<td>623</td>
+<td>No</td>
 </tr>
 <tr>
 <td>FN-DSA-512 (Falcon)</td>
-<td>4,222</td>
-<td>1,096.50</td>
-<td>456.50</td>
+<td>NTRU lattices, SHAKE</td>
+<td>897</td>
+<td>752</td>
+<td>553</td>
+<td>×3.6</td>
+<td>1,808</td>
+<td>No</td>
 </tr>
 <tr>
 <td>ML-DSA-44</td>
-<td>8,803</td>
-<td>2,241.75</td>
-<td>977.25</td>
+<td>Module lattices, SHAKE</td>
+<td>1,312</td>
+<td>2,420</td>
+<td>1,074</td>
+<td>×7.0</td>
+<td>931</td>
+<td>No</td>
 </tr>
 <tr>
 <td>SLH-DSA-SHA2-128s</td>
-<td>15,827</td>
-<td>3,997.75</td>
-<td>2,015.25</td>
-</tr>
-</tbody>
-</table></div>
-<!-- /table -->
-
-<p>Small public keys pay off here. In a 2-of-3, SLH-DSA's three 32-byte keys cost almost nothing
-next to its signatures. ML-DSA pays for three 1,312-byte keys even though only two sign.</p>
-<h2 id="12-verification-time">12. Verification time</h2>
-<p>Signature size and verification cost are separate questions. This table multiplies the number
-of signatures in a block full of one kind of spend by single-thread verify times measured in
-Tesseract on a 4-core Xeon VM (<code>bench/results/xeon-4core.json</code>). Ed25519 stands in for Schnorr:
-it is the same kind of curve arithmetic but not Bitcoin's library, so read that row as an order of
-magnitude.</p>
-<!-- table:cpu -->
-<div class="table-wrap"><table>
-<thead>
-<tr>
-<th>Block full of</th>
-<th>Signatures per block</th>
-<th>Verify (µs, one core)</th>
-<th>Verify time per block (s, one core)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Schnorr (BIP 340) spends</td>
-<td>6,125</td>
-<td>48.1</td>
-<td>0.295</td>
-</tr>
-<tr>
-<td>FN-DSA-512 (Falcon) spends</td>
-<td>1,808</td>
-<td>41.1</td>
-<td>0.074</td>
-</tr>
-<tr>
-<td>ML-DSA-44 spends</td>
-<td>931</td>
-<td>39.5</td>
-<td>0.037</td>
-</tr>
-<tr>
-<td>SLH-DSA-SHA2-128s spends</td>
+<td>SHA-256</td>
+<td>32</td>
+<td>7,856</td>
+<td>2,112</td>
+<td>×13.7</td>
 <td>473</td>
-<td>464.3</td>
-<td>0.220</td>
-</tr>
-<tr>
-<td>SLH-DSA-SHA2-128f spends</td>
-<td>226</td>
-<td>967.0</td>
-<td>0.219</td>
-</tr>
-<tr>
-<td>Schnorr, worst case the BIP 342 budget allows</td>
-<td>80,000</td>
-<td>48.1</td>
-<td>3.848</td>
+<td>No</td>
 </tr>
 </tbody>
 </table></div>
 <!-- /table -->
 
-<p><span class="claim"><span class="lbl measured">Measured</span></span> verify times, <span class="claim"><span class="lbl estimate">Estimate</span></span> per-block totals. A block of SLH-DSA-128s spends needs
-about 0.22<!-- fig:slh128s_cpu_s --> s of one core. The worst block today's rules allow is
-80,000<!-- fig:worst_sigops --> signature checks: BIP 342's budget allows one check per 50 witness
-weight units, and BIP 141 caps legacy sigops at 80,000. That block takes about
-3.85<!-- fig:worst_cpu_s --> s. Post-quantum signatures carry so many bytes per check that the
-weight limit caps their verification cost well below today's worst case.</p>
-<p><strong>Design rule 1</strong><span class="claim"><span class="lbl conjectured">Conjectured</span></span> Charge a post-quantum check the standard 50 against the sigops
-budget. Each signature brings hundreds to thousands of witness bytes, and so far more budget than
-it spends. The danger would be a scheme that costs more CPU per witness byte than Schnorr does.
-In the table, every measured post-quantum scheme costs less per byte.</p>
-<h2 id="13-one-time-keys-and-fee-bumping">13. One-time keys and fee bumping</h2>
-<p>WOTS+ signs a digest one base-16 digit at a time. For each digit d, the signature reveals the
-value d steps along that digit's hash chain. Anyone can hash forward from there, but no one can
-go back. A checksum of the digits makes "every digit at least as large as one signed digest" hold
-for that digest alone. So one signature reveals nothing that signs another message.</p>
-<p class="thm"><strong>Proposition 3</strong><span class="claim"><span class="lbl proven">Proven</span></span> After k signatures from one WOTS+ key, an attacker can sign any digest
-whose every digit, checksum digits included, is at least the smallest digit those k signatures
-revealed on the same chain.</p>
-<p class="proof"><em>Proof.</em> On chain i the attacker holds the chain value at step <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mo>min</mo><mi>j</mi></msub><msubsup><mi>d</mi><mi>i</mi><mrow><mo stretchy="false">&#x00028;</mo><mi>j</mi><mo stretchy="false">&#x00029;</mo></mrow></msubsup></mrow></math>. Hashing forward
-gives every later step, and a signature on a digest needs exactly the values at its digits. <span class="qed" aria-label="end of proof">∎</span></p>
-<p>Bitcoin produces such second signatures in ordinary use:</p>
+<p>Sizes of keys and signatures are <span class="claim"><span class="lbl cited">Cited</span></span> from BIP 363, the Falcon specification, FIPS 204 and FIPS 205. A payment here has one coin in and two out. The
+two SHRINCS payments are <span class="claim"><span class="lbl measured">Measured</span></span> on the node, the others are <span class="claim"><span class="lbl estimate">Estimate</span></span> from the same transaction format.</p>
+<figure class="fig" id="fig-sizes"><div class="fig-stage"><svg viewBox="0 0 740 220" role="img" aria-label="Bar chart of payment sizes in vB; the same numbers are in the table above."><text x="12" y="20" class="d-s">Size of a payment, vB</text><text x="194" y="48" class="d-s" text-anchor="end">Schnorr, today</text><path class="barm" d="M206 36h30.5a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-30.5z"><title>Schnorr, today: 154 vB</title></path><text x="247.542" y="48" class="d-t">154</text><text x="194" y="77" class="d-t" text-anchor="end">SHRINCS, everyday</text><path class="barf" d="M206 65h60.2a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-60.2z"><title>SHRINCS, everyday: 290 vB</title></path><text x="277.163" y="77" class="d-t">290</text><text x="194" y="106" class="d-s" text-anchor="end">FN-DSA-512 (Falcon)</text><path class="barm" d="M206 94h117.4a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-117.4z"><title>FN-DSA-512 (Falcon): 553 vB</title></path><text x="334.445" y="106" class="d-t">553</text><text x="194" y="135" class="d-s" text-anchor="end">ML-DSA-44</text><path class="barm" d="M206 123h230.9a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-230.9z"><title>ML-DSA-44: 1,074 vB</title></path><text x="447.92" y="135" class="d-t">1,074</text><text x="194" y="164" class="d-t" text-anchor="end">SHRINCS, fallback</text><path class="barf" d="M206 152h346.4a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-346.4z"><title>SHRINCS, fallback: 1,604 vB</title></path><text x="563.356" y="164" class="d-t">1,604</text><text x="194" y="193" class="d-s" text-anchor="end">SLH-DSA-SHA2-128s</text><path class="barm" d="M206 181h457.0a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-457.0z"><title>SLH-DSA-SHA2-128s: 2,112 vB</title></path><text x="674" y="193" class="d-t">2,112</text><path class="ln" d="M206 30V210"/></svg></div><figcaption><b>Fig. 3.</b> <span class="fig-title">What each signature does to a payment.</span> One coin in, two out. The two orange bars are the two halves of SHRINCS. The SHRINCS sizes are what the node measured, the others come from the published sizes.</figcaption></figure>
+
+<p><strong>The assumption.</strong> If SHA-256 broke, Bitcoin would already have failed, because its history and its mining rest on it. A hash-based
+signature asks its users to believe nothing new. ML-DSA is a finished NIST standard with years of study behind it, but it
+adds a second thing that could break. For money meant to lie untouched for decades, we prefer one assumption to two.</p>
+<p><strong>The size.</strong> Block space is what Bitcoin is short of. An everyday SHRINCS payment is 1.9<!-- fig:f_first_ratio --> times the size of
+today's, and one with ML-DSA-44 is 7.0<!-- fig:mldsa44_ratio --> times. Key and signature together are 6.3<!-- fig:f_smaller --> times smaller.</p>
+<p><strong>The price of that choice.</strong> A SHRINCS key has two halves.</p>
+<figure class="fig" id="fig-key"><div class="fig-stage"><svg viewBox="0 0 740 276" role="img" aria-label="Diagram: one 48-byte key leads to two parts. Everyday signatures use one-time keys in a row and start at 548 bytes, 16 more each time. The fallback is always 5,777 bytes and needs no memory."><rect x="310" y="12" width="120" height="44" rx="6" class="box f"/><text x="370" y="30" class="d-t d-i" text-anchor="middle">one key</text><text x="370" y="46" class="d-s d-i" text-anchor="middle">48 bytes</text><path class="ln a" d="M370 58V74M178 92V74H562V92"/><rect x="12" y="92" width="332" height="172" rx="6" class="box a"/><text x="30" y="116" class="d-b">Everyday: one-time keys in a row</text><rect x="30" y="132" width="62" height="44" rx="4" class="box "/><text x="61" y="151" class="d-t" text-anchor="middle">no. 1</text><text x="61" y="167" class="d-s" text-anchor="middle">548 B</text><path class="ln a" d="M93 154L103 154"/><path class="ln a" d="M96 150L103 154L96 158"/><rect x="104" y="132" width="62" height="44" rx="4" class="box "/><text x="135" y="151" class="d-t" text-anchor="middle">no. 2</text><text x="135" y="167" class="d-s" text-anchor="middle">564 B</text><path class="ln a" d="M167 154L177 154"/><path class="ln a" d="M170 150L177 154L170 158"/><rect x="178" y="132" width="62" height="44" rx="4" class="box "/><text x="209" y="151" class="d-t" text-anchor="middle">no. 3</text><text x="209" y="167" class="d-s" text-anchor="middle">580 B</text><path class="ln a" d="M241 154L251 154"/><path class="ln a" d="M244 150L251 154L244 158"/><rect x="252" y="132" width="62" height="44" rx="4" class="box "/><text x="283" y="151" class="d-t" text-anchor="middle">no. 4</text><text x="283" y="167" class="d-s" text-anchor="middle">596 B</text><text x="30" y="202" class="d-s">Each use costs 16 bytes more than the last.</text><text x="30" y="219" class="d-s">The wallet must remember the count: using one</text><text x="30" y="236" class="d-s">twice can let a thief forge a signature.</text><rect x="396" y="92" width="332" height="172" rx="6" class="box "/><text x="414" y="116" class="d-b">Fallback: works without memory</text><path class="ln " d="M562 136L468 176H656ZM468 176V182M656 176V182"/><text x="562" y="166" class="d-t" text-anchor="middle">5,777 B</text><text x="414" y="202" class="d-s">Always the same size, at any time.</text><text x="414" y="219" class="d-s">For a wallet restored from its seed words,</text><text x="414" y="236" class="d-s">or whenever the count is in doubt.</text></svg></div><figcaption><b>Fig. 4.</b> <span class="fig-title">One key, two ways to sign.</span> Both signatures belong to the same address. The node sees from the first byte which one it is.</figcaption></figure>
+
+<p>The small signature needs a wallet that remembers how many it has made. If it uses the same position for two different payments, a thief may be
+able to forge a third. The fallback needs no memory, so a wallet restored from its seed words can always pay. It costs
+1,314<!-- fig:f_extra_vb --> vB more, once, to move to a fresh key. The rule for wallets is short: <em>when in doubt, use the fallback.</em>
+ML-DSA has no such rule to break. That is the strongest argument against our choice, and wallet makers should weigh it.</p>
+<p><strong>Maturity.</strong> ML-DSA was standardised in 2024. BIP 363 got its number in December 2026, and its authors call the security proof work
+in progress <span class="claim"><span class="lbl cited">Cited</span></span>. The fork puts the check behind one opcode, so a second scheme can be added beside it later, by another soft fork.</p>
+<h2 id="4-stage-1-a-new-kind-of-address">4. Stage 1: a new kind of address</h2>
+<p>The new address is Pay-to-Merkle-Root (BIP 360). It holds the hash of a tree of scripts, and no public key. One new
+instruction works in those scripts. <code>OP_CHECKSHRINCS</code> takes a 48-byte key and a signature and answers true or false.</p>
 <ul>
-<li><strong>Replace-by-fee.</strong> A fee bump is a new transaction with a different fee, so it has a different
-  sighash. If the bump is signed with the same one-time leaf, two signatures are now public.</li>
-<li><strong>Eviction and re-signing.</strong> A transaction that falls out of mempools, or is pinned by a
-  third party, gets re-signed with a new fee or new inputs.</li>
-<li><strong>Reorgs.</strong> A transaction that a reorg makes invalid (for example, a parent was double-spent)
-  gets re-signed against different coins.</li>
+<li><strong>What is signed.</strong> The whole transaction, in the way BIP 342 already defines for Taproot scripts. Change the amount or the
+  receiver and the signature no longer fits.</li>
+<li><strong>Pieces.</strong> Bitcoin limits an item in a script to 520 bytes. The signature arrives in pieces of 520 bytes, and the limit
+  stays. Its own first byte fixes its length, so there is only one way to cut it, and nobody on the way can cut it differently.</li>
+<li><strong>Paying for the check.</strong> Each byte of the signature uses up one unit of the script's validation budget. A script cannot bring
+  one signature and have it checked many times.</li>
+<li><strong>Curves only as an extra.</strong> In a new address a curve signature counts only beside a valid SHRINCS signature. Anyone who doubts a
+  young scheme can demand both. Nobody can lock a coin in a new address with a curve key alone and believe it is safe.</li>
+<li><strong>Sharing control.</strong> Two of three, or any other rule, is a script with several keys. Each signer adds a full signature: two of three
+  took 471<!-- fig:f_multi_vb --> vB. Nothing here merges signatures, as MuSig2 does for curves <span class="claim"><span class="lbl gap">Gap</span></span>.</li>
 </ul>
-<p>The attacker does not need a quantum computer. They write a transaction paying themselves and vary
-any free field (lock time, an output amount, a nonce output) until its sighash meets
-Proposition 3's condition. Then they broadcast it with a higher fee than the victim's. We
-computed exactly how many attempts that takes:</p>
-<!-- table:reuse -->
+<h2 id="5-stage-2-no-new-coins-to-old-addresses">5. Stage 2: no new coins to old addresses</h2>
+<p>From this height a block is invalid if any transaction in it, the miner's reward included, pays an old kind of address. Still allowed are the new
+address, data outputs, fee anchors, and address versions that have no meaning yet, so that later upgrades stay possible.</p>
+<p>Old coins can still be spent as before, but only into new addresses. From here on the number of exposed coins can only
+fall. BIP 361 calls this Phase A.</p>
+<h2 id="6-stage-3-old-signatures-stop-being-enough">6. Stage 3: old signatures stop being enough</h2>
+<p>From this height an ECDSA or Schnorr signature on an old coin fails, unless the same transaction carries a <strong>rescue</strong>. BIP 361 plans
+such a rescue for its Phase B and leaves the protocol open. It already names the idea we use: the real owner knows something that a quantum computer does not. Ours works like a sealed envelope.</p>
+<h3 id="61-promise-wait-open">6.1 Promise, wait, open</h3>
+<ol>
+<li><strong>Promise.</strong> The owner puts a small coin in a new address. Its script holds the hash of a secret, and the owner's new
+   SHRINCS key. From outside it looks like any other new address.</li>
+<li><strong>Wait</strong> 1,008 blocks, about a week.</li>
+<li><strong>Open.</strong> One transaction spends the promise together with the old coins. It shows the secret. The SHRINCS signature covers
+   the whole transaction, so nobody can point it at another receiver.</li>
+</ol>
+<figure class="fig" id="fig-rescue"><div class="fig-stage"><svg viewBox="0 0 740 250" role="img" aria-label="Timeline. The owner puts a promise in a block, waits 1,008 blocks, then shows the secret and moves the coins. A thief sees the secret at that point and promises it too, but too late, and is refused."><path class="ln " d="M12 128H728"/><text x="12" y="24" class="d-b">The owner</text><rect x="12" y="36" width="176" height="68" rx="6" class="box a"/><text x="100" y="60" class="d-b" text-anchor="middle">1. Promise</text><text x="100" y="77" class="d-s" text-anchor="middle">a hash of the secret,</text><text x="100" y="92" class="d-s" text-anchor="middle">locked to a new key</text><rect x="226" y="36" width="150" height="68" rx="6" class="box d"/><text x="301" y="60" class="d-b" text-anchor="middle">2. Wait</text><text x="301" y="77" class="d-s" text-anchor="middle">1,008 blocks,</text><text x="301" y="92" class="d-s" text-anchor="middle">about a week</text><rect x="414" y="36" width="176" height="68" rx="6" class="box f"/><text x="502" y="60" class="d-b d-i" text-anchor="middle">3. Open</text><text x="502" y="77" class="d-s d-i" text-anchor="middle">show the secret, move</text><text x="502" y="92" class="d-s d-i" text-anchor="middle">the old coins</text><path class="ln a" d="M190 70L222 70"/><path class="ln a" d="M215 66L222 70L215 74"/><path class="ln a" d="M378 70L410 70"/><path class="ln a" d="M403 66L410 70L403 74"/><text x="604" y="66" class="d-s">The coins are in a</text><text x="604" y="81" class="d-s">new address.</text><circle cx="100" cy="128" r="5" fill="var(--accent)"/><path class="ln a" d="M100 106V122"/><text x="100" y="150" class="d-s" text-anchor="middle">promise in a block</text><circle cx="502" cy="128" r="5" fill="var(--accent)"/><path class="ln a" d="M502 106V122"/><text x="502" y="150" class="d-s" text-anchor="middle">secret first seen</text><path class="ln w" d="M502 156V176"/><text x="12" y="196" class="d-b">A thief with a quantum computer</text><rect x="414" y="178" width="176" height="58" rx="6" class="box w"/><text x="502" y="204.5" class="d-b" text-anchor="middle">Sees the secret</text><text x="502" y="221.5" class="d-s" text-anchor="middle">and promises it too</text><path class="ln w" d="M592 207L614 207"/><path class="ln w" d="M607 203L614 207L607 211"/><rect x="618" y="178" width="110" height="58" rx="6" class="box w"/><text x="673" y="204.5" class="d-b" text-anchor="middle">Refused</text><text x="673" y="221.5" class="d-s" text-anchor="middle">promised too late</text><text x="12" y="216" class="d-s">Before this moment it has the old private key,</text><text x="12" y="231" class="d-s">but not the secret behind the hash.</text></svg></div><figcaption><b>Fig. 5.</b> <span class="fig-title">A rescue, and a thief who comes too late.</span> A promise counts only if it is older than the moment the chain first showed the secret. The owner knew the secret before that moment. A thief learns it at that moment.</figcaption></figure>
+
+<p>The node checks one more thing. The promise must be <em>older than the block in which the chain first showed what the secret rests on</em>. For that
+every node keeps a list of the public keys and scripts it has seen, with the height of the first time. A thief learns the secret when it is shown,
+and by then the time to promise is over.</p>
+<h3 id="62-which-secrets-count">6.2 Which secrets count</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>WOTS+ key</th>
-<th>Signatures made with it</th>
-<th>Median forging work (log2 attempts)</th>
-<th>Easiest 10%</th>
-<th>Easiest of 400</th>
+<th>Secret</th>
+<th>Works for</th>
+<th>Why a quantum computer does not have it</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>n=16 (35 chains)</td>
-<td>1</td>
-<td>128.0</td>
-<td>128.0</td>
-<td>128.0</td>
+<td>The hash of a public key or script</td>
+<td>Addresses that hide it behind a hash and were never spent from</td>
+<td>The chain has never shown the key, so there is nothing to start from</td>
 </tr>
 <tr>
-<td>n=16 (35 chains)</td>
-<td>2</td>
-<td>29.2</td>
-<td>17.9</td>
-<td>12.5</td>
-</tr>
-<tr>
-<td>n=16 (35 chains)</td>
-<td>3</td>
-<td>14.7</td>
-<td>10.9</td>
-<td>6.2</td>
-</tr>
-<tr>
-<td>n=16 (35 chains)</td>
-<td>4</td>
-<td>10.1</td>
-<td>7.7</td>
-<td>4.7</td>
-</tr>
-<tr>
-<td>n=32 (67 chains)</td>
-<td>1</td>
-<td>256.0</td>
-<td>256.0</td>
-<td>256.0</td>
-</tr>
-<tr>
-<td>n=32 (67 chains)</td>
-<td>2</td>
-<td>60.4</td>
-<td>36.2</td>
-<td>29.5</td>
-</tr>
-<tr>
-<td>n=32 (67 chains)</td>
-<td>3</td>
-<td>31.3</td>
-<td>23.0</td>
-<td>16.8</td>
+<td>The BIP 32 parent key above the last hardened step</td>
+<td>Every address of an ordinary seed wallet, reused ones and Taproot too</td>
+<td>Going up a hardened step means inverting HMAC-SHA512. That is not a curve problem</td>
 </tr>
 </tbody>
 </table></div>
-<!-- /table -->
+<p>The second kind uses a fact about wallets. Nearly all of them derive their keys from seed words, and the path contains steps that only go
+down. A quantum computer that has broken a key at the bottom still cannot climb.</p>
+<h3 id="63-which-old-coins-can-be-rescued">6.3 Which old coins can be rescued</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Old coin</th>
+<th>After stage 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P2PKH, P2WPKH, never spent from</td>
+<td>Yes, with either secret</td>
+</tr>
+<tr>
+<td>P2SH, P2WSH, such as a multisig, never spent from</td>
+<td>Yes. The script is the secret, as long as at least one of its keys was never shown</td>
+</tr>
+<tr>
+<td>Reused address from a seed wallet</td>
+<td>Yes, with the parent key</td>
+</tr>
+<tr>
+<td>Taproot from a seed wallet</td>
+<td>Yes, with the parent key</td>
+</tr>
+<tr>
+<td>P2PK coins of the first years, with loose keys</td>
+<td><strong>No.</strong> Nothing but the key ever proved who owns them</td>
+</tr>
+<tr>
+<td>Reused address with a loose key, not from a seed</td>
+<td><strong>No</strong></td>
+</tr>
+<tr>
+<td>Old scripts that need no signature</td>
+<td>Not affected</td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="claim"><span class="lbl gap">Gap</span></span> Coins in the two rows marked No have to move before stage 3. After it they are frozen. We do not know how many
+bitcoin that is. The alternative is not that their owners keep them, but that the first quantum computer takes them. Bitcoin's users may still prefer
+that, or a slow release such as the "Hourglass" idea that BIP 361 mentions. Stage 3 has its own height, and stages 1 and 2 work without it.</p>
+<h2 id="7-one-soft-fork-in-three-stages">7. One soft fork in three stages</h2>
+<figure class="fig" id="fig-stages"><div class="fig-stage"><svg viewBox="0 0 740 258" role="img" aria-label="Table over time. The new address works from stage 1. Old addresses receive coins until stage 2. Old coins are spent with a curve signature: freely until stage 2, then only to new addresses, and from stage 3 only with a rescue."><path class="ln a" d="M196 50H728"/><text x="260" y="22" class="d-b" text-anchor="middle">Today</text><text x="260" y="39" class="d-s" text-anchor="middle"></text><text x="392" y="22" class="d-b" text-anchor="middle">Stage 1</text><text x="392" y="39" class="d-s" text-anchor="middle">a safe address</text><path class="ln a" d="M328 44V56"/><text x="524" y="22" class="d-b" text-anchor="middle">Stage 2</text><text x="524" y="39" class="d-s" text-anchor="middle">no new exposure</text><path class="ln a" d="M460 44V56"/><text x="656" y="22" class="d-b" text-anchor="middle">Stage 3</text><text x="656" y="39" class="d-s" text-anchor="middle">old keys retire</text><path class="ln a" d="M592 44V56"/><text x="12" y="97" class="d-b">New address</text><text x="12" y="114" class="d-s">spend with SHRINCS</text><rect x="198" y="78" width="124" height="44" rx="6" class="box d"/><text x="260" y="105" class="d-t" text-anchor="middle">does not exist</text><rect x="330" y="78" width="124" height="44" rx="6" class="box f"/><text x="392" y="105" class="d-t d-i" text-anchor="middle">works</text><rect x="462" y="78" width="124" height="44" rx="6" class="box f"/><text x="524" y="105" class="d-t d-i" text-anchor="middle">works</text><rect x="594" y="78" width="124" height="44" rx="6" class="box f"/><text x="656" y="105" class="d-t d-i" text-anchor="middle">works</text><text x="12" y="153" class="d-b">Old address</text><text x="12" y="170" class="d-s">receive coins</text><rect x="198" y="134" width="124" height="44" rx="6" class="box "/><text x="260" y="161" class="d-t" text-anchor="middle">works</text><rect x="330" y="134" width="124" height="44" rx="6" class="box "/><text x="392" y="161" class="d-t" text-anchor="middle">works</text><rect x="462" y="134" width="124" height="44" rx="6" class="box w"/><text x="524" y="161" class="d-t d-w" text-anchor="middle">refused</text><rect x="594" y="134" width="124" height="44" rx="6" class="box w"/><text x="656" y="161" class="d-t d-w" text-anchor="middle">refused</text><text x="12" y="209" class="d-b">Old address</text><text x="12" y="226" class="d-s">spend, curve signature</text><rect x="198" y="190" width="124" height="44" rx="6" class="box "/><text x="260" y="217" class="d-t" text-anchor="middle">works</text><rect x="330" y="190" width="124" height="44" rx="6" class="box "/><text x="392" y="217" class="d-t" text-anchor="middle">works</text><rect x="462" y="190" width="124" height="44" rx="6" class="box a"/><text x="524" y="217" class="d-t" text-anchor="middle">to new addresses</text><rect x="594" y="190" width="124" height="44" rx="6" class="box a"/><text x="656" y="217" class="d-t" text-anchor="middle">needs a rescue</text></svg></div><figcaption><b>Fig. 6.</b> <span class="fig-title">The three stages.</span> Nothing changes for anybody until stage 2, and an old coin can move in the ordinary way until stage 3.</figcaption></figure>
 
-<p><span class="claim"><span class="lbl measured">Measured</span></span> <code>model/wots_reuse.py</code>, raw output in <code>results/wots_reuse.md</code>. For each row, 400
-random sets of signed digests are drawn with a fixed seed. For each set, the probability that a
-random digest passes is computed exactly by a dynamic program over the checksum. A test checks it
-against brute-force enumeration on a small key. One signature leaves only the signed digest itself,
-so forging costs a full 2<sup>128</sup> (n=16) or 2<sup>256</sup> (n=32) second preimage, as it should. <strong>Two</strong>
-signatures from a Tesseract-sized key (n=16) drop the median to 2<sup>29.2</sup><!-- fig:reuse_n16_k2_median -->
-attempts: at roughly a microsecond per sighash, minutes on one laptop core <span class="claim"><span class="lbl estimate">Estimate</span></span>. Even n=32 falls to 2<sup>36.2</sup><!-- fig:reuse_n32_k2_p10 -->
-in the easiest tenth of cases.</p>
-<p><strong>Design rule 2.</strong> A wallet using one-time signatures must never sign twice with the same leaf,
-whatever the reason. Three ways to meet that, cheapest first:</p>
-<ol>
-<li><strong>Fee bumps by child-pays-for-parent only.</strong> The original transaction is never re-signed. The
-   wallet adds a child that pays the fee. This needs an output the wallet controls, such as a
-   change output or an anchor.</li>
-<li><strong>Several one-time leaves per output.</strong> A depth-3 tree gives eight leaves, so up to seven
-   bumps, for 96<!-- fig:fee_tree_depth3_bytes --> extra bytes on the spend. Each bump uses a
-   fresh leaf. The wallet keeps a record of used leaves and refuses to reuse one, the same
-   discipline as Tesseract's KES counter. (Tesseract found that restoring a node from an old disk
-   image breaks that counter. The same failure applies here.)</li>
-<li><strong>A stateless fallback leaf</strong> (SLH-DSA or ML-DSA) for any re-signing. It is larger, but reuse
-   is safe.</li>
-</ol>
-<p>A wallet that cannot keep state reliably should not use one-time keys at all.</p>
-<h2 id="14-migration">14. Migration</h2>
-<h3 id="141-what-is-exposed">14.1 What is exposed</h3>
-<p><span class="claim"><span class="lbl cited">Cited</span><span class="lbl-note">secondary</span></span> Two recent estimates put the bitcoin whose public keys are already on chain
-(P2PK outputs, reused addresses, Taproot outputs) at about 7.2 million BTC. Definitions differ
-between trackers. Bitcoin Years (December 2026) counts 7.25 million: 1.91 million exposed by design (P2PK and
-Taproot) and 5.33 million through reused or spent-from addresses. A Delving Bitcoin roadmap counts
-7.16 million, 35.6% of supply, at block 975,019. We have not reproduced these numbers from the
-chain. <span class="claim"><span class="lbl gap">Gap</span></span>: an exposure scan over a node's UTXO set, published with the code.</p>
-<h3 id="142-how-long-moving-everything-takes">14.2 How long moving everything takes</h3>
-<p>Moving a coin from a legacy output to P2MR is an ordinary spend with today's signature. The large
-post-quantum signature is paid later, when the new coin is spent. So migration time depends on
-the legacy input type. Batching many inputs into one transaction spreads the output and framing
-cost and leaves roughly the input alone. The table covers both extremes, for all
-162<!-- fig:utxo_count_m --> million outputs (ByKaranteli, block 978,828, secondary source):</p>
+<p class="thm"><strong>Proposition 1.</strong> <em>Every block that the new rules accept is accepted by the old rules.</em></p>
+<p class="proof"><em>Proof.</em> The fork changes four things. (1) A spend from a version 2 output, which the old rules always allow, must now satisfy the committed script. (2)
+Inside such a script an opcode that always succeeded now checks a signature, and a curve signature alone fails. (3) Outputs of old kinds
+are refused from stage 2. (4) A curve signature that was enough needs a rescue from stage 3. Each is one more condition on a block, and none removes an old
+condition. A block that meets all the new conditions therefore meets the old ones. <span class="qed" aria-label="end of proof">∎</span></p>
+<p>So a node that never upgrades stays on the chain, as long as most mining power enforces the new rules. It also explains why upgrading
+matters: an old node would accept a theft that only the new rules forbid. As with every soft fork, a chain split is possible if miners and the
+economy disagree.</p>
+<p><strong>A hard fork buys little here.</strong> It could lift the 520-byte limit or give signatures cheaper space. The price is that every node, wallet and exchange has
+to upgrade on the same day, or it follows another coin. We did not need it.</p>
+<p><strong>Timetable</strong><span class="claim"><span class="lbl estimate">Estimate</span></span> We suggest stage 2 at 160,000 blocks after stage 1, about 1,111<!-- fig:bip361_phase_a_days --> days, and stage 3 two years later. Both intervals
+are BIP 361's. In our code the heights can only be set on a private test network.</p>
+<p><strong>Is that enough time to move?</strong> Moving a coin to a new address uses today's small signature. The large one is paid
+later, when the coin is spent again.</p>
 <!-- table:migration -->
 <div class="table-wrap"><table>
 <thead>
@@ -1456,152 +479,341 @@ cost and leaves roughly the input alone. The table covers both extremes, for all
 </table></div>
 <!-- /table -->
 
-<p><span class="claim"><span class="lbl estimate">Estimate</span></span> Real migration would mix all these types and compete with ordinary payments. If
-migration had a quarter of every block, moving everything would take 259<!-- fig:migrate_best_days_25 -->
-to 904<!-- fig:migrate_worst_days_25 --> days. At a tenth of every block, it could take up to
-6.2<!-- fig:migrate_worst_years_10 --> years.</p>
-<h3 id="143-against-bip-361s-schedule">14.3 Against BIP 361's schedule</h3>
-<p><span class="claim"><span class="lbl cited">Cited</span></span> BIP 361 (Draft, Informational) proposes two phases after a post-quantum output type is
-active:</p>
+<p><span class="claim"><span class="lbl estimate">Estimate</span></span> for 162<!-- fig:utxo_count_m --> million coins (a secondary count). If moving had a quarter of every block, everything would be moved after
+259<!-- fig:migrate_best_days_25 --> to 904<!-- fig:migrate_worst_days_25 --> days, inside the time before stage 2. Whether people act in time is another question.</p>
+<h2 id="8-what-ran">8. What ran</h2>
+<h3 id="81-the-signature-check">8.1 The signature check</h3>
+<p>We wrote the node's SHRINCS check from the text of BIP 363 alone. Then we compared it with the authors' own code <span class="claim"><span class="lbl measured">Measured</span></span>:</p>
 <ul>
-<li><strong>Phase A</strong>, 160,000 blocks (about 1,111<!-- fig:bip361_phase_a_days --> days) after activation,
-  stops sends to quantum-vulnerable outputs.</li>
-<li><strong>Phase B</strong>, two years later, restricts ECDSA and Schnorr spends to a quantum-safe rescue
-  protocol.</li>
+<li>it accepted all 15 signatures their code made: everyday ones at the start, middle and end of a key, balanced trees, and fallbacks;</li>
+<li>it gave the same answer on all 391 copies with one bit changed;</li>
+<li>it refused every copy with one byte of the signature or key changed, and every wrong length we tried.</li>
 </ul>
-<p>Its authors note that no rescue is known for P2PK outputs, since nothing but the key itself proves
-ownership, and support a separate "Hourglass" rule for those.</p>
-<p>Our numbers say the Phase A window is long enough on block space alone, if migration gets a
-quarter of every block or more. Whether coins actually move in time is a question of wallets and
-people, not bytes. <span class="claim"><span class="lbl gap">Gap</span></span> Phase B's rescue protocol is not specified in BIP 361 yet, and it is
-the part that decides whether late movers lose their coins.</p>
-<h3 id="144-migration-while-a-quantum-computer-exists">14.4 Migration while a quantum computer exists</h3>
-<p>If migration happens only after a capable quantum computer exists, every migration spend reveals
-its public key in the mempool, and the coin can be stolen before it confirms. P2MR does not help
-with coins that are not in P2MR yet. The fix is a commit-then-reveal rule that binds the spend
-before revealing the key. That is the job of BIP 361's Phase B rescue protocol. <span class="claim"><span class="lbl gap">Gap</span></span></p>
-<h2 id="15-wallets-multisig-and-lightning">15. Wallets, multisig and Lightning</h2>
-<h3 id="151-key-derivation">15.1 Key derivation</h3>
-<p><span class="claim"><span class="lbl gap">Gap</span></span> BIP 32's hardened derivation is hashing (HMAC-SHA512) and can seed any post-quantum key
-pair. Its non-hardened derivation is curve arithmetic: anyone holding an xpub can derive a child
-public key. Watch-only wallets, payment servers and descriptor wallets depend on that, and no
-standardised post-quantum scheme offers it. Kudinov and Nick discuss the limits of hash-based
-schemes here (ePrint 2025/2203), and a later paper covers lattice schemes (ePrint 2026/1628).
-Until something exists, a watch-only wallet needs a precomputed list of P2MR addresses from the
-signing device.</p>
-<p>Key generation cost matters for hardware wallets. Tesseract measured SLH-DSA-128s key generation
-at 28 ms and signing at 213 ms on one Xeon core <span class="claim"><span class="lbl measured">Measured</span><span class="lbl-note">Tesseract</span></span>. A microcontroller would
-be one to two orders of magnitude slower. <span class="claim"><span class="lbl estimate">Estimate</span></span></p>
-<h3 id="152-multisig-and-aggregation">15.2 Multisig and aggregation</h3>
-<p>Leaf-script multisig works today with any signature opcode (section 11.3). What is lost is
-aggregation. MuSig2 and FROST make k-of-n look like one key and one signature, so the cost is
-private and constant. No standardised post-quantum scheme aggregates. Tesseract met the same wall
-in Cardano stake certificates and answered with Telescope/ALBA certificates, which prove a weighted
-majority signed by sampling. A block-level proof that compresses many post-quantum signatures is
-a research direction, not a design. <span class="claim"><span class="lbl conjectured">Conjectured</span></span></p>
-<h3 id="153-lightning">15.3 Lightning</h3>
-<p>HTLC hashlocks and timelocks survive unchanged. Channel funding outputs can become 2-of-2 P2MR
-leaves with stateless signatures (never one-time keys: channel updates re-sign constantly).
-Per-commitment points, revocation keys and PTLC adaptor signatures are all curve arithmetic. They
-need a redesign. <span class="claim"><span class="lbl gap">Gap</span></span></p>
-<h2 id="16-a-real-node-a-real-signature-and-the-missing-check">16. A real node, a real signature, and the missing check</h2>
-<p><code>experiment/</code> now builds the smallest honest end-to-end version and runs it
-against Bitcoin Core 32.1 on regtest (<code>results/regtest_pq.md</code>, generated by
-the run; test coins only). P2MR is not in released Core, so for this first test the output is the
-closest thing a real node validates today: a Taproot output with BIP 341's
-NUMS internal key and one leaf, <code>&lt;pub_seed || wots_pk&gt; OP_SUCCESS80</code>. The
-signature is Tesseract's WOTS+ over SHA-256 (n=16, w=16, 35 chains, same
-framing as <code>src/wots.rs</code>), signing the actual BIP 341/342 tapscript sighash
-of the spending transaction (the sighash code is anchored to BIP 341's
-published test vectors), split 272+288 bytes so each witness element
-respects the 520-byte limit. Signing is write-ahead and one-time: the leaf is
-claimed on disk before the signature exists, and a second signature is
-refused, which is section 13's design rule made real.</p>
-<p><span class="claim"><span class="lbl measured">Measured</span></span> Baselines first: a P2TR key-path 1-input/2-output spend
-measured 66 witness bytes and 616 WU, exactly the model; P2WPKH measured
-107 and 657 against the model's 108 and 658 (a 71-byte DER signature where
-the model assumes 72). The WOTS+ spend measured a 636-byte witness and
-1,186 WU (297 vB). Against the model as first written (P2MR 585 bytes and
-1,135 WU) all 51 extra bytes were accounted for: Taproot's 33-byte control
-block against P2MR's 1 (+32), the 16-byte public seed a real leaf must carry
-next to the 16-byte key the model priced (+16), and the extra length prefix
-from splitting the signature (+3). The slice-2 crypto review
-(<code>docs/crypto-review.md</code>) has since applied that correction: the model now
-prices the implemented leaf at 604 P2MR witness bytes, so the measured 636
-is the model plus Taproot's 32 control-block bytes exactly, pinned by a
-test. That review also records what the format does not yet earn: the
-deterministic 128-bit sighash compression is a birthday bound (about 2<sup>64</sup>
-classical) against an attacker who knows the public seed before signing and
-can shape the transaction, with no per-signature randomizer of the kind
-SLH-DSA uses; chain starts are not bound to the public seed, so one secret
-must never be reused across seeds; and concrete multi-target bounds and
-Kudinov-Nick pricing are still owed. <span class="claim"><span class="lbl gap">Gap</span></span></p>
-<p><span class="claim"><span class="lbl measured">Measured</span></span> Core's mempool refused the OP_SUCCESS spend on policy
-("OP_SUCCESSx reserved for soft-fork upgrades"); consensus accepted the block
-containing it. Then the boundary, demonstrated rather than asserted: a
-second leaf spent with an all-zero signature was rejected by our validator
-and accepted by stock Core consensus anyway, because OP_SUCCESS succeeds
-unconditionally until a soft fork redefines it. So the signature, sighash
-binding, leaf format and one-time discipline are real and node-tested; the
-consensus check does not exist in Bitcoin, and until it does, anyone who can
-get such a transaction into a block can spend the output. This is a research
-prototype in Python (standard library only, integrated with Core RPC); the
-Rust crate below inherits documented formats, not guesses.</p>
-<p><strong>The rollback half of one-time discipline, closed signer-side.</strong> The
-write-ahead local claim above is crash-safe but not rollback-safe: restoring
-the wallet state from an older backup reopens a signed leaf, the failure
-Tesseract found for its KES counter. <code>experiment/anchor_btc.py</code> ports
-Tesseract's answer (its <code>src/anchor.rs</code>): the state that must never go
-backwards lives outside the restorable image, bound to one enrolled wallet
-identity, advanced write-ahead before a signature exists, fail-closed on
-any doubt. One adaptation: hash-KES positions are ordered, so Tesseract's
-anchor is a scalar high-water mark; Bitcoin leaves are unordered random
-keys, so the monotonic state here is an append-only set of reserved leaf
-identities, never pruned. <span class="claim"><span class="lbl measured">Measured</span></span> On the same regtest node
-(<code>results/regtest_anchor.md</code>), a leaf spent through the anchored signer
-(636 witness bytes, 1,186 WU, mined) could not be re-signed after the
-wallet state was restored from a pre-signing snapshot: asked for a
-different transaction on the same UTXO, higher fee, the anchor refused,
-while a fresh leaf spent normally. Tests pin the rest of the contract:
-unavailable anchor, wrong wallet identity, and local history the anchor
-never saw all fail closed; a crash after reservation burns the leaf; eight
-cloned signers racing one leaf release exactly one signature; and an
-unanchored control does re-sign after rollback. <span class="claim"><span class="lbl gap">Gap</span></span> The file adapter
-cannot prove its directory is truly outside the restorable image, and a
-malicious holder of an exportable leaf secret can sign around any anchor
-software consults. This protects the honest wallet from itself; consensus
-still does not check the signature.</p>
-<p><strong>The check itself, in a patched node.</strong> <code>core-patch/</code> is a 216-line patch
-against Bitcoin Core v32.1 that redefines <code>OP_SUCCESS80</code> in tapscript as
-<code>OP_CHECKSIG_WOTS</code>, behind a regtest-only buried deployment
-(<code>-testactivationheight=wots@H</code>; the flag is additionally gated to regtest
-in <code>GetBlockScriptFlags</code>). Same leaf and 272+288-byte signature split as
-above, SIGHASH_DEFAULT only, validation budget 50, empty signature pushes
-false, malformed sizes fail the script. Testing found a second policy wall
-the design had not priced: stock relay caps tapscript stack items at 80
-bytes, so a real WOTS+ spend was <code>bad-witness-nonstandard</code> even with
-consensus willing; while active, a leaf containing the opcode gets a
-288-byte item limit. <span class="claim"><span class="lbl measured">Measured</span></span> Two isolated regtest nodes, 40/40
-checks (<code>results/patched_core.md</code>): pre-activation, the forged all-zero
-spend still mines, stock behaviour unchanged; active, the valid spend
-(636 witness bytes, 1,186 WU) is allowed by the mempool, relayed and
-confirmed, and the forged, tampered-amount, wrong-leaf, malformed-split
-and empty spends are each rejected by both the mempool and a
-<code>generateblock</code> consensus attempt, chain height unmoved. The C++ verifier
-agrees with the Python reference on frozen vectors plus 500 deterministic
-mutations (539 checks). <span class="claim"><span class="lbl gap">Gap</span></span> Core's own unit and fuzz suites were not
-built in this container; annexes, code separators, other sighash types,
-multi-input spends and P2MR are unexercised. This is a prototype soft fork
-on regtest: Bitcoin is not quantum-resistant until its consensus adopts a
-check like this.</p>
-<p><strong>P2MR and OP_CAT.</strong> A second patch, <code>core-patch/0002-p2mr-cat.patch</code>, adds BIP 360's output and BIP 347's
-opcode to the same node, each behind its own switch, regtest only. It is what the layer 2 runs on.
-<span class="claim"><span class="lbl measured">Measured</span></span> Three nodes, with neither rule, with P2MR alone and with both, were each offered 13 spends in the
-mempool and in a block: 39 of 39 came out as expected (<code>results/p2mr_cat.md</code>). With neither rule
-active, every one of the 13 was accepted in a block, the garbage ones too, as Bitcoin does for any output type it does not
-know. Core's own script and transaction tests still pass on the patched code (63 cases).</p>
-<h2 id="17-claims-register">17. Claims register</h2>
-<div class="tally" role="img" aria-label="5 proven, 3 cited, 12 measured, 4 estimate, 1 conjectured, 5 gap"><span class="t-proven" style="flex:5" title="Proven: 5"></span><span class="t-cited" style="flex:3" title="Cited: 3"></span><span class="t-measured" style="flex:12" title="Measured: 12"></span><span class="t-estimate" style="flex:4" title="Estimate: 4"></span><span class="t-conjectured" style="flex:1" title="Conjectured: 1"></span><span class="t-gap" style="flex:5" title="Gap: 5"></span></div><div class="filters" role="group" aria-label="Filter claims by label"><button type="button" class="chip on" data-f="all" aria-pressed="true">All <span>30</span></button><button type="button" class="chip" data-f="proven" aria-pressed="false">Proven <span>5</span></button><button type="button" class="chip" data-f="cited" aria-pressed="false">Cited <span>3</span></button><button type="button" class="chip" data-f="measured" aria-pressed="false">Measured <span>12</span></button><button type="button" class="chip" data-f="estimate" aria-pressed="false">Estimate <span>4</span></button><button type="button" class="chip" data-f="conjectured" aria-pressed="false">Conjectured <span>1</span></button><button type="button" class="chip" data-f="gap" aria-pressed="false">Gap <span>5</span></button></div><div class="table-wrap"><table class="register tall" id="register">
+<p>The BIP does not come with test vectors of its own yet. This comparison takes their place, and is weaker than an independent review.</p>
+<h3 id="82-payments-and-rescues-on-the-node">8.2 Payments and rescues on the node</h3>
+<p><code>fork/regtest.py</code> starts an upgraded node and an unmodified one beside it. 14<!-- fig:f_steps --> transactions were relayed and mined, up to block
+2,191<!-- fig:f_height -->. The ones a user would make:</p>
+<!-- table:fork_payments -->
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Transaction</th>
+<th>Weight (WU)</th>
+<th>Size (vB)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Everyday payment, first signature of a key</td>
+<td>1,157</td>
+<td>290</td>
+</tr>
+<tr>
+<td>Everyday payment, second signature of that key</td>
+<td>1,173</td>
+<td>294</td>
+</tr>
+<tr>
+<td>Payment with the fallback signature</td>
+<td>6,416</td>
+<td>1,604</td>
+</tr>
+<tr>
+<td>Payment signed with both, curve and SHRINCS</td>
+<td>1,288</td>
+<td>322</td>
+</tr>
+<tr>
+<td>Payment from a shared address, two of three sign</td>
+<td>1,883</td>
+<td>471</td>
+</tr>
+<tr>
+<td>Moving an old coin to a new address (one output)</td>
+<td>485</td>
+<td>122</td>
+</tr>
+<tr>
+<td>Rescue of one reused address (one output)</td>
+<td>1,389</td>
+<td>348</td>
+</tr>
+<tr>
+<td>Rescue of one Taproot coin (one output)</td>
+<td>1,364</td>
+<td>341</td>
+</tr>
+<tr>
+<td>Rescue of four old coins at once (one output)</td>
+<td>2,757</td>
+<td>690</td>
+</tr>
+</tbody>
+</table></div>
+<!-- /table -->
+
+<p>The rescue of four coins took 690<!-- fig:f_rescue4_vb --> vB, one signature and one secret for all of them. It does not include the promise, which is an ordinary small payment.</p>
+<h3 id="83-what-was-tried-against-it">8.3 What was tried against it</h3>
+<p>The mempool refused every one of these, and so did a block that contained it <span class="claim"><span class="lbl measured">Measured</span></span>:</p>
+<!-- table:fork_attacks -->
+<div class="table-wrap"><table class="tall">
+<thead>
+<tr>
+<th>Attempt</th>
+<th>Why the node refused it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signed with another SHRINCS key</td>
+<td>Invalid SHRINCS signature</td>
+</tr>
+<tr>
+<td>Payment sent to someone else after signing</td>
+<td>Invalid SHRINCS signature</td>
+</tr>
+<tr>
+<td>Signature copied to another coin of the same key</td>
+<td>Invalid SHRINCS signature</td>
+</tr>
+<tr>
+<td>One bit of the signature changed</td>
+<td>Invalid SHRINCS signature</td>
+</tr>
+<tr>
+<td>Signature cut into other pieces</td>
+<td>Malformed SHRINCS signature or public key</td>
+</tr>
+<tr>
+<td>A piece missing</td>
+<td>Operation not valid with the current stack size</td>
+</tr>
+<tr>
+<td>A piece too many</td>
+<td>Stack size must be exactly one after execution</td>
+</tr>
+<tr>
+<td>Undefined hash type</td>
+<td>Invalid SHRINCS signature</td>
+</tr>
+<tr>
+<td>No signature</td>
+<td>The script ended with false</td>
+</tr>
+<tr>
+<td>2-of-3 with one signature</td>
+<td>The script ended with false</td>
+</tr>
+<tr>
+<td>Curve and SHRINCS, only the curve signs</td>
+<td>The script ended with false</td>
+</tr>
+<tr>
+<td>Curve and SHRINCS, only SHRINCS signs</td>
+<td>Script failed an OP_CHECKSIGVERIFY operation</td>
+</tr>
+<tr>
+<td>One signature checked twice for the price of one</td>
+<td>Too much signature validation relative to witness weight</td>
+</tr>
+<tr>
+<td>Curve key alone in a new address</td>
+<td>P2MR spend signed with elliptic curves alone</td>
+</tr>
+<tr>
+<td>Old coin to an old address</td>
+<td>bad-txns-vout-quantum-vulnerable</td>
+</tr>
+<tr>
+<td>Old coin with its curve signature alone</td>
+<td>Elliptic curve signature without a quantum-safe rescue</td>
+</tr>
+<tr>
+<td>Rescue one block too early</td>
+<td>bad-txns-rescue-immature</td>
+</tr>
+<tr>
+<td>Thief rewrites the rescue and signs with the old keys</td>
+<td>Invalid SHRINCS signature</td>
+</tr>
+<tr>
+<td>Thief opens the copied promise at once</td>
+<td>bad-txns-rescue-immature</td>
+</tr>
+<tr>
+<td>Reused address, thief's hash promise</td>
+<td>bad-txns-rescue-seen</td>
+</tr>
+<tr>
+<td>Thief opens that promise after the full wait</td>
+<td>bad-txns-rescue-seen</td>
+</tr>
+</tbody>
+</table></div>
+<!-- /table -->
+
+<p>In the four attempts of the thief, the thief already holds the private keys of the old coins, as if a quantum computer had delivered them.</p>
+<h3 id="84-the-chain-as-a-whole">8.4 The chain as a whole</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unmodified Core 32.1 beside it, through all three stages</td>
+<td>Same tip, same set of coins</td>
+</tr>
+<tr>
+<td>Undo more than 2,000 blocks, back to stage 1, and replay them</td>
+<td>Same tip, same set of coins</td>
+</tr>
+<tr>
+<td>Restart</td>
+<td>Same tip, same set of coins</td>
+</tr>
+<tr>
+<td>A new upgraded node that checks every signature from block 1</td>
+<td>Same tip, same set of coins</td>
+</tr>
+<tr>
+<td>A mining reward to an old address in stage 2</td>
+<td>Refused</td>
+</tr>
+<tr>
+<td>Bitcoin Core's own unit test suites, with two new ones for the fork</td>
+<td>155 of 155 pass</td>
+</tr>
+<tr>
+<td>16 of the fork's rules removed, one at a time</td>
+<td>A test fails every time</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two of Core's suites switch on every script rule at once and expect ordinary old signatures to pass. Stage 3 refuses those by design. In these two suites
+its rule stays off, and our own suite covers it.</p>
+<h2 id="9-work-for-a-node">9. Work for a node</h2>
+<!-- table:fork_time -->
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Signature</th>
+<th>One check (µs)</th>
+<th>Checks in the worst block</th>
+<th>That block (s, one core)</th>
+<th>Bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Schnorr, today</td>
+<td>34</td>
+<td>80,000</td>
+<td>2.75</td>
+<td>the most BIP 342's budget allows</td>
+</tr>
+<tr>
+<td>SHRINCS, first signature of a key</td>
+<td>19</td>
+<td>7,285</td>
+<td>0.14</td>
+<td>one byte of block for each byte signed</td>
+</tr>
+<tr>
+<td>SHRINCS, 41st signature of a key</td>
+<td>22</td>
+<td>3,401</td>
+<td>0.07</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>SHRINCS, fallback</td>
+<td>119</td>
+<td>692</td>
+<td>0.08</td>
+<td>the same</td>
+</tr>
+</tbody>
+</table></div>
+<!-- /table -->
+
+<p><span class="claim"><span class="lbl measured">Measured</span></span> for one check, on one core of a server processor with SHA-256 instructions; <span class="claim"><span class="lbl estimate">Estimate</span></span> for the blocks. An everyday SHRINCS check took 19<!-- fig:f_first_us --> µs and a
+Schnorr check 34<!-- fig:f_schnorr_us --> µs. A processor without those instructions will be slower at SHRINCS. The signatures are typical ones. An attacker can look for some
+that take longer, but not by enough to reach today's worst block.</p>
+<p>What grows is the chain. A block full of everyday payments holds 3,457<!-- fig:f_per_block --> of them instead of 6,493<!-- fig:today_tx_per_block -->. Without larger blocks
+or a layer above, Bitcoin would carry about half of today's payments. That is the cost of this fork, and with any other scheme in section 3 it is higher.</p>
+<p><span class="claim"><span class="lbl gap">Gap</span></span> The list of seen keys is one more thing every node has to store. We have not measured it on mainnet's history. It has to be built from the first block, so
+an upgrading node has to read the whole chain once.</p>
+<h2 id="10-how-far-the-safety-goes">10. How far the safety goes</h2>
+<p><strong>Claim</strong><span class="claim"><span class="lbl conjectured">Conjectured</span></span> <em>After stage 3, moving a coin against its owner's will takes a break of SHA-256 or HMAC-SHA512, a SHRINCS forgery, a wallet that used one position twice, a secret that leaked outside the
+chain, or an owner's opened rescue kept out of blocks for a week.</em></p>
+<p>The argument: a coin in a new address needs a SHRINCS signature, and nothing else opens it. An old coin needs a rescue. A rescue needs a promise older than the
+first sight of the secret, and whoever made that promise knew the secret, or the hash of it, before the chain showed it.</p>
+<p>What it does not do:</p>
+<ul>
+<li><strong>SHRINCS is young.</strong> Its proof is in progress, and nobody has audited our code <span class="claim"><span class="lbl gap">Gap</span></span>.</li>
+<li><strong>A leaked key weakens the first kind of secret.</strong> If a wallet has given a public key or an xpub to a server, or signed a message with an unused address, the node cannot know. The
+  parent key still works, because an xpub does not reveal it.</li>
+<li><strong>Showing a parent key opens every address under it.</strong> All coins below it should move in the same transaction, or already be covered by older promises.
+  The run shows both the danger and the way out.</li>
+<li><strong>Censorship.</strong> If miners keep an opened rescue out for 1,008 blocks, a thief who saw it can make a promise too and compete.</li>
+<li><strong>A key shown as 32 bare bytes in a script</strong> is not on the list of seen keys, because any 32 bytes look alike.</li>
+<li><strong>Miners' choice.</strong> A promise and a rescue pay fees like any transaction. In a rush at stage 3 they will compete for space.</li>
+<li><strong>Lightning, silent payments, xpubs for watching, and merged signatures</strong> still need replacements of their own <span class="claim"><span class="lbl gap">Gap</span></span>.</li>
+<li><strong>Adoption.</strong> Code does not fork Bitcoin. Developers, miners, wallet makers and users would have to agree, and none has been asked.</li>
+</ul>
+<h2 id="11-beside-other-proposals">11. Beside other proposals</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Proposal</th>
+<th>What it gives</th>
+<th>What we take, and what is ours</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BIP 360, P2MR</td>
+<td>The address without a key</td>
+<td>Taken as it is</td>
+</tr>
+<tr>
+<td>BIP 361, legacy signature sunset</td>
+<td>A schedule in two phases</td>
+<td>Taken for stages 2 and 3. It names the parent key idea. We fill in a protocol and run it</td>
+</tr>
+<tr>
+<td>BIP 363, SHRINCS</td>
+<td>The signature</td>
+<td>Taken as it is. The opcode, the pieces and the rule about curves are ours</td>
+</tr>
+<tr>
+<td>BIPs pull request 2381</td>
+<td>An opcode for ML-DSA</td>
+<td>The other choice of section 3</td>
+</tr>
+<tr>
+<td>Lifeboat (Dryja)</td>
+<td>A promise in the open, a rescue after about 6 blocks, strong against censorship. Nodes index every promise</td>
+<td>The same two secrets. Our wait is far longer, and nodes index seen keys instead of promises</td>
+</tr>
+<tr>
+<td>DropKick (conduition)</td>
+<td>A promise anywhere in a block, one rescue for many coins, long waits. It counts on fees against censorship</td>
+<td>The same order of steps and the same two secrets. Our promise is an ordinary coin in a new address, and its age is checked against the list of seen keys</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="12-the-tesseract-layer-2">12. The Tesseract layer 2</h2>
+<p>Draft 0.2 of this paper described a layer 2: a vault of bitcoin that no key can spend, with 5,376 payments in one transaction. It still
+exists, and it is now optional. The fork makes Bitcoin itself quantum resistant and costs block space. The layer 2 could win some of that space back. It needs
+one more upgrade that this fork does not contain, <code>OP_CAT</code> (BIP 347).</p>
+<p>Its text is in <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/layer2-whitepaper.md"><code>docs/layer2-whitepaper.md</code></a>, together with the earlier study of block
+space, one-time keys and wallets.</p>
+<h2 id="13-claims-register">13. Claims register</h2>
+<div class="tally" role="img" aria-label="1 proven, 1 cited, 9 measured, 3 estimate, 1 conjectured, 5 gap"><span class="t-proven" style="flex:1" title="Proven: 1"></span><span class="t-cited" style="flex:1" title="Cited: 1"></span><span class="t-measured" style="flex:9" title="Measured: 9"></span><span class="t-estimate" style="flex:3" title="Estimate: 3"></span><span class="t-conjectured" style="flex:1" title="Conjectured: 1"></span><span class="t-gap" style="flex:5" title="Gap: 5"></span></div><div class="filters" role="group" aria-label="Filter claims by label"><button type="button" class="chip on" data-f="all" aria-pressed="true">All <span>20</span></button><button type="button" class="chip" data-f="proven" aria-pressed="false">Proven <span>1</span></button><button type="button" class="chip" data-f="cited" aria-pressed="false">Cited <span>1</span></button><button type="button" class="chip" data-f="measured" aria-pressed="false">Measured <span>9</span></button><button type="button" class="chip" data-f="estimate" aria-pressed="false">Estimate <span>3</span></button><button type="button" class="chip" data-f="conjectured" aria-pressed="false">Conjectured <span>1</span></button><button type="button" class="chip" data-f="gap" aria-pressed="false">Gap <span>5</span></button></div><div class="table-wrap"><table class="register tall" id="register">
 <thead>
 <tr>
 <th>#</th>
@@ -1611,81 +823,61 @@ know. Core's own script and transaction tests still pass on the patched code (63
 </tr>
 </thead>
 <tbody>
-<tr data-k="proven"><td class="num">B1</td><td>The model reproduces BIP 360's witness sizes (103 + 32m, 105 + 32m from m = 8, the 32/34-byte saving) and the standard input sizes (57.5, 68, 148 vB)</td><td><span class="lbl proven">Proven</span><span class="lbl-note">by test</span></td><td class="where"><code>tests/<wbr>test_<wbr>models.py</code></td></tr>
-<tr data-k="estimate"><td class="num">B2</td><td>A block holds ×1.9 (WOTS+ n=16) to ×28.7 (SLH-DSA-128f) fewer one-in, two-out payments than today</td><td><span class="lbl estimate">Estimate</span></td><td class="where">section 11.1, <code>model/<wbr>blockspace.py</code></td></tr>
-<tr data-k="measured"><td class="num">B3</td><td>A block full of post-quantum spends verifies faster than today's worst-case block</td><td><span class="lbl measured">Measured</span><span class="lbl-note">inputs, Estimate totals</span></td><td class="where">section 12</td></tr>
-<tr data-k="proven"><td class="num">B4</td><td>After k signatures, any digest dominating the per-chain minima can be signed</td><td><span class="lbl proven">Proven</span></td><td class="where">section 13</td></tr>
-<tr data-k="measured"><td class="num">B5</td><td>Two signatures from an n=16 WOTS+ key let anyone forge in a median of 2<sup>29.2</sup> attempts</td><td><span class="lbl measured">Measured</span></td><td class="where"><code>model/<wbr>wots_<wbr>reuse.py</code>, <code>results/<wbr>wots_<wbr>reuse.md</code></td></tr>
-<tr data-k="proven"><td class="num">B6</td><td>Fee bumping by re-signing with a one-time key is unsafe; CPFP, leaf trees or a stateless fallback are safe</td><td><span class="lbl proven">Proven</span><span class="lbl-note">from B4 for the unsafe part; Conjectured that the three options cover practice</span></td><td class="where">section 13</td></tr>
-<tr data-k="estimate"><td class="num">B7</td><td>Moving every output takes 65 to 226 days of full blocks</td><td><span class="lbl estimate">Estimate</span><span class="lbl-note">from a secondary UTXO count</span></td><td class="where">section 14.2</td></tr>
-<tr data-k="cited"><td class="num">B8</td><td>A stateless post-quantum opcode in P2MR must lift BIP 342's 520-byte element limit; the WOTS+ leaf splits its signature instead</td><td><span class="lbl cited">Cited</span><span class="lbl-note">BIP 342</span></td><td class="where">section 3</td></tr>
-<tr data-k="gap"><td class="num">B9</td><td>xpub derivation, key aggregation, Lightning revocation, silent payments and BIP 324 have no post-quantum drop-in</td><td><span class="lbl gap">Gap</span></td><td class="where">sections 2 and 15</td></tr>
-<tr data-k="cited"><td class="num">B10</td><td>Proof of work, txids and Merkle proofs need no change</td><td><span class="lbl cited">Cited</span></td><td class="where">Aggarwal et al. 2017</td></tr>
-<tr data-k="measured"><td class="num">B11</td><td>On a real Core 32.1 regtest node, P2TR measured exactly the model (66 B / 616 WU) and a WOTS+ leaf spend measured 636 B / 1,186 WU, exactly the corrected P2MR model (604 B, public seed and signature split included) plus the 32 extra Taproot control-block bytes</td><td><span class="lbl measured">Measured</span></td><td class="where">section 16, <code>results/<wbr>regtest_<wbr>pq.md</code></td></tr>
-<tr data-k="measured"><td class="num">B12</td><td>A forged WOTS+ spend is rejected by our validator and accepted by stock Core consensus; the signature check needs a soft fork</td><td><span class="lbl measured">Measured</span></td><td class="where">section 16, <code>experiment/<wbr>regtest_<wbr>pq.py</code></td></tr>
-<tr data-k="measured"><td class="num">B13</td><td>A wallet rolled back to a pre-signing snapshot cannot re-sign an anchored leaf (real regtest spend, then refusal); unavailable/wrong-key/unanchored-history fail closed and eight clones racing one leaf release one signature</td><td><span class="lbl measured">Measured</span></td><td class="where">section 16, <code>results/<wbr>regtest_<wbr>anchor.md</code>, <code>tests/<wbr>test_<wbr>anchor.py</code></td></tr>
-<tr data-k="gap"><td class="num">B14</td><td>A production anchor adapter (separate machine, TPM/HSM, witness) and non-exportable leaf keys</td><td><span class="lbl gap">Gap</span></td><td class="where">section 16</td></tr>
-<tr data-k="measured"><td class="num">B15</td><td>Patched Core v32.1 (regtest-only WOTS+ opcode): valid spend relays and confirms; forged, tampered, wrong-leaf, malformed and empty spends rejected by mempool and consensus; pre-activation stock behaviour unchanged (40/40 node checks, 539 C++/Python vector checks)</td><td><span class="lbl measured">Measured</span></td><td class="where">section 16, <code>core-patch/<wbr></code>, <code>results/<wbr>patched_<wbr>core.md</code></td></tr>
-<tr data-k="gap"><td class="num">B16</td><td>The deterministic 128-bit sighash compression has no per-signature randomizer (birthday bound if the seed is known pre-signing), chain starts are not bound to the public seed, and concrete multi-target bounds are owed</td><td><span class="lbl gap">Gap</span></td><td class="where"><code>docs/<wbr>crypto-review.md</code></td></tr>
-<tr data-k="proven"><td class="num">B17</td><td>A script that forces the signature <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo stretchy="false">&#x00028;</mo><mi>G</mi><mo>&#x0002C;</mo><msup><mi>e</mi><mi>&#x02032;</mi></msup><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow></math> accepts only the transaction it described; no secret is involved</td><td><span class="lbl proven">Proven</span></td><td class="where">section 5.1, Proposition 1</td></tr>
-<tr data-k="proven"><td class="num">B18</td><td>An output that passes the lineage check descends from the ledger's first transaction</td><td><span class="lbl proven">Proven</span></td><td class="where">section 5.3, Proposition 2</td></tr>
-<tr data-k="measured"><td class="num">B19</td><td>The layer 2 runs from deposit to withdrawal on a patched node: 35<!-- fig:l2_steps --> transactions relayed and mined, and a program that reads only blocks agreed at every step</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8, <code>results/<wbr>layer2.md</code></td></tr>
-<tr data-k="measured"><td class="num">B20</td><td>37<!-- fig:l2_refused --> rule-breaking transactions were refused by mempool and block; with any of 13 checks removed, the matching theft succeeds</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.2, <code>tests/<wbr>test_<wbr>layer2.py</code></td></tr>
-<tr data-k="measured"><td class="num">B21</td><td>The fraud script and the rules in Python agree on 1,500 random records, and of eight stories told about each of 500 more it accepts only the true result</td><td><span class="lbl measured">Measured</span></td><td class="where">section 6.2, <code>tests/<wbr>test_<wbr>layer2.py</code></td></tr>
-<tr data-k="measured"><td class="num">B22</td><td>A batch of 5,376 payments is one transaction of 25,728<!-- fig:l2_batch_vb --> vB</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.1, <code>results/<wbr>layer2.md</code></td></tr>
-<tr data-k="estimate"><td class="num">B23</td><td>A payment in a full batch takes 32<!-- fig:l2_vs_today --> times less block space than today's ordinary payment</td><td><span class="lbl estimate">Estimate</span><span class="lbl-note">from B22 and the model</span></td><td class="where">section 8.1</td></tr>
-<tr data-k="estimate"><td class="num">B24</td><td>One vault could carry about 27<!-- fig:l2_relay_s --> payments a second under today's relay rules, and 340<!-- fig:l2_pay_s --> if it filled every block</td><td><span class="lbl estimate">Estimate</span></td><td class="where">section 8.1</td></tr>
-<tr data-k="measured"><td class="num">B25</td><td>A user can post a batch and withdraw without the operator</td><td><span class="lbl measured">Measured</span></td><td class="where">section 6.5, <code>results/<wbr>layer2.md</code></td></tr>
-<tr data-k="conjectured"><td class="num">B26</td><td>Coins leave the vault only if their owner signed, under the four conditions of section 9.2</td><td><span class="lbl conjectured">Conjectured</span></td><td class="where">section 9.2</td></tr>
-<tr data-k="cited"><td class="num">B27</td><td>The design needs BIP 360 and BIP 347. Neither is active on Bitcoin</td><td><span class="lbl cited">Cited</span></td><td class="where">sections 3 and 4</td></tr>
-<tr data-k="measured"><td class="num">B28</td><td>The patched node follows both proposals in 39 of 39 cases, and without them anyone can take a P2MR coin with a miner's help</td><td><span class="lbl measured">Measured</span></td><td class="where">section 16, <code>results/<wbr>p2mr_<wbr>cat.md</code></td></tr>
-<tr data-k="gap"><td class="num">B29</td><td>Resistance to censorship, congestion and pinning around the challenge window</td><td><span class="lbl gap">Gap</span></td><td class="where">section 9.3</td></tr>
-<tr data-k="gap"><td class="num">B30</td><td>A reward nobody can copy, protection of the layer 2 wallet against old backups, a complete proof, and any outside review</td><td><span class="lbl gap">Gap</span></td><td class="where">sections 7 and 9</td></tr>
+<tr data-k="proven"><td class="num">F1</td><td>Every block the fork accepts is valid under today's rules</td><td><span class="lbl proven">Proven</span></td><td class="where">section 7, Proposition 1</td></tr>
+<tr data-k="measured"><td class="num">F2</td><td>An unmodified Core 32.1 node followed the chain through all three stages to the same coins</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.4, <code>results/<wbr>fork.md</code></td></tr>
+<tr data-k="measured"><td class="num">F3</td><td>The node's SHRINCS check agrees with the BIP authors' code on 15 signatures and 391 changed copies</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.1, <code>fork/<wbr>make_<wbr>vectors.py</code>, <code>shrincs_<wbr>tests.cpp</code> in the patch</td></tr>
+<tr data-k="measured"><td class="num">F4</td><td>An everyday payment takes 290<!-- fig:f_first_vb --> vB, and one with the fallback 1,604<!-- fig:f_fallback_vb --> vB</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.2, <code>results/<wbr>fork.md</code></td></tr>
+<tr data-k="estimate"><td class="num">F5</td><td>A block holds 3,457<!-- fig:f_per_block --> everyday payments, against 6,493<!-- fig:today_tx_per_block --> today and 931<!-- fig:mldsa44_tx_per_block --> with ML-DSA-44</td><td><span class="lbl estimate">Estimate</span></td><td class="where">section 3, <code>model/<wbr>fork.py</code></td></tr>
+<tr data-k="cited"><td class="num">F6</td><td>SHRINCS rests on SHA-256 alone and aims at NIST category 1</td><td><span class="lbl cited">Cited</span><span class="lbl-note">BIP 363</span></td><td class="where">section 3</td></tr>
+<tr data-k="measured"><td class="num">F7</td><td>21<!-- fig:f_refused --> attacks were refused by mempool and block</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.3, <code>results/<wbr>fork.md</code></td></tr>
+<tr data-k="measured"><td class="num">F8</td><td>Old coins of five kinds, a reused address and Taproot among them, were rescued on the node after stage 3</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.2, <code>results/<wbr>fork.md</code></td></tr>
+<tr data-k="measured"><td class="num">F9</td><td>A thief who has every old private key could not take a coin under rescue, in the four ways we tried</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.3, <code>fork/<wbr>regtest.py</code></td></tr>
+<tr data-k="conjectured"><td class="num">F10</td><td>After stage 3 a coin moves against its owner's will only in the cases section 10 names</td><td><span class="lbl conjectured">Conjectured</span></td><td class="where">section 10</td></tr>
+<tr data-k="measured"><td class="num">F11</td><td>Removing any one of 16 fork rules makes a test fail</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.4, <code>pqfork_<wbr>tests.cpp</code> in the patch</td></tr>
+<tr data-k="measured"><td class="num">F12</td><td>Bitcoin Core's 155 unit test suites pass on the patched code, with stage 3 left off in two of them</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.4</td></tr>
+<tr data-k="measured"><td class="num">F13</td><td>One everyday SHRINCS check took less time than one Schnorr check on our machine</td><td><span class="lbl measured">Measured</span></td><td class="where">section 9, <code>results/<wbr>fork_<wbr>bench.json</code></td></tr>
+<tr data-k="estimate"><td class="num">F14</td><td>A block full of SHRINCS checks takes less time than today's worst block</td><td><span class="lbl estimate">Estimate</span><span class="lbl-note">from F13</span></td><td class="where">section 9, <code>model/<wbr>fork.py</code></td></tr>
+<tr data-k="estimate"><td class="num">F15</td><td>Moving every coin fits in the time before stage 2, if it gets a quarter of each block</td><td><span class="lbl estimate">Estimate</span><span class="lbl-note">from a secondary count</span></td><td class="where">section 7, <code>model/<wbr>blockspace.py</code></td></tr>
+<tr data-k="gap"><td class="num">F16</td><td>P2PK coins with loose keys, and reused addresses without a seed, cannot be rescued</td><td><span class="lbl gap">Gap</span></td><td class="where">section 6.3</td></tr>
+<tr data-k="gap"><td class="num">F17</td><td>The list of seen keys has not been measured on mainnet's history</td><td><span class="lbl gap">Gap</span></td><td class="where">section 9</td></tr>
+<tr data-k="gap"><td class="num">F18</td><td>Lightning, silent payments, xpubs and merged signatures have no replacement here</td><td><span class="lbl gap">Gap</span></td><td class="where">section 10</td></tr>
+<tr data-k="gap"><td class="num">F19</td><td>A complete security proof of SHRINCS and of the rescue</td><td><span class="lbl gap">Gap</span></td><td class="where">section 10</td></tr>
+<tr data-k="gap"><td class="num">F20</td><td>Any review of the fork by someone outside the project</td><td><span class="lbl gap">Gap</span></td><td class="where">section 10</td></tr>
 </tbody>
 </table></div>
-<h2 id="18-what-comes-next">18. What comes next</h2>
+<h2 id="14-what-comes-next">14. What comes next</h2>
 <ol>
-<li><strong>A review by someone else.</strong> The contract, the patch and this paper have had one reader too few.</li>
-<li><strong>Rewards that cannot be copied</strong>, with a notice as in the Cardano version.</li>
-<li><strong>An anchor for the layer 2 wallet</strong>, so that an old backup cannot sign twice.</li>
-<li><strong>A congestion study</strong>: how many blocks an attacker has to buy to keep a challenge out, and what window
-   and bond follow from that.</li>
-<li><strong>A public test.</strong> Bitcoin Inquisition's signet runs <code>OP_CAT</code> but not P2MR. A signet of our own with both,
-   mined by us with test coins, would let others attack this.</li>
-<li><strong>A post-quantum signature opcode in P2MR leaves</strong>, SLH-DSA or ML-DSA, so that the sizes in section 11
-   become measured transactions.</li>
-<li><strong>An exposure scan</strong> of a node's UTXO set, to replace the secondary figures in section 14.1.</li>
-<li><strong>Pricing Kudinov–Nick parameter sets</strong> once we have reproduced their scripts.</li>
+<li><strong>A review by someone else</strong>, of the verifier, the rescue rule and this paper.</li>
+<li><strong>A public discussion.</strong> A fork that nobody discussed is only code. The bitcoindev mailing list is the place.</li>
+<li><strong>The list of seen keys on mainnet's history</strong>: its size, and the time to build it.</li>
+<li><strong>An exposure scan</strong> that also counts the coins no rescue can reach.</li>
+<li><strong>A signet</strong> with the three stages, so that others can attack them with test coins.</li>
+<li><strong>A wallet</strong> that stores its count safely and falls back when in doubt.</li>
+<li><strong>The vectors of BIP 363</strong>, once its authors publish them.</li>
 </ol>
 <h2 id="references">References</h2>
 <ul>
-<li>BIP 340, 341, 342 (Schnorr, Taproot, tapscript); BIP 141 (SegWit weight); BIP 324 (v2 transport);
-  BIP 352 (silent payments): <a href="https://github.com/bitcoin/bips">https://github.com/bitcoin/bips</a></li>
 <li>BIP 360, Pay-to-Merkle-Root, Draft v0.13.0: <a href="https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki">https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki</a></li>
 <li>BIP 361, Post Quantum Migration and Legacy Signature Sunset, Draft: <a href="https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki">https://github.com/bitcoin/bips/blob/master/bip-0361.mediawiki</a></li>
-<li>BIP 347, OP_CAT in Tapscript: <a href="https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki">https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki</a>. BIP 68, relative lock times.</li>
-<li>A. Poelstra. CAT and Schnorr Tricks I and II, 2021: <a href="https://blog.blockstream.com/cat-and-schnorr-tricks-i/">https://blog.blockstream.com/cat-and-schnorr-tricks-i/</a>, <a href="https://www.wpsoftware.net/andrew/blog/cat-and-schnorr-tricks-ii.html">https://www.wpsoftware.net/andrew/blog/cat-and-schnorr-tricks-ii.html</a></li>
-<li>J. Rubin. OP_CAT Makes Bitcoin Quantum Secure, 2021: <a href="https://mirror.b10c.me/lists/bitcoindev/CAD5xwhgzR8e5r1e4H-5EH2mSsE1V39dd06+TgYniFnXFSBqLxw@mail.gmail.com">https://mirror.b10c.me/lists/bitcoindev/CAD5xwhgzR8e5r1e4H-5EH2mSsE1V39dd06+TgYniFnXFSBqLxw@mail.gmail.com</a></li>
-<li>A. Levy. Quantum-Safe Bitcoin Transactions (QSB), StarkWare, 2026: <a href="https://github.com/avihu28/Quantum-Safe-Bitcoin-Transactions">https://github.com/avihu28/Quantum-Safe-Bitcoin-Transactions</a>. Costs as reported by The Block: <a href="https://www.theblock.co/post/396987/starkware-quantum-safe-bitcoin">https://www.theblock.co/post/396987/starkware-quantum-safe-bitcoin</a></li>
-<li>BIP 443, OP_CHECKCONTRACTVERIFY, Draft: <a href="https://github.com/bitcoin/bips/blob/master/bip-0443.mediawiki">https://github.com/bitcoin/bips/blob/master/bip-0443.mediawiki</a></li>
-<li>Bridging Bitcoin to Second Layers via BitVM2. USENIX Security 2026, ePrint 2025/1158: <a href="https://eprint.iacr.org/2025/1158">https://eprint.iacr.org/2025/1158</a></li>
-<li>D. J. Bernstein. Cost analysis of hash collisions: Will quantum computers make SHARCS obsolete? 2009: <a href="https://cr.yp.to/hash/collisioncost-20090823.pdf">https://cr.yp.to/hash/collisioncost-20090823.pdf</a>. Restated in 2017: <a href="https://blog.cr.yp.to/20171017-collisions.html">https://blog.cr.yp.to/20171017-collisions.html</a></li>
-<li>FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA), NIST, 2024. The Falcon specification, for FN-DSA.</li>
+<li>BIP 363, SHRINCS, Draft v0.2.0, and its reference code: <a href="https://github.com/SHRINCS/bips">https://github.com/SHRINCS/bips</a>. Its security analysis: <a href="https://github.com/SHRINCS/Security-Analysis">https://github.com/SHRINCS/Security-Analysis</a></li>
+<li>An opcode for ML-DSA, BIPs pull request 2381: <a href="https://github.com/bitcoin/bips/pull/2381">https://github.com/bitcoin/bips/pull/2381</a></li>
+<li>BIP 32 (key derivation); BIP 141 (weight); BIP 340, 341, 342 (Schnorr, Taproot, tapscript); BIP 347 (OP_CAT): <a href="https://github.com/bitcoin/bips">https://github.com/bitcoin/bips</a></li>
 <li>M. Kudinov, J. Nick. Hash-based Signature Schemes for Bitcoin. ePrint 2025/2203: <a href="https://eprint.iacr.org/2025/2203">https://eprint.iacr.org/2025/2203</a></li>
-<li>Lattice-based Signature Schemes for Bitcoin. ePrint 2026/1628: <a href="https://eprint.iacr.org/2026/1628">https://eprint.iacr.org/2026/1628</a></li>
-<li>conduition. OP_CAT Enables Winternitz Signatures. bitcoindev mailing list, June 2025: <a href="https://groups.google.com/g/bitcoindev/c/Zx_NMqZH65Y">https://groups.google.com/g/bitcoindev/c/Zx_NMqZH65Y</a></li>
+<li>FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA), NIST, 2024. The Falcon specification, for FN-DSA.</li>
+<li>conduition. DropKick, a minimal commit and reveal rescue protocol, August 2026: <a href="https://conduition.io/bitcoin/dropkick/">https://conduition.io/bitcoin/dropkick/</a>. We describe Lifeboat, by T. Dryja, as that page does.</li>
+<li>T. Dryja. Post-Quantum commit / reveal Fawkescoin variant as a soft fork. bitcoindev mailing list: <a href="https://groups.google.com/g/bitcoindev/c/LpWOcXMcvk8/m/YEiH-kTHAwAJ">https://groups.google.com/g/bitcoindev/c/LpWOcXMcvk8/m/YEiH-kTHAwAJ</a></li>
 <li>D. Aggarwal, G. Brennen, T. Lee, M. Santha, M. Tomamichel. Quantum attacks on Bitcoin, and how to protect against them. arXiv:1710.10377: <a href="https://arxiv.org/abs/1710.10377">https://arxiv.org/abs/1710.10377</a></li>
 <li>Bitcoin Years, quantum exposure tracker: <a href="https://bitcoinyears.com/quantum/">https://bitcoinyears.com/quantum/</a></li>
 <li>Making Bitcoin and elliptic-curve assets quantum-safe: a migration roadmap. Delving Bitcoin: <a href="https://delvingbitcoin.org/t/making-bitcoin-and-elliptic-curve-assets-quantum-safe-a-comprehensive-migration-roadmap/3266">https://delvingbitcoin.org/t/making-bitcoin-and-elliptic-curve-assets-quantum-safe-a-comprehensive-migration-roadmap/3266</a></li>
 <li>ByKaranteli, quantum exposure dashboard: <a href="https://bykaranteli.com/quantum">https://bykaranteli.com/quantum</a></li>
-<li>Tesseract white paper and benchmarks: <a href="https://github.com/Kshot3000/Tesseract">https://github.com/Kshot3000/Tesseract</a></li>
+<li>Tesseract, the consensus design and the layer 2 for Cardano and Midnight: <a href="https://github.com/Kshot3000/Tesseract">https://github.com/Kshot3000/Tesseract</a></li>
 </ul>
     <section class="cite" id="cite" aria-labelledby="cite-h">
       <h2 id="cite-h">Cite this draft</h2>
       <pre><code>@misc{tesseractbitcoin2026,
-  title  = {Tesseract for Bitcoin: a post-quantum layer 2 with no key to steal},
+  title  = {Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant},
   author = {{Tesseract contributors}},
-  note   = {White paper, draft 0.2. Research prototype, not audited},
+  note   = {White paper, draft 0.3. Research prototype, not audited},
   year   = {2026},
   url    = {https://github.com/Kshot3000/Tesseract-on-Bitcoin}
 }</code></pre>
@@ -1698,7 +890,7 @@ know. Core's own script and transaction tests still pass on the patched code (63
 <footer class="foot">
   <div class="foot-in">
     <p><b>Tesseract for Bitcoin</b> is a research prototype. Not audited, not for real coins, and not a proposal from the Bitcoin project.</p>
-    <p><a href="https://tesseract.kshot.tech/">Project site</a> &middot; <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin">Repository</a> &middot; <a href="tesseract-bitcoin-whitepaper-draft-0.2.pdf">PDF</a> &middot; <a href="#top">Back to top</a></p>
+    <p><a href="https://tesseract.kshot.tech/">Project site</a> &middot; <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin">Repository</a> &middot; <a href="tesseract-bitcoin-whitepaper-draft-0.3.pdf">PDF</a> &middot; <a href="#top">Back to top</a></p>
   </div>
 </footer>
 <script src="paper.js?v=1" defer></script>

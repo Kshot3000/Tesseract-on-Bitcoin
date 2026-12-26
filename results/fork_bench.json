@@ -1,0 +1,9 @@
+{
+ "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+ "sha256": "x86_shani(1way;2way)",
+ "first": 18.8725,
+ "ninth": 19.4495,
+ "depth_40": 21.9181,
+ "fallback": 119.365,
+ "schnorr": 34.4107
+}

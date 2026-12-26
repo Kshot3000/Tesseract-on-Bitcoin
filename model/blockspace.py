@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Block-space model for post-quantum Bitcoin spends.
 
-Every number in docs/whitepaper.md's tables comes from this file. It only
+Every number in docs/layer2-whitepaper.md's block-space tables comes from this file. It only
 does arithmetic on sizes fixed by standards (BIP 141, 341, 342, 360; FIPS 204,
 205; the Falcon specification) and on timings measured in the Tesseract repo.
 Nothing here is measured on a Bitcoin node.

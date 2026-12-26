@@ -1,7 +1,7 @@
 # The layer 2 on Bitcoin
 
 What the code in `l2/` does and how to run it. The reasons and the results are in the
-[white paper](whitepaper.md), sections 4 to 10.
+[layer 2 paper](layer2-whitepaper.md), sections 4 to 10.
 
 **Regtest and test coins only.** The vault needs BIP 360 (P2MR) and BIP 347 (`OP_CAT`). Neither is
 active on Bitcoin. Until both are, anyone can take a coin sent to an output like this one with the help of a miner.

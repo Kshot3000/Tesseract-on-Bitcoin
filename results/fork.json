@@ -1,0 +1,275 @@
+{
+ "node": "Satoshi:32.1.0",
+ "height": 2191,
+ "steps": [
+  {
+   "label": "everyday payment, first signature",
+   "height": 130,
+   "weight": 1157,
+   "vsize": 290,
+   "witness": [
+    607
+   ]
+  },
+  {
+   "label": "everyday payment, second signature of the key",
+   "height": 131,
+   "weight": 1173,
+   "vsize": 294,
+   "witness": [
+    623
+   ]
+  },
+  {
+   "label": "signature that names hash type ALL",
+   "height": 132,
+   "weight": 1189,
+   "vsize": 298,
+   "witness": [
+    639
+   ]
+  },
+  {
+   "label": "fallback payment, no memory needed",
+   "height": 133,
+   "weight": 6416,
+   "vsize": 1604,
+   "witness": [
+    5866
+   ]
+  },
+  {
+   "label": "2-of-3",
+   "height": 134,
+   "weight": 1883,
+   "vsize": 471,
+   "witness": [
+    1333
+   ]
+  },
+  {
+   "label": "curve and SHRINCS together",
+   "height": 135,
+   "weight": 1288,
+   "vsize": 322,
+   "witness": [
+    738
+   ]
+  },
+  {
+   "label": "old coin moved to a new address in time",
+   "height": 150,
+   "weight": 485,
+   "vsize": 122,
+   "witness": [
+    107
+   ]
+  },
+  {
+   "label": "five promises in one transaction",
+   "height": 170,
+   "weight": 1243,
+   "vsize": 311,
+   "witness": [
+    5
+   ]
+  },
+  {
+   "label": "thief copies the secret into a promise of its own",
+   "height": 1178,
+   "weight": 555,
+   "vsize": 139,
+   "witness": [
+    5
+   ]
+  },
+  {
+   "label": "rescue of P2PKH, P2SH-P2WPKH, P2WPKH and P2WSH 2-of-2",
+   "height": 1179,
+   "weight": 2757,
+   "vsize": 690,
+   "witness": [
+    774,
+    1,
+    107,
+    107,
+    218
+   ]
+  },
+  {
+   "label": "rescue of a reused address with the seed's parent key",
+   "height": 1180,
+   "weight": 1389,
+   "vsize": 348,
+   "witness": [
+    740,
+    107
+   ]
+  },
+  {
+   "label": "rescue of a Taproot coin with the seed's parent key",
+   "height": 1181,
+   "weight": 1364,
+   "vsize": 341,
+   "witness": [
+    756,
+    66
+   ]
+  },
+  {
+   "label": "thief promises the parent key after seeing it",
+   "height": 1182,
+   "weight": 555,
+   "vsize": 139,
+   "witness": [
+    5
+   ]
+  },
+  {
+   "label": "owner's older promise still saves the coin left behind",
+   "height": 2191,
+   "weight": 1421,
+   "vsize": 356,
+   "witness": [
+    772,
+    107
+   ]
+  }
+ ],
+ "refused": [
+  {
+   "label": "signed with another SHRINCS key",
+   "height": 130,
+   "mempool": "Invalid SHRINCS signature",
+   "block": "Invalid SHRINCS signature"
+  },
+  {
+   "label": "payment sent to someone else after signing",
+   "height": 130,
+   "mempool": "Invalid SHRINCS signature",
+   "block": "Invalid SHRINCS signature"
+  },
+  {
+   "label": "signature copied to another coin of the same key",
+   "height": 130,
+   "mempool": "Invalid SHRINCS signature",
+   "block": "Invalid SHRINCS signature"
+  },
+  {
+   "label": "one bit of the signature changed",
+   "height": 130,
+   "mempool": "Invalid SHRINCS signature",
+   "block": "Invalid SHRINCS signature"
+  },
+  {
+   "label": "signature cut into other pieces",
+   "height": 130,
+   "mempool": "Malformed SHRINCS signature or public key",
+   "block": "Malformed SHRINCS signature or public key"
+  },
+  {
+   "label": "a piece missing",
+   "height": 130,
+   "mempool": "Operation not valid with the current stack size",
+   "block": "Operation not valid with the current stack size"
+  },
+  {
+   "label": "a piece too many",
+   "height": 130,
+   "mempool": "Stack size must be exactly one after execution",
+   "block": "Stack size must be exactly one after execution"
+  },
+  {
+   "label": "undefined hash type",
+   "height": 130,
+   "mempool": "Invalid SHRINCS signature",
+   "block": "Invalid SHRINCS signature"
+  },
+  {
+   "label": "no signature",
+   "height": 130,
+   "mempool": "Script evaluated without error but finished with a false/empty top stack element",
+   "block": "Script evaluated without error but finished with a false/empty top stack element"
+  },
+  {
+   "label": "2-of-3 with one signature",
+   "height": 134,
+   "mempool": "Script evaluated without error but finished with a false/empty top stack element",
+   "block": "Script evaluated without error but finished with a false/empty top stack element"
+  },
+  {
+   "label": "curve and SHRINCS, only the curve signs",
+   "height": 135,
+   "mempool": "Script evaluated without error but finished with a false/empty top stack element",
+   "block": "Script evaluated without error but finished with a false/empty top stack element"
+  },
+  {
+   "label": "curve and SHRINCS, only SHRINCS signs",
+   "height": 135,
+   "mempool": "Script failed an OP_CHECKSIGVERIFY operation",
+   "block": "Script failed an OP_CHECKSIGVERIFY operation"
+  },
+  {
+   "label": "one signature checked twice for the price of one",
+   "height": 136,
+   "mempool": "Too much signature validation relative to witness weight",
+   "block": "Too much signature validation relative to witness weight"
+  },
+  {
+   "label": "curve key alone in a new address",
+   "height": 137,
+   "mempool": "P2MR spend signed with elliptic curves alone",
+   "block": "P2MR spend signed with elliptic curves alone"
+  },
+  {
+   "label": "old coin to an old address",
+   "height": 150,
+   "mempool": "bad-txns-vout-quantum-vulnerable",
+   "block": "bad-txns-vout-quantum-vulnerable"
+  },
+  {
+   "label": "old coin with its curve signature alone",
+   "height": 170,
+   "mempool": "Elliptic curve signature without a quantum-safe rescue",
+   "block": "Elliptic curve signature without a quantum-safe rescue"
+  },
+  {
+   "label": "rescue one block too early",
+   "height": 1177,
+   "mempool": "bad-txns-rescue-immature",
+   "block": "bad-txns-rescue-immature"
+  },
+  {
+   "label": "thief rewrites the rescue and signs with the old keys",
+   "height": 1178,
+   "mempool": "Invalid SHRINCS signature",
+   "block": "Invalid SHRINCS signature"
+  },
+  {
+   "label": "thief opens the copied promise at once",
+   "height": 1179,
+   "mempool": "bad-txns-rescue-immature",
+   "block": "bad-txns-rescue-immature"
+  },
+  {
+   "label": "reused address, thief's hash promise",
+   "height": 1180,
+   "mempool": "bad-txns-rescue-seen",
+   "block": "bad-txns-rescue-seen"
+  },
+  {
+   "label": "thief opens that promise after the full wait",
+   "height": 2191,
+   "mempool": "bad-txns-rescue-seen",
+   "block": "bad-txns-rescue-seen"
+  }
+ ],
+ "checks": [
+  "a mining reward to an old address is refused",
+  "an unmodified Core 32.1 node has the same tip and the same coins",
+  "undoing 2,047 blocks and replaying them gives the same coins",
+  "a restart keeps the tip and the coins",
+  "a new upgraded node that checks every signature from the first block agrees",
+  "verifychain at the deepest level passes"
+ ]
+}

@@ -23,7 +23,7 @@ import markdown
 from latex2mathml.converter import convert as tex_to_mathml
 
 import paper_figures
-from paper_figures import layer2
+from paper_figures import fork
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "whitepaper.md"
@@ -131,7 +131,7 @@ def breaks(cell):
     return re.sub(r"(?<!<)([/_])", r"\1<wbr>", cell)
 
 
-def style_claim_register(body, heading_id="17-claims-register"):
+def style_claim_register(body, heading_id="13-claims-register"):
     """Label cells of the claim register become pills; returns (body, counts)."""
     counts = {k: 0 for k in LABELS}
     m = re.search(rf'(<h2 id="{heading_id}">.*?</h2>\s*<table>)(.*?)(</table>)', body, re.S)
@@ -275,16 +275,16 @@ def main():
     stated = re.search(r"\| Labelled claims \| \d+ \| (\d+) \|", src).group(1)
     if int(stated) != total:
         sys.exit(f"the page of changes says {stated} claims, the register has {total}")
-    n = layer2.figures()
+    n = fork.figures()
     stats = [
-        ("5,376", "payments in one Bitcoin transaction, on a patched test node", "#81-block-space-for-a-payment"),
-        ("0", "keys that can spend the vault", "#51-reading-its-own-transaction"),
-        (n["l2_refused"], "attempts to break the rules, all refused", "#82-what-was-tried-against-it"),
-        ("2", "Bitcoin upgrades it still waits for", "#93-what-it-does-not-do"),
+        (n["f_first_ratio"] + "×", "the size of today's payment, with a quantum-safe signature", "#3-why-hashes-and-not-ml-dsa"),
+        ("3", "stages, one soft fork, no new coin", "#7-one-soft-fork-in-three-stages"),
+        (n["f_refused"], "attacks tried on our test nodes, all refused", "#83-what-was-tried-against-it"),
+        ("155", "of Bitcoin Core's test suites, all passing", "#84-the-chain-as-a-whole"),
     ]
     page = TEMPLATE.format(
         title=html.escape(title),
-        h1=html.escape(title).replace("post-quantum", "post&#8209;quantum").replace(": ", ":<br>", 1).replace("layer 2 with", "layer&nbsp;2<br>with"),
+        h1=html.escape(title).replace(": ", ":<br>", 1).replace("quantum resistant", "quantum&nbsp;resistant"),
         desc=html.escape(DESC),
         repo=REPO, project=PROJECT, version=version, date=html.escape(date), status=html.escape(status),
         since=html.escape(since), ledger=ledger, abstract=markdown.markdown(abstract), toc=toc_html(tokens), body=body,
@@ -306,8 +306,8 @@ def main():
     print(f"wrote {OUT.relative_to(ROOT)}: draft {version}, {total} claims {counts}, about {round(words / 230)} min")
 
 
-DESC = ("Draft 0.2 of the Tesseract for Bitcoin white paper: a post-quantum layer 2 whose vault no key can spend, "
-        "run on a patched Bitcoin Core test node. Research only: not audited, and not possible on Bitcoin today.")
+DESC = ("Draft 0.3 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum "
+        "resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.")
 
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
@@ -359,8 +359,8 @@ TEMPLATE = """<!DOCTYPE html>
   <div class="cover-text">
     <p class="kicker"><span>White paper</span><span>Draft {version}</span><span>{date}</span></p>
     <h1>{h1}</h1>
-    <p class="dek">Payments signed with hashes alone, settled in batches by a vault that only its scripts can open. It runs from deposit to withdrawal on a patched Bitcoin node.</p>
-    <p class="status"><b>Research prototype, not audited.</b> It cannot run on Bitcoin today. It needs two proposed upgrades, BIP 360 and OP_CAT, and neither has an activation date. Test coins only.</p>
+    <p class="dek">A soft fork in three stages: a new address that only hashes protect, an end to new exposure, and a rescue for old coins. It runs on patched Bitcoin Core nodes.</p>
+    <p class="status"><b>Research prototype, not audited.</b> Bitcoin has not adopted it, and only its users can. It runs on a private test network with test coins only.</p>
     <div class="cover-cta">
       <a class="btn primary" href="#abstract">Read the paper <span aria-hidden="true">&darr;</span></a>
       <a class="btn" href="{pdf}">Download PDF</a>
