@@ -180,7 +180,8 @@ async function finish() {
     pact.attach(at, answer.ots);
     show();
     if (at.blocks.length) return say('finish-say', `Finished. Saved as ${saveRecord(at.record)}. This file replaces the old one, so keep copies of it.`, 'good');
-    say('finish-say', answer.reached ? 'Not in a block yet. Try again in a few hours. Your old file is still good.' : 'No timestamp server could be reached. Try again later. Your old file is still good.', answer.reached ? '' : 'bad');
+    // The servers answer "not yet" with a 404 that a browser may not read, so it looks like no answer at all.
+    say('finish-say', answer.reached ? 'Not in a block yet. Try again in a few hours. Your old file is still good.' : 'Not in a block yet, or the timestamp servers are not answering. Try again in a few hours. Your old file is still good.');
   } catch (e) { if (opened === at) say('finish-say', e.message, 'bad'); } finally { button.disabled = false; }
 }
 
