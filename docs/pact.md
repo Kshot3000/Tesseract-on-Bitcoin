@@ -86,7 +86,9 @@ and nothing else, and it sends them only the commitment. It works for single-key
 It writes a recovery file, JSON with these fields: `format` (`PACT/v1 recovery`), `network`, `scriptPubKey`, `salt`, `message`,
 `proofKind` (`signmessage`, `bip322-simple` or `bip322-full`), `proof`, `commitment`, and `ots`, the timestamp in Base64. `fork/pact.py` reads the same file.
 
-The page was tested with stand-ins for the timestamp servers. It has not been run against the live ones from our test machine.
+The page was tested with stand-ins for the timestamp servers. On 31 December 2026 a browser on tesseract.kshot.tech sent a random hash to the live ones:
+three of the four took it (`ots.btc.catallaxy.com` did not answer the browser), and two calendars returned finished timestamps for old hashes. While a hash waits for its block, their
+answer cannot be read by a browser, so the page cannot tell "not yet" from "no answer".
 
 ## Files
 

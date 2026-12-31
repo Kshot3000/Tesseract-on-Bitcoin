@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GiZY3BWS8oVICaZPz+OPpPDwXXkVf8kNrXpeDDCjt58='; style-src 'sha256-Ik4LE6wWkZ5peWpLUmTenNmi84M7V2QDPiBvd7fnzyQ='; font-src data:; img-src data:; connect-src https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com https://*.calendar.opentimestamps.org https://*.calendar.eternitywall.com https://*.calendar.catallaxy.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-p9zkhXIp151qGZFGmGXJ3FsjCPExk6g2aA3mCvj4D9w='; style-src 'sha256-Ik4LE6wWkZ5peWpLUmTenNmi84M7V2QDPiBvd7fnzyQ='; font-src data:; img-src data:; connect-src https://a.pool.opentimestamps.org https://b.pool.opentimestamps.org https://a.pool.eternitywall.com https://ots.btc.catallaxy.com https://*.calendar.opentimestamps.org https://*.calendar.eternitywall.com https://*.calendar.catallaxy.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Tesseract PACT: prove your bitcoin is yours before quantum computers</title>
@@ -5020,7 +5020,7 @@ footer{border-top:1px solid var(--rule);padding-block:24px 48px;color:var(--mute
       attach(at, answer.ots);
       show();
       if (at.blocks.length) return say("finish-say", `Finished. Saved as ${saveRecord(at.record)}. This file replaces the old one, so keep copies of it.`, "good");
-      say("finish-say", answer.reached ? "Not in a block yet. Try again in a few hours. Your old file is still good." : "No timestamp server could be reached. Try again later. Your old file is still good.", answer.reached ? "" : "bad");
+      say("finish-say", answer.reached ? "Not in a block yet. Try again in a few hours. Your old file is still good." : "Not in a block yet, or the timestamp servers are not answering. Try again in a few hours. Your old file is still good.");
     } catch (e) {
       if (opened === at) say("finish-say", e.message, "bad");
     } finally {

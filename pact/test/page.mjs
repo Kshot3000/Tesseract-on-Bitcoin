@@ -37,7 +37,7 @@ async function open(options) {
       if (!up) return r.abort();
       return r.fulfill({ headers: cors, body: body({ marks: [], steps: [{ op: 0x08, data: null, to: { marks: [{ tag: '83dfe30d2ef90c8e', payload: concat([uri.length], ascii(uri)) }], steps: [] } }] }) });
     }
-    if (url.startsWith(`${uri}/timestamp/`)) return mined ? r.fulfill({ headers: cors, body: body(tail) }) : r.fulfill({ status: 404, headers: cors, body: 'Pending' });
+    if (url.startsWith(`${uri}/timestamp/`)) return mined ? r.fulfill({ headers: cors, body: body(tail) }) : r.fulfill({ status: 404, body: 'Pending' }) /* the live servers leave out the CORS header here */;
     other.push(url);
     return r.abort();
   });
