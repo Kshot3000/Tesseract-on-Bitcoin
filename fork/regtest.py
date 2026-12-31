@@ -364,13 +364,14 @@ def scenario(run, nodes):
     # Reused address: a hash proves nothing, the seed does.
     run.no("reused address, thief's hash promise", rescue([(p_thief, leaves[4], w.hash_secret(loose["pub"]), b"")], [loose["coin"]], address(A), 2000, thief), "rescue-seen")
     # (sign with the wallet: the wallet stands in for a quantum computer that has the key)
-    tx = run.ok("rescue of a reused address with the seed's parent key", rescue([(p_seed, leaves[1], seed_secret, reused["hint"])], [reused["coin"]], address(A), 2000))
-    run.ok("rescue of a Taproot coin with the seed's parent key", rescue([(p_tap, leaves[2], tap_secret, old["P2TR"]["hint"])], [old["P2TR"]["coin"]], address(A), 2000))
-    # The parent key is public now, and one coin under it was left behind.
+    opened = rescue([(p_seed, leaves[1], seed_secret, reused["hint"])], [reused["coin"]], address(A), 2000)
+    # The parent key is public once this is sent. A thief is quick, and one coin under that key stays behind.
     change = out(late, 1)
     f = ForkTx([(*change[:2], 0xFFFFFFFD)], [(each, address(w.promise(seed_secret, thief.public))), (change[2] - each - 1000, OPEN)])
     f.wit[0] = [TRUE, w.CONTROL]
-    run.ok("thief promises the parent key after seeing it", f)
+    run.ok("thief sees the parent key in the mempool and gets its own promise mined first", f)
+    tx = run.ok("rescue of a reused address with the seed's parent key", opened)
+    run.ok("rescue of a Taproot coin with the seed's parent key", rescue([(p_tap, leaves[2], tap_secret, old["P2TR"]["hint"])], [old["P2TR"]["coin"]], address(A), 2000))
     run.mine(DELAY)
     run.no("thief opens that promise after the full wait",
            rescue([(out(f), w.promise(seed_secret, thief.public), seed_secret, left["hint"])], [left["coin"]], address(A), 2000, thief), "rescue-seen")

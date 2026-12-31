@@ -1,0 +1,135 @@
+{
+ "node": "Satoshi:32.1.0",
+ "height": 2189,
+ "stamped": 114,
+ "annex": {
+  "P2PK, a coin from 2009": 453,
+  "P2WPKH, reused": 450,
+  "P2TR": 421,
+  "P2WSH 2-of-2, reused": 573
+ },
+ "steps": [
+  {
+   "label": "seven promises in one transaction",
+   "height": 170,
+   "weight": 1587,
+   "vsize": 397,
+   "witness": [
+    5
+   ]
+  },
+  {
+   "label": "thief copies the salt into a promise of its own",
+   "height": 1178,
+   "weight": 555,
+   "vsize": 139,
+   "witness": [
+    5
+   ]
+  },
+  {
+   "label": "rescue of a 2009 coin with a PACT",
+   "height": 1179,
+   "weight": 1965,
+   "vsize": 492,
+   "witness": [
+    1134,
+    1
+   ]
+  },
+  {
+   "label": "rescue of a reused address, a Taproot coin and a reused multisig, three PACTs at once",
+   "height": 1180,
+   "weight": 5413,
+   "vsize": 1354,
+   "witness": [
+    1227,
+    1214,
+    1383,
+    107,
+    66,
+    218
+   ]
+  },
+  {
+   "label": "owner's spare promise saves the 2009 coin left behind",
+   "height": 2189,
+   "weight": 2110,
+   "vsize": 528,
+   "witness": [
+    1279,
+    1
+   ]
+  }
+ ],
+ "refused": [
+  {
+   "label": "a 2009 coin with its curve signature alone",
+   "height": 170,
+   "mempool": "Elliptic curve signature without a quantum-safe rescue",
+   "block": "Elliptic curve signature without a quantum-safe rescue"
+  },
+  {
+   "label": "rescue one block too early",
+   "height": 1177,
+   "mempool": "bad-txns-rescue-immature",
+   "block": "bad-txns-rescue-immature"
+  },
+  {
+   "label": "no opening",
+   "height": 1178,
+   "mempool": "bad-txns-rescue-pact",
+   "block": "bad-txns-rescue-pact"
+  },
+  {
+   "label": "opening that names another block",
+   "height": 1178,
+   "mempool": "bad-txns-rescue-pact",
+   "block": "bad-txns-rescue-pact"
+  },
+  {
+   "label": "signature changed after the timestamp",
+   "height": 1178,
+   "mempool": "bad-txns-rescue-pact",
+   "block": "bad-txns-rescue-pact"
+  },
+  {
+   "label": "the opening of one address for another address",
+   "height": 1178,
+   "mempool": "Elliptic curve signature without a quantum-safe rescue",
+   "block": "Elliptic curve signature without a quantum-safe rescue"
+  },
+  {
+   "label": "PACT that was timestamped after the cutoff",
+   "height": 1178,
+   "mempool": "bad-txns-rescue-pact",
+   "block": "bad-txns-rescue-pact"
+  },
+  {
+   "label": "thief rewrites the rescue and signs with the old key",
+   "height": 1178,
+   "mempool": "Invalid SHRINCS signature",
+   "block": "Invalid SHRINCS signature"
+  },
+  {
+   "label": "thief opens the copied promise at once",
+   "height": 1179,
+   "mempool": "bad-txns-rescue-immature",
+   "block": "bad-txns-rescue-immature"
+  },
+  {
+   "label": "thief opens the copied promise after the full wait",
+   "height": 2189,
+   "mempool": "bad-txns-rescue-seen",
+   "block": "bad-txns-rescue-seen"
+  }
+ ],
+ "checks": [
+  "block 114 timestamps four PACTs with one 32-byte hash, and shows none of the addresses",
+  "an unmodified Core 32.1 node has the same tip and the same coins",
+  "undoing 2,045 blocks and replaying them gives the same coins",
+  "a restart keeps the tip and the coins",
+  "a new upgraded node that checks every signature from the first block agrees",
+  "verifychain at the deepest level passes"
+ ]
+}

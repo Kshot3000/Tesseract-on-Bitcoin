@@ -1,19 +1,17 @@
 # Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant
 
-White paper, draft 0.3, 26 December 2026. Research prototype, not audited. The fork runs on private
+White paper, draft 0.4, 31 December 2026. Research prototype, not audited. The fork runs on private
 test nodes with test coins only. It is a proposal. Bitcoin has not adopted it, and only its users can.
 
-## Since draft 0.2
+## Since draft 0.3
 
-| What | In draft 0.2 | In draft 0.3 | Where |
+| What | In draft 0.3 | In draft 0.4 | Where |
 |---|---|---|---|
-| What is proposed | A layer 2 beside Bitcoin | A fork of Bitcoin itself | [Section 7](#7-one-soft-fork-in-three-stages) |
-| Ordinary bitcoin becomes quantum resistant | No | Yes, once it moves to a new address | [Section 4](#4-stage-1-a-new-kind-of-address) |
-| Signature | One-time WOTS+, for the layer 2 | SHRINCS, hashes only, reusable | [Section 3](#3-why-hashes-and-not-ml-dsa) |
-| Old coins once quantum computers exist | No answer | A rescue for most, a freeze for the rest | [Section 6](#6-stage-3-old-signatures-stop-being-enough) |
-| Bitcoin Core's own unit tests on our code | Not run | All 155 suites pass | [Section 8](#8-what-ran) |
-| Checked against code by other people | No | The BIP 363 authors' signer | [Section 8.1](#81-the-signature-check) |
-| Labelled claims | 30 | 20 | [Section 13](#13-claims-register) |
+| Coins on bare public keys, and reused loose keys | Frozen at stage 3 | Rescued, if the owner made a dated proof in time | [Section 6.4](#64-a-dated-proof-for-keys-that-were-never-secret) |
+| Something an owner can do today | Nothing | Make that proof, with their own wallet | [Section 6.4](#64-a-dated-proof-for-keys-that-were-never-secret) |
+| Age of a promise | Older than the first sight of its secret | 1,008 blocks older. The old rule had a hole | [Section 6.1](#61-promise-wait-open) |
+| Bitcoin Core's own unit tests on our code | All 155 suites pass | All 156 suites pass | [Section 8](#8-what-ran) |
+| Labelled claims | 20 | 23 | [Section 13](#13-claims-register) |
 | Works on Bitcoin mainnet | No | No | [Section 10](#10-how-far-the-safety-goes) |
 
 ## Abstract
@@ -37,8 +35,8 @@ and 21<!-- fig:f_refused --> attacks were refused by the mempool and again insid
 upgraded chain through all three stages to the same block and the same set of coins.
 
 **What stands between this and real bitcoin.** SHRINCS is a draft and its security proof is unfinished. Nobody
-outside the project has reviewed our code. Some old coins cannot prove their owner in any quantum-safe way, and stage 3
-freezes those rather than leave them to a thief. Whether to do that is for Bitcoin's users to decide.
+outside the project has reviewed our code. Old coins whose public key was never a secret need a proof that their owner dated before
+quantum computers exist. Stage 3 freezes those that have none, rather than leave them to a thief. Whether to do that is for Bitcoin's users to decide.
 
 ## 1. How to read this paper
 
@@ -53,8 +51,8 @@ The labels are Tesseract's. Every claim carries one:
 | **[Conjectured]** | We believe it and give an argument, but no complete proof exists. |
 | **[Gap]** | A known missing piece. |
 
-The numbers about the fork come from one run of `fork/regtest.py`, kept in `results/fork.json`, and from
-`fork/bench.py`. `scripts/check_paper.py` runs in CI and fails if a table or a marked figure here differs from them.
+The numbers about the fork come from one run of `fork/regtest.py`, kept in `results/fork.json`, one of `fork/regtest_pact.py`,
+kept in `results/pact.json`, and from `fork/bench.py`. `scripts/check_paper.py` runs in CI and fails if a table or a marked figure here differs from them.
 Sizes are in bytes (B), transaction weight in weight units (WU), and virtual size in vbytes (vB, a quarter of a
 weight unit). A block holds 4,000,000 WU. The exact rules are in [`docs/fork.md`](https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/fork.md).
 
@@ -162,9 +160,12 @@ such a rescue for its Phase B and leaves the protocol open. It already names the
 
 <!-- figure:rescue -->
 
-The node checks one more thing. The promise must be *older than the block in which the chain first showed what the secret rests on*. For that
+The node checks one more thing. The promise must be *1,008 blocks older than the block in which the chain first showed what the secret rests on*. For that
 every node keeps a list of the public keys and scripts it has seen, with the height of the first time. A thief learns the secret when it is shown,
 and by then the time to promise is over.
+
+Draft 0.3 only asked for a promise that was *older*. That was not enough. A rescue shows its secret when it is sent, before it is mined. A quick thief could
+promise the same secret and be mined first, wait a week, and take any coin the owner had left under it. The test of section 6.4 found this, and both runs now try it.
 
 ### 6.2 Which secrets count
 
@@ -184,13 +185,36 @@ down. A quantum computer that has broken a key at the bottom still cannot climb.
 | P2SH, P2WSH, such as a multisig, never spent from | Yes. The script is the secret, as long as at least one of its keys was never shown |
 | Reused address from a seed wallet | Yes, with the parent key |
 | Taproot from a seed wallet | Yes, with the parent key |
-| P2PK coins of the first years, with loose keys | **No.** Nothing but the key ever proved who owns them |
-| Reused address with a loose key, not from a seed | **No** |
+| P2PK coins of the first years, with loose keys | Only with a dated proof, section 6.4 |
+| Reused address with a loose key, not from a seed | Only with a dated proof, section 6.4 |
 | Old scripts that need no signature | Not affected |
 
-**[Gap]** Coins in the two rows marked No have to move before stage 3. After it they are frozen. We do not know how many
+**[Gap]** Coins in the two rows marked *only* have to move before stage 3, or their owners have to make that proof before its cutoff. The others are frozen. We do not know how many
 bitcoin that is. The alternative is not that their owners keep them, but that the first quantum computer takes them. Bitcoin's users may still prefer
 that, or a slow release such as the "Hourglass" idea that BIP 361 mentions. Stage 3 has its own height, and stages 1 and 2 work without it.
+
+### 6.4 A dated proof for keys that were never secret
+
+A bare public key hides nothing, so the rescues above have nothing to start from. What a quantum computer cannot copy is the *date* of a signature. D. Robinson
+proposed in May 2026 that owners sign a message now, keep the signature, and timestamp a hash of it. That is a PACT, a provable address-control
+timestamp. No coin moves, and the hash shows nothing. The post leaves the rescue to a future zero-knowledge proof.
+
+We found that the promise of section 6.1 makes that proof unnecessary. The secret is the random number in the signed message:
+
+1. **Today.** The owner's wallet signs a message with the address and a random number. A hash of that signature goes into a Bitcoin block through OpenTimestamps.
+2. **After stage 3.** The owner promises the random number, waits 1,008 blocks, and opens: number, signature, and the path of hashes to that block.
+3. **The node** checks the signature, follows the path to the Merkle root in the block's header, and asks that the block lies before a cutoff height.
+
+A thief with a quantum computer can sign the same message, but not in an old block. Copying the owner's opening does not help either, because the copy needs its own promise,
+and that comes too late. What this gives up is privacy: the opening shows the old signature.
+
+On the test nodes a coin on a bare 2009-style key, a reused address, a Taproot coin and a reused two-of-two address were rescued this way **[Measured]**. The first
+took 492<!-- fig:f_pact_vb --> vB. The largest opening was 573<!-- fig:f_pact_annex --> bytes. 10<!-- fig:f_pact_refused --> attempts were refused, some by a thief
+who has every old private key. The timestamps in that run come from a stand-in for an OpenTimestamps server.
+
+The rules are in [`docs/pact.md`](https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/pact.md), and a page that makes such proofs today is in [`pact/`](https://github.com/Kshot3000/Tesseract-on-Bitcoin/tree/main/pact). It never sees a key. Nothing on Bitcoin accepts
+these proofs yet. Three limits matter most. The cutoff has to come before quantum computers do. The proof shows control of a key, so a former owner can make one too.
+And an owner who never hears of it, or has lost the key, is not helped.
 
 ## 7. One soft fork in three stages
 
@@ -306,8 +330,9 @@ In the four attempts of the thief, the thief already holds the private keys of t
 | Restart | Same tip, same set of coins |
 | A new upgraded node that checks every signature from block 1 | Same tip, same set of coins |
 | A mining reward to an old address in stage 2 | Refused |
-| Bitcoin Core's own unit test suites, with two new ones for the fork | 155 of 155 pass |
-| 16 of the fork's rules removed, one at a time | A test fails every time |
+| Bitcoin Core's own unit test suites, with three new ones for the fork | 156 of 156 pass |
+| 16 of the fork's rules removed, one at a time (draft 0.3) | A test fails every time |
+| 13 rules about dated proofs and the age of promises removed, one at a time | A test fails every time |
 
 Two of Core's suites switch on every script rule at once and expect ordinary old signatures to pass. Stage 3 refuses those by design. In these two suites
 its rule stays off, and our own suite covers it.
@@ -338,7 +363,7 @@ an upgrading node has to read the whole chain once.
 **Claim [Conjectured].** *After stage 3, moving a coin against its owner's will takes a break of SHA-256 or HMAC-SHA512, a SHRINCS forgery, a wallet that used one position twice, a secret that leaked outside the
 chain, or an owner's opened rescue kept out of blocks for a week.*
 
-The argument: a coin in a new address needs a SHRINCS signature, and nothing else opens it. An old coin needs a rescue. A rescue needs a promise older than the
+The argument: a coin in a new address needs a SHRINCS signature, and nothing else opens it. An old coin needs a rescue. A rescue needs a promise 1,008 blocks older than the
 first sight of the secret, and whoever made that promise knew the secret, or the hash of it, before the chain showed it.
 
 What it does not do:
@@ -348,6 +373,7 @@ What it does not do:
   parent key still works, because an xpub does not reveal it.
 - **Showing a parent key opens every address under it.** All coins below it should move in the same transaction, or already be covered by older promises.
   The run shows both the danger and the way out.
+- **A dated proof is only as good as its date.** Whoever can forge signatures before the cutoff can make one for any visible key.
 - **Censorship.** If miners keep an opened rescue out for 1,008 blocks, a thief who saw it can make a promise too and compete.
 - **A key shown as 32 bare bytes in a script** is not on the list of seen keys, because any 32 bytes look alike.
 - **Miners' choice.** A promise and a rescue pay fees like any transaction. In a rush at stage 3 they will compete for space.
@@ -363,6 +389,7 @@ What it does not do:
 | BIP 363, SHRINCS | The signature | Taken as it is. The opcode, the pieces and the rule about curves are ours |
 | BIPs pull request 2381 | An opcode for ML-DSA | The other choice of section 3 |
 | Lifeboat (Dryja) | A promise in the open, a rescue after about 6 blocks, strong against censorship. Nodes index every promise | The same two secrets. Our wait is far longer, and nodes index seen keys instead of promises |
+| PACTs (Robinson), PQOP | A signature dated today, opened later, perhaps under a zero-knowledge proof | The idea and the draft message format. The rescue without a zero-knowledge proof, and the code for it, are ours |
 | DropKick (conduition) | A promise anywhere in a block, one rescue for many coins, long waits. It counts on fees against censorship | The same order of steps and the same two secrets. Our promise is an ordinary coin in a new address, and its age is checked against the list of seen keys |
 
 ## 12. The Tesseract layer 2
@@ -389,15 +416,18 @@ space, one-time keys and wallets.
 | F9 | A thief who has every old private key could not take a coin under rescue, in the four ways we tried | **[Measured]** | section 8.3, `fork/regtest.py` |
 | F10 | After stage 3 a coin moves against its owner's will only in the cases section 10 names | **[Conjectured]** | section 10 |
 | F11 | Removing any one of 16 fork rules makes a test fail | **[Measured]** | section 8.4, `pqfork_tests.cpp` in the patch |
-| F12 | Bitcoin Core's 155 unit test suites pass on the patched code, with stage 3 left off in two of them | **[Measured]** | section 8.4 |
+| F12 | Bitcoin Core's 156 unit test suites pass on the patched code, with stage 3 left off in two of them | **[Measured]** | section 8.4 |
 | F13 | One everyday SHRINCS check took less time than one Schnorr check on our machine | **[Measured]** | section 9, `results/fork_bench.json` |
 | F14 | A block full of SHRINCS checks takes less time than today's worst block | **[Estimate]** from F13 | section 9, `model/fork.py` |
 | F15 | Moving every coin fits in the time before stage 2, if it gets a quarter of each block | **[Estimate]** from a secondary count | section 7, `model/blockspace.py` |
-| F16 | P2PK coins with loose keys, and reused addresses without a seed, cannot be rescued | **[Gap]** | section 6.3 |
+| F16 | P2PK coins with loose keys, and reused addresses without a seed, cannot be rescued unless their owner made a dated proof | **[Gap]** | section 6.3 |
 | F17 | The list of seen keys has not been measured on mainnet's history | **[Gap]** | section 9 |
 | F18 | Lightning, silent payments, xpubs and merged signatures have no replacement here | **[Gap]** | section 10 |
 | F19 | A complete security proof of SHRINCS and of the rescue | **[Gap]** | section 10 |
 | F20 | Any review of the fork by someone outside the project | **[Gap]** | section 10 |
+| F21 | Coins of four kinds with public keys in plain sight were rescued on the node with dated proofs, without a zero-knowledge proof | **[Measured]** | section 6.4, `results/pact.md` |
+| F22 | Without a dated proof from before the cutoff, a thief with every old private key cannot use this rescue | **[Conjectured]** | section 6.4, `docs/pact.md` |
+| F23 | The page's timestamps have been tested with stand-in servers, not with the live ones | **[Gap]** | `docs/pact.md` |
 
 ## 14. What comes next
 
@@ -418,6 +448,9 @@ space, one-time keys and wallets.
 - BIP 32 (key derivation); BIP 141 (weight); BIP 340, 341, 342 (Schnorr, Taproot, tapscript); BIP 347 (OP_CAT): <https://github.com/bitcoin/bips>
 - M. Kudinov, J. Nick. Hash-based Signature Schemes for Bitcoin. ePrint 2025/2203: <https://eprint.iacr.org/2025/2203>
 - FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA), NIST, 2024. The Falcon specification, for FN-DSA.
+- D. Robinson. PACTs: Protecting Your Bitcoin From a Quantum Sunset, May 2026: <https://www.paradigm.xyz/writing/pacts-protecting-your-bitcoin-from-a-quantum-sunset>
+- A. R. Muhammad Umer. PACT/v1 commitment format, draft: <https://github.com/ahmedrazaumer1/pact-commit>. PQOP, Delving Bitcoin, December 2026: <https://delvingbitcoin.org/t/pqop-preserving-historical-bitcoin-ownership-through-confidential-pre-quantum-commitments/3306>
+- OpenTimestamps: <https://opentimestamps.org/>. BIP 322, Generic Signed Message Format: <https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki>
 - conduition. DropKick, a minimal commit and reveal rescue protocol, August 2026: <https://conduition.io/bitcoin/dropkick/>. We describe Lifeboat, by T. Dryja, as that page does.
 - T. Dryja. Post-Quantum commit / reveal Fawkescoin variant as a soft fork. bitcoindev mailing list: <https://groups.google.com/g/bitcoindev/c/LpWOcXMcvk8/m/YEiH-kTHAwAJ>
 - D. Aggarwal, G. Brennen, T. Lee, M. Santha, M. Tomamichel. Quantum attacks on Bitcoin, and how to protect against them. arXiv:1710.10377: <https://arxiv.org/abs/1710.10377>

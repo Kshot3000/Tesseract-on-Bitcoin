@@ -4,7 +4,7 @@ White paper, draft 0.2, 26 December 2026. Research prototype, not audited. It ru
 regtest node with test coins only, and it cannot run on Bitcoin today.
 
 > This is the text of draft 0.2, kept for the layer 2 and the study of block space. The current paper is
-> [`whitepaper.md`](whitepaper.md), draft 0.3, about a fork of Bitcoin. The typeset version of this text, with its figures,
+> [`whitepaper.md`](whitepaper.md), draft 0.4, about a fork of Bitcoin. The typeset version of this text, with its figures,
 > is `paper/tesseract-bitcoin-whitepaper-draft-0.2.pdf`.
 
 ## Since draft 0.1

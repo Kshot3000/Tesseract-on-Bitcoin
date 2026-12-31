@@ -87,7 +87,7 @@ class Safety(unittest.TestCase):
     def test_heights_can_only_be_set_on_regtest(self):
         """The patch gives no network a height. Only the regtest switch sets one."""
         code = [x[1:] for x in PATCH.splitlines() if x.startswith("+") and not x.startswith("+++")]
-        for name in ("PqHeight", "PqOnlyHeight", "EcSunsetHeight"):
+        for name in ("PqHeight", "PqOnlyHeight", "EcSunsetHeight", "PactCutoffHeight"):
             sets = [x.strip() for x in code if f"{name} =" in x or f"{name}{{" in x]
             self.assertEqual([x for x in sets if "params." not in x or "consensus." in x],
                              [f"int {name}{{std::numeric_limits<int>::max()}};", f"consensus.{name} = int{{height}};"])

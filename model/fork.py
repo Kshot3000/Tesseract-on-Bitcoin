@@ -31,6 +31,10 @@ def run():
     return json.loads((RESULTS / "fork.json").read_text())
 
 
+def pact():
+    return json.loads((RESULTS / "pact.json").read_text())
+
+
 def bench():
     return json.loads((RESULTS / "fork_bench.json").read_text())
 
@@ -101,7 +105,10 @@ def figures():
     first, fallback = step(PAYMENTS[0][0]), step(PAYMENTS[2][0])
     mldsa = bs.BY_KEY["mldsa44"]
     rescue = step("rescue of P2PKH, P2SH-P2WPKH, P2WPKH and P2WSH 2-of-2")
+    old = next(s for s in pact()["steps"] if s["label"] == "rescue of a 2009 coin with a PACT")
     return {
+        "f_pact_refused": str(len(pact()["refused"])), "f_pact_vb": f"{old['vsize']:,}",
+        "f_pact_annex": f"{max(pact()['annex'].values()):,}",
         "f_steps": str(len(r["steps"])), "f_refused": str(len(r["refused"])), "f_height": f"{r['height']:,}",
         "f_first_vb": f"{first['vsize']:,}", "f_fallback_vb": f"{fallback['vsize']:,}",
         "f_multi_vb": f"{step('2-of-3')['vsize']:,}", "f_rescue4_vb": f"{rescue['vsize']:,}",

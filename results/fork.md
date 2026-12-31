@@ -19,9 +19,9 @@ Written by `fork/regtest.py`. Regtest, test coins only.
 | five promises in one transaction | 170 | 1,243 | 311 |
 | thief copies the secret into a promise of its own | 1,178 | 555 | 139 |
 | rescue of P2PKH, P2SH-P2WPKH, P2WPKH and P2WSH 2-of-2 | 1,179 | 2,757 | 690 |
-| rescue of a reused address with the seed's parent key | 1,180 | 1,389 | 348 |
-| rescue of a Taproot coin with the seed's parent key | 1,181 | 1,364 | 341 |
-| thief promises the parent key after seeing it | 1,182 | 555 | 139 |
+| thief sees the parent key in the mempool and gets its own promise mined first | 1,180 | 555 | 139 |
+| rescue of a reused address with the seed's parent key | 1,181 | 1,389 | 348 |
+| rescue of a Taproot coin with the seed's parent key | 1,182 | 1,364 | 341 |
 | owner's older promise still saves the coin left behind | 2,191 | 1,421 | 356 |
 
 ## Refused

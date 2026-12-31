@@ -1,20 +1,343 @@
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index f787d3b..76c2f65 100644
+index f787d3b..6120fd5 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -189,6 +189,7 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
+@@ -189,6 +189,8 @@ add_library(bitcoin_node STATIC EXCLUDE_FROM_ALL
    bip324.cpp
    blockencodings.cpp
    blockfilter.cpp
++  consensus/pact.cpp
 +  consensus/pqfork.cpp
    consensus/tx_verify.cpp
    dbwrapper.cpp
    deploymentstatus.cpp
+diff --git a/src/consensus/pact.cpp b/src/consensus/pact.cpp
+new file mode 100644
+index 0000000..3a145f8
+--- /dev/null
++++ b/src/consensus/pact.cpp
+@@ -0,0 +1,237 @@
++// Copyright (c) 2026 The Tesseract on Bitcoin developers
++// Distributed under the MIT software license, see the accompanying
++// file COPYING or http://www.opensource.org/licenses/mit-license.php.
++
++#include <consensus/pact.h>
++
++#include <consensus/consensus.h>
++#include <crypto/common.h>
++#include <crypto/sha256.h>
++#include <hash.h>
++#include <primitives/transaction.h>
++#include <pubkey.h>
++#include <script/interpreter.h>
++#include <streams.h>
++#include <util/strencodings.h>
++
++#include <algorithm>
++#include <array>
++#include <ios>
++
++namespace pact {
++namespace {
++constexpr std::array<unsigned char, 6> ANNEX_PREFIX{ANNEX_TAG, 'P', 'A', 'C', 'T', 0x01};
++constexpr std::string_view COMMITMENT_TAG{"PACT/v1 commitment"};
++
++// Steps of an OpenTimestamps proof.
++constexpr unsigned char STEP_SHA256{0x08};
++constexpr unsigned char STEP_APPEND{0xf0};
++constexpr unsigned char STEP_PREPEND{0xf1};
++
++//! BIP 322 asks for consensus rules, and that nothing passes for being undefined.
++constexpr script_verify_flags BIP322_FLAGS{
++    SCRIPT_VERIFY_P2SH | SCRIPT_VERIFY_WITNESS | SCRIPT_VERIFY_TAPROOT | SCRIPT_VERIFY_DERSIG | SCRIPT_VERIFY_LOW_S |
++    SCRIPT_VERIFY_STRICTENC | SCRIPT_VERIFY_NULLDUMMY | SCRIPT_VERIFY_NULLFAIL | SCRIPT_VERIFY_MINIMALDATA |
++    SCRIPT_VERIFY_CLEANSTACK | SCRIPT_VERIFY_CONST_SCRIPTCODE | SCRIPT_VERIFY_MINIMALIF |
++    SCRIPT_VERIFY_CHECKLOCKTIMEVERIFY | SCRIPT_VERIFY_CHECKSEQUENCEVERIFY | SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_NOPS |
++    SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_WITNESS_PROGRAM | SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_TAPROOT_VERSION |
++    SCRIPT_VERIFY_DISCOURAGE_OP_SUCCESS | SCRIPT_VERIFY_DISCOURAGE_UPGRADABLE_PUBKEYTYPE};
++
++uint256 Sha256(Bytes data)
++{
++    uint256 out;
++    CSHA256().Write(data.data(), data.size()).Finalize(out.begin());
++    return out;
++}
++
++//! Every single-key output script of a public key, except Taproot.
++bool IsScriptOfKey(const CScript& script, const CPubKey& recovered)
++{
++    CPubKey full{recovered};
++    if (!full.Decompress()) return false;
++    std::array<unsigned char, 33> small;
++    small[0] = 2 + (full[64] & 1);
++    std::copy_n(full.begin() + 1, 32, small.begin() + 1);
++    const CPubKey compressed{small};
++    for (const CPubKey& key : {compressed, full}) {
++        if (script == CScript{} << std::vector<unsigned char>(key.begin(), key.end()) << OP_CHECKSIG) return true;
++        const std::vector<unsigned char> id{ToByteVector(key.GetID())};
++        if (script == CScript{} << OP_DUP << OP_HASH160 << id << OP_EQUALVERIFY << OP_CHECKSIG) return true;
++    }
++    const CScript segwit{CScript{} << OP_0 << ToByteVector(compressed.GetID())};
++    return script == segwit || script == CScript{} << OP_HASH160 << ToByteVector(Hash160(segwit)) << OP_EQUAL;
++}
++
++bool CheckSignMessage(const Opening& opening, const std::string& message)
++{
++    std::vector<unsigned char> sig{opening.proof};
++    if (sig.size() != CPubKey::COMPACT_SIGNATURE_SIZE || sig[0] < 27 || sig[0] > 42) return false;
++    // BIP 137 names the address type in the first byte. The script says it already.
++    if (sig[0] >= 35) sig[0] = 31 + (sig[0] - 35) % 4;
++    CPubKey key;
++    const uint256 hash{(HashWriter{} << std::string{"Bitcoin Signed Message:\n"} << message).GetHash()};
++    return key.RecoverCompact(hash, sig) && IsScriptOfKey(opening.script, key);
++}
++
++//! BIP 322 only takes signatures over the whole transaction.
++class Bip322Checker final : public TransactionSignatureChecker
++{
++public:
++    using TransactionSignatureChecker::TransactionSignatureChecker;
++    bool CheckECDSASignature(const std::vector<unsigned char>& sig, const std::vector<unsigned char>& key, const CScript& code, SigVersion version) const override
++    {
++        return !sig.empty() && sig.back() == SIGHASH_ALL && TransactionSignatureChecker::CheckECDSASignature(sig, key, code, version);
++    }
++    bool CheckSchnorrSignature(Bytes sig, Bytes key, SigVersion version, ScriptExecutionData& execdata, ScriptError* error) const override
++    {
++        return (sig.size() == 64 || (sig.size() == 65 && sig[64] == SIGHASH_ALL)) && TransactionSignatureChecker::CheckSchnorrSignature(sig, key, version, execdata, error);
++    }
++};
++
++//! BIP 322 rules out annexes, and OP_CODESEPARATOR in SegWit scripts. Before SegWit, a script flag does the latter.
++bool HasForbiddenWitness(const CScript& script, const CTxIn& in)
++{
++    int version;
++    std::vector<unsigned char> program;
++    if (!script.IsWitnessProgram(version, program)) {
++        // P2SH: the witness program is all that a valid scriptSig holds.
++        if (!script.IsPayToScriptHash() || in.scriptSig.empty()) return false;
++        const CScript redeem(in.scriptSig.begin() + 1, in.scriptSig.end());
++        if (!redeem.IsWitnessProgram(version, program)) return false;
++    }
++    const auto& stack{in.scriptWitness.stack};
++    if (version == 1 && stack.size() >= 2 && !stack.back().empty() && stack.back()[0] == ANNEX_TAG) return true;
++    if (version == 0 ? program.size() != WITNESS_V0_SCRIPTHASH_SIZE || stack.empty() : stack.size() < 2) return false;
++    const auto& code{version == 0 ? stack.back() : stack[stack.size() - 2]};
++    const CScript run{code.begin(), code.end()};
++    opcodetype opcode;
++    for (auto pc{run.begin()}; pc < run.end() && run.GetOp(pc, opcode);) {
++        if (opcode == OP_CODESEPARATOR) return true;
++    }
++    return false;
++}
++
++bool CheckBip322(const Opening& opening, const std::string& message)
++{
++    CMutableTransaction to_spend;
++    to_spend.version = 0;
++    to_spend.nLockTime = 0;
++    HashWriter tagged{TaggedHash("BIP0322-signed-message")};
++    tagged << std::span{message};
++    to_spend.vin.emplace_back(COutPoint{Txid{}, 0xffffffff}, CScript{} << OP_0 << ToByteVector(tagged.GetSHA256()), 0);
++    to_spend.vout.emplace_back(0, opening.script);
++    const COutPoint outpoint{to_spend.GetHash(), 0};
++
++    CMutableTransaction to_sign;
++    try {
++        SpanReader reader{opening.proof};
++        if (opening.kind == BIP322_SIMPLE) {
++            to_sign.version = 0;
++            to_sign.nLockTime = 0;
++            to_sign.vin.emplace_back(outpoint, CScript{}, 0);
++            to_sign.vout.emplace_back(0, CScript{} << OP_RETURN);
++            reader >> to_sign.vin[0].scriptWitness.stack;
++        } else {
++            reader >> TX_WITH_WITNESS(to_sign);
++        }
++        if (!reader.empty()) return false;
++    } catch (const std::ios_base::failure&) {
++        return false;
++    }
++    // Other inputs would prove other things (funds), which a PACT has no use for.
++    if ((to_sign.version != 0 && to_sign.version != 2) || to_sign.vin.size() != 1 || to_sign.vin[0].prevout != outpoint ||
++        to_sign.vout.size() != 1 || to_sign.vout[0].nValue != 0 || to_sign.vout[0].scriptPubKey != CScript{} << OP_RETURN) return false;
++
++    const CTransaction tx{to_sign};
++    const CTxIn& in{tx.vin[0]};
++    const int64_t sigops{int64_t{opening.script.GetSigOpCount(/*fAccurate=*/true)} + opening.script.GetSigOpCount(in.scriptSig) +
++                         int64_t(CountWitnessSigOps(in.scriptSig, opening.script, in.scriptWitness, BIP322_FLAGS))};
++    if (sigops > MAX_SIGOPS) return false;
++    if (HasForbiddenWitness(opening.script, in)) return false;
++    PrecomputedTransactionData txdata;
++    txdata.Init(tx, {CTxOut{0, opening.script}}, /*force=*/true);
++    const Bip322Checker checker{&tx, 0, 0, txdata, MissingDataBehavior::FAIL};
++    return VerifyScript(in.scriptSig, opening.script, &in.scriptWitness, BIP322_FLAGS, checker);
++}
++} // namespace
++
++bool HasPrefix(Bytes annex)
++{
++    return annex.size() >= ANNEX_PREFIX.size() && std::equal(ANNEX_PREFIX.begin(), ANNEX_PREFIX.end(), annex.begin());
++}
++
++std::optional<Opening> ParseAnnex(Bytes annex)
++{
++    if (!HasPrefix(annex) || annex.size() > MAX_ANNEX_SIZE) return std::nullopt;
++    Opening out;
++    try {
++        SpanReader reader{annex.subspan(ANNEX_PREFIX.size())};
++        uint32_t height;
++        reader >> out.kind >> out.script >> out.proof >> height;
++        if (out.kind > BIP322_FULL || height > uint32_t{0x7fffffff}) return std::nullopt;
++        out.height = static_cast<int>(height);
++        out.path.resize(reader.size());
++        reader.read(MakeWritableByteSpan(out.path));
++    } catch (const std::ios_base::failure&) {
++        return std::nullopt;
++    }
++    return out;
++}
++
++std::string Message(std::string_view network, const CScript& script, Bytes salt)
++{
++    return "{\"network\":\"" + std::string{network} + "\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"" +
++           HexStr(salt) + "\",\"scriptPubKey\":\"" + HexStr(script) + "\",\"version\":\"PACT/v1\"}";
++}
++
++uint256 Commitment(Bytes salt, Bytes proof)
++{
++    const uint256 inner{Sha256(proof)};
++    uint256 out;
++    CSHA256().Write(UCharCast(COMMITMENT_TAG.data()), COMMITMENT_TAG.size()).Write(salt.data(), salt.size()).Write(inner.begin(), 32).Finalize(out.begin());
++    return out;
++}
++
++std::optional<uint256> FollowPath(const uint256& start, Bytes path)
++{
++    std::vector<unsigned char> now{start.begin(), start.end()};
++    for (size_t steps{0}; !path.empty(); ++steps) {
++        if (steps == MAX_PATH_STEPS) return std::nullopt;
++        const unsigned char step{path[0]};
++        path = path.subspan(1);
++        if (step == STEP_SHA256) {
++            const uint256 hash{Sha256(now)};
++            now.assign(hash.begin(), hash.end());
++            continue;
++        }
++        if (step != STEP_APPEND && step != STEP_PREPEND) return std::nullopt;
++        // Length: seven bits a byte, low ones first. Two bytes reach the limit.
++        size_t size{0};
++        for (int shift{0};; shift += 7) {
++            if (path.empty() || shift > 7) return std::nullopt;
++            const unsigned char b{path[0]};
++            path = path.subspan(1);
++            size |= size_t{b & 0x7fU} << shift;
++            if (!(b & 0x80)) break;
++        }
++        if (size == 0 || size > path.size() || now.size() + size > MAX_STEP_RESULT) return std::nullopt;
++        now.insert(step == STEP_APPEND ? now.end() : now.begin(), path.begin(), path.begin() + size);
++        path = path.subspan(size);
++    }
++    if (now.size() != 32) return std::nullopt;
++    return uint256{now};
++}
++
++bool CheckProof(const Opening& opening, const std::string& message)
++{
++    return opening.kind == SIGNMESSAGE ? CheckSignMessage(opening, message) : CheckBip322(opening, message);
++}
++
++bool Check(const Opening& opening, Bytes salt, std::string_view network, int cutoff, const MerkleRootAt& merkle_root_at)
++{
++    if (salt.size() != SALT_SIZE || opening.height >= cutoff) return false;
++    const auto root{FollowPath(Commitment(salt, opening.proof), opening.path)};
++    if (!root || merkle_root_at(opening.height) != root) return false;
++    return CheckProof(opening, Message(network, opening.script, salt));
++}
++} // namespace pact
+diff --git a/src/consensus/pact.h b/src/consensus/pact.h
+new file mode 100644
+index 0000000..d9a272c
+--- /dev/null
++++ b/src/consensus/pact.h
+@@ -0,0 +1,73 @@
++// Copyright (c) 2026 The Tesseract on Bitcoin developers
++// Distributed under the MIT software license, see the accompanying
++// file COPYING or http://www.opensource.org/licenses/mit-license.php.
++
++#ifndef BITCOIN_CONSENSUS_PACT_H
++#define BITCOIN_CONSENSUS_PACT_H
++
++#include <script/script.h>
++#include <uint256.h>
++
++#include <functional>
++#include <optional>
++#include <span>
++#include <string>
++#include <string_view>
++#include <vector>
++
++/** Opening a PACT: proof that the owner of an old output script signed for it
++ *  before a cutoff height, when no quantum computer could.
++ *
++ *  A PACT (Dan Robinson, May 2026) is a hash that the owner timestamps today
++ *  with OpenTimestamps. The format is the draft "PACT/v1":
++ *
++ *      message    = {"network":…,"purpose":…,"salt":…,"scriptPubKey":…,"version":"PACT/v1"}
++ *      commitment = SHA256("PACT/v1 commitment" || salt || SHA256(signature over message))
++ *
++ *  This file checks the opening in the clear. pqfork.cpp ties it to a promise,
++ *  so that whoever copies an opening gains nothing from it. */
++namespace pact {
++using Bytes = std::span<const unsigned char>;
++//! Hash that a block header at this height commits its transactions to, or nothing.
++using MerkleRootAt = std::function<std::optional<uint256>(int)>;
++
++inline constexpr size_t SALT_SIZE{32};
++//! Limits on what a node has to work through.
++inline constexpr size_t MAX_ANNEX_SIZE{6000};
++inline constexpr size_t MAX_PATH_STEPS{512};
++inline constexpr size_t MAX_STEP_RESULT{4096};
++inline constexpr int64_t MAX_SIGOPS{20};
++
++//! How the signature over the message is written.
++enum Proof : unsigned char {
++    SIGNMESSAGE = 0, //!< 65 bytes, as Bitcoin Core's signmessage and BIP 137
++    BIP322_SIMPLE = 1, //!< witness stack
++    BIP322_FULL = 2, //!< whole to_sign transaction
++};
++
++/** What the annex of a rescue input carries:
++ *  0x50 "PACT" 0x01 || proof kind || script || proof || height (4 bytes, LE) || path
++ *  Script and proof have a compact size in front. The path is the rest: steps
++ *  of an OpenTimestamps proof, from the commitment to the block's Merkle root. */
++struct Opening {
++    unsigned char kind;
++    CScript script;
++    std::vector<unsigned char> proof;
++    int height;
++    std::vector<unsigned char> path;
++};
++
++//! Whether an annex says it is an opening.
++bool HasPrefix(Bytes annex);
++std::optional<Opening> ParseAnnex(Bytes annex);
++std::string Message(std::string_view network, const CScript& script, Bytes salt);
++uint256 Commitment(Bytes salt, Bytes proof);
++//! Follow an OpenTimestamps path. Only its append, prepend and SHA-256 steps count.
++std::optional<uint256> FollowPath(const uint256& start, Bytes path);
++//! Whether the proof is a valid signature by the script's owner.
++bool CheckProof(const Opening& opening, const std::string& message);
++//! All of it: signature, commitment, path, and a block below the cutoff.
++bool Check(const Opening& opening, Bytes salt, std::string_view network, int cutoff, const MerkleRootAt& merkle_root_at);
++} // namespace pact
++
++#endif // BITCOIN_CONSENSUS_PACT_H
 diff --git a/src/consensus/params.h b/src/consensus/params.h
-index 99096e0..26213e0 100644
+index 99096e0..c6a73de 100644
 --- a/src/consensus/params.h
 +++ b/src/consensus/params.h
-@@ -32,8 +32,13 @@ enum BuriedDeployment : int16_t {
+@@ -32,8 +32,14 @@ enum BuriedDeployment : int16_t {
      // SCRIPT_VERIFY_WITNESS is enforced from genesis, but the check for downloading
      // missing witness data is not. BIP 147 also relies on hardcoded activation height.
      DEPLOYMENT_SEGWIT,
@@ -23,13 +346,14 @@ index 99096e0..26213e0 100644
 +    DEPLOYMENT_PQ,        // stage 1: P2MR outputs and OP_CHECKSHRINCS
 +    DEPLOYMENT_PQ_ONLY,   // stage 2: no new coins to quantum-vulnerable outputs
 +    DEPLOYMENT_EC_SUNSET, // stage 3: ECDSA and Schnorr need a rescue
++    DEPLOYMENT_PACT_CUTOFF, // first block whose timestamps are too late for a PACT
  };
 -constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_SEGWIT; }
-+constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_EC_SUNSET; }
++constexpr bool ValidDeployment(BuriedDeployment dep) { return dep <= DEPLOYMENT_PACT_CUTOFF; }
  
  enum DeploymentPos : uint16_t {
      DEPLOYMENT_TESTDUMMY,
-@@ -108,6 +113,10 @@ struct Params {
+@@ -108,6 +114,15 @@ struct Params {
       * Note that segwit v0 script rules are enforced on all blocks except the
       * BIP 16 exception blocks. */
      int SegwitHeight;
@@ -37,10 +361,15 @@ index 99096e0..26213e0 100644
 +    int PqHeight{std::numeric_limits<int>::max()};
 +    int PqOnlyHeight{std::numeric_limits<int>::max()};
 +    int EcSunsetHeight{std::numeric_limits<int>::max()};
++    /** A PACT (consensus/pact.h) only counts if a block below this height
++     * timestamps it. Unset, no PACT counts. */
++    int PactCutoffHeight{std::numeric_limits<int>::max()};
++    /** The network's name in the message that a PACT signs. */
++    const char* pact_network{"bitcoin-regtest"};
      /** Don't warn about unknown BIP 9 activations below this height.
       * This prevents us from warning about the CSV, segwit and taproot activations. */
      int MinBIP9WarningHeight;
-@@ -153,6 +162,12 @@ struct Params {
+@@ -153,6 +168,14 @@ struct Params {
              return CSVHeight;
          case DEPLOYMENT_SEGWIT:
              return SegwitHeight;
@@ -50,22 +379,26 @@ index 99096e0..26213e0 100644
 +            return PqOnlyHeight;
 +        case DEPLOYMENT_EC_SUNSET:
 +            return EcSunsetHeight;
++        case DEPLOYMENT_PACT_CUTOFF:
++            return PactCutoffHeight;
          } // no default case, so the compiler can warn about missing cases
          return std::numeric_limits<int>::max();
      }
 diff --git a/src/consensus/pqfork.cpp b/src/consensus/pqfork.cpp
 new file mode 100644
-index 0000000..8a00286
+index 0000000..7a11a8e
 --- /dev/null
 +++ b/src/consensus/pqfork.cpp
-@@ -0,0 +1,368 @@
+@@ -0,0 +1,413 @@
 +// Copyright (c) 2026 The Tesseract on Bitcoin developers
 +// Distributed under the MIT software license, see the accompanying
 +// file COPYING or http://www.opensource.org/licenses/mit-license.php.
 +
 +#include <consensus/pqfork.h>
 +
++#include <chain.h>
 +#include <coins.h>
++#include <consensus/pact.h>
 +#include <consensus/params.h>
 +#include <consensus/validation.h>
 +#include <crypto/common.h>
@@ -94,6 +427,7 @@ index 0000000..8a00286
 +
 +constexpr unsigned char SECRET_HASHES{0x01};
 +constexpr unsigned char SECRET_EXTENDED_KEY{0x02};
++constexpr unsigned char SECRET_PACT{0x03};
 +constexpr size_t EXTENDED_KEY_SECRET_SIZE{65};
 +constexpr size_t RESCUE_LEAF_SIZE{1 + 1 + 33 + 1 + 49 + 1};
 +
@@ -128,6 +462,12 @@ index 0000000..8a00286
 +    return SeenId(TAG, key_and_chaincode);
 +}
 +
++uint256 PactId(Bytes salt)
++{
++    static const HashWriter TAG{TaggedHash("PQFork/pact")};
++    return SeenId(TAG, salt);
++}
++
 +bool LooksLikeKey(Bytes b)
 +{
 +    return (b.size() == 33 && (b[0] == 2 || b[0] == 3)) || (b.size() == 65 && (b[0] == 4 || b[0] == 6 || b[0] == 7));
@@ -138,6 +478,14 @@ index 0000000..8a00286
 +struct Rescue {
 +    valtype secret;
 +    valtype hint;
++    valtype annex;
++
++    //! The salt of a PACT, if that is what the secret is.
++    std::optional<Bytes> Salt() const
++    {
++        if (secret.size() != 1 + pact::SALT_SIZE || secret[0] != SECRET_PACT) return std::nullopt;
++        return Bytes{secret}.subspan(1);
++    }
 +};
 +
 +/** Read an input as a rescue. This looks at the input alone, never at the
@@ -145,7 +493,11 @@ index 0000000..8a00286
 +std::optional<Rescue> ReadRescue(const CTxIn& txin)
 +{
 +    std::span<const valtype> stack{txin.scriptWitness.stack};
-+    if (stack.size() >= 2 && !stack.back().empty() && stack.back()[0] == ANNEX_TAG) stack = stack.first(stack.size() - 1);
++    valtype annex;
++    if (stack.size() >= 2 && !stack.back().empty() && stack.back()[0] == ANNEX_TAG) {
++        annex = stack.back();
++        stack = stack.first(stack.size() - 1);
++    }
 +    if (stack.size() < 5) return std::nullopt;
 +    const valtype& control{stack[stack.size() - 1]};
 +    const valtype& script{stack[stack.size() - 2]};
@@ -157,7 +509,7 @@ index 0000000..8a00286
 +        script[35] != OP_EQUALVERIFY || script[36] != shrincs::PUBKEY_SIZE || script[85] != OP_CHECKSHRINCS) return std::nullopt;
 +    // The signature must cover the whole transaction.
 +    if (chunk.empty() || chunk[0] > SIGHASH_ALL) return std::nullopt;
-+    return Rescue{secret, hint};
++    return Rescue{secret, hint, annex};
 +}
 +
 +//! What an input shows to satisfy a hash in its output script.
@@ -286,9 +638,12 @@ index 0000000..8a00286
 +        for (const valtype& data : stack) item(data);
 +        if (!stack.empty()) script(stack.back());                          // P2WSH
 +        if (stack.size() >= 2) script(stack[stack.size() - 2]);            // Taproot leaf
-+        if (const auto rescue{ReadRescue(txin)}; rescue && rescue->secret.size() == EXTENDED_KEY_SECRET_SIZE &&
-+                                                 rescue->secret[0] == SECRET_EXTENDED_KEY) {
-+            ids.insert(ExtendedKeyId(Bytes{rescue->secret}.subspan(1)));
++        if (const auto rescue{ReadRescue(txin)}) {
++            if (rescue->secret.size() == EXTENDED_KEY_SECRET_SIZE && rescue->secret[0] == SECRET_EXTENDED_KEY) {
++                ids.insert(ExtendedKeyId(Bytes{rescue->secret}.subspan(1)));
++            } else if (const auto salt{rescue->Salt()}) {
++                ids.insert(PactId(*salt));
++            }
 +        }
 +    }
 +    return ids;
@@ -336,7 +691,7 @@ index 0000000..8a00286
 +
 +bool CheckTransaction(const CTransaction& tx, TxValidationState& state, const CCoinsViewCache& inputs,
 +                      const CCoinsViewCache& seen, const Consensus::Params& params, int height,
-+                      PrecomputedTransactionData& txdata)
++                      PrecomputedTransactionData& txdata, const CBlockIndex* prev)
 +{
 +    const int stage{Stage(params, height)};
 +    if (stage >= 2) {
@@ -365,9 +720,13 @@ index 0000000..8a00286
 +        for (const uint256& id : keys) all_keys = std::max(all_keys, first_seen(id));
 +        return std::min(all_keys, first_seen(ScriptId(data)));
 +    };
++    //! Whether someone could have made this promise after seeing the secret. A rescue shows its
++    //! secret when it is sent, not when it is mined, and a copied promise can be mined in between.
++    //! So the promise has to be as much older than the first sight as it has to be older than now.
++    const auto copied = [&](const int64_t known, const int64_t promised) { return known - promised < RESCUE_DELAY; };
 +    const auto too_late = [&](size_t i) {
 +        return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-rescue-seen",
-+                             strprintf("input %d rests on a secret that was public before it was promised", i));
++                             strprintf("input %d rests on a secret that was public less than %d blocks after it was promised", i, RESCUE_DELAY));
 +    };
 +
 +    for (size_t i{0}; i < tx.vin.size(); ++i) {
@@ -390,8 +749,25 @@ index 0000000..8a00286
 +                if (!added) it->second = std::min<int>(it->second, promised);
 +            }
 +        } else if (secret[0] == SECRET_EXTENDED_KEY && secret.size() == EXTENDED_KEY_SECRET_SIZE) {
-+            if (first_seen(ExtendedKeyId(secret.subspan(1))) <= promised) return too_late(i);
++            if (copied(first_seen(ExtendedKeyId(secret.subspan(1))), promised)) return too_late(i);
 +            DeriveKeys(secret, rescue->hint, txdata.m_rescued_keys);
++        } else if (const auto salt{rescue->Salt()}) {
++            // Only the owner had the salt until a rescue showed it.
++            if (copied(first_seen(PactId(*salt)), promised)) return too_late(i);
++            const auto merkle_root_at = [&](int at) -> std::optional<uint256> {
++                const CBlockIndex* block{prev && at <= prev->nHeight ? prev->GetAncestor(at) : nullptr};
++                if (!block) return std::nullopt;
++                return block->hashMerkleRoot;
++            };
++            const bool open{params.PactCutoffHeight != std::numeric_limits<int>::max()};
++            const auto opening{pact::ParseAnnex(rescue->annex)};
++            if (!open || !opening || !pact::Check(*opening, *salt, params.pact_network, params.PactCutoffHeight, merkle_root_at)) {
++                return state.Invalid(TxValidationResult::TX_CONSENSUS, "bad-txns-rescue-pact",
++                                     strprintf("input %d does not open a PACT from before the cutoff", i));
++            }
++            for (size_t k{0}; k < tx.vin.size(); ++k) {
++                if (inputs.AccessCoin(tx.vin[k].prevout).out.scriptPubKey == opening->script) txdata.m_rescued_inputs[k] = true;
++            }
 +        }
 +    }
 +    if (hashes.empty()) return true;
@@ -403,7 +779,7 @@ index 0000000..8a00286
 +        if (it == hashes.end()) continue;
 +        if (preimage->is_key && !LooksLikeKey(preimage->data)) continue;
 +        const int known{preimage->is_key ? first_seen(KeyId(preimage->data)) : script_known(preimage->data)};
-+        if (known <= it->second) return too_late(i);
++        if (copied(known, it->second)) return too_late(i);
 +        txdata.m_rescued_inputs[i] = true;
 +    }
 +    return true;
@@ -429,10 +805,10 @@ index 0000000..8a00286
 +} // namespace pqfork
 diff --git a/src/consensus/pqfork.h b/src/consensus/pqfork.h
 new file mode 100644
-index 0000000..e81c644
+index 0000000..4f3facd
 --- /dev/null
 +++ b/src/consensus/pqfork.h
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,83 @@
 +// Copyright (c) 2026 The Tesseract on Bitcoin developers
 +// Distributed under the MIT software license, see the accompanying
 +// file COPYING or http://www.opensource.org/licenses/mit-license.php.
@@ -444,6 +820,7 @@ index 0000000..e81c644
 +
 +#include <cstdint>
 +
++class CBlockIndex;
 +class CCoinsViewCache;
 +class COutPoint;
 +class CScript;
@@ -475,9 +852,13 @@ index 0000000..e81c644
 + *     0x02 || private key || chain code           a BIP 32 extended key. The
 + *                                                 hint lists paths below it
 + *                                                 that start with a hardened
-+ *                                                 step. */
++ *                                                 step, or
++ *     0x03 || salt                                the salt of a PACT. The
++ *                                                 input's annex opens it. This
++ *                                                 also saves coins whose public
++ *                                                 key was never a secret. */
 +namespace pqfork {
-+//! How old a promise must be, in blocks. About one week.
++//! How old a promise must be, in blocks, both now and when the chain first saw its secret. About one week.
 +inline constexpr int RESCUE_DELAY{1008};
 +//! Output index of the entries that record what the chain has seen.
 +inline constexpr uint32_t SEEN_INDEX{0xffffffff};
@@ -498,10 +879,11 @@ index 0000000..e81c644
 + *
 + * @param[in]  inputs  View with the coins the transaction spends.
 + * @param[in]  seen    View with the records of seen keys.
-+ * @param[in]  height  Height of the block the transaction is (to be) in. */
++ * @param[in]  height  Height of the block the transaction is (to be) in.
++ * @param[in]  prev    The block before that one, to look up a PACT's timestamp. */
 +[[nodiscard]] bool CheckTransaction(const CTransaction& tx, TxValidationState& state, const CCoinsViewCache& inputs,
 +                                    const CCoinsViewCache& seen, const Consensus::Params& params, int height,
-+                                    PrecomputedTransactionData& txdata);
++                                    PrecomputedTransactionData& txdata, const CBlockIndex* prev);
 +
 +//! Record every key and script this transaction shows for the first time.
 +void AddSeen(const CTransaction& tx, CCoinsViewCache& view, int height);
@@ -850,10 +1232,10 @@ index 0000000..14c1d63
 +
 +#endif // BITCOIN_CRYPTO_SHRINCS_H
 diff --git a/src/deploymentinfo.cpp b/src/deploymentinfo.cpp
-index 551982b..730e5f4 100644
+index 551982b..6d81d11 100644
 --- a/src/deploymentinfo.cpp
 +++ b/src/deploymentinfo.cpp
-@@ -29,6 +29,12 @@ std::string DeploymentName(Consensus::BuriedDeployment dep)
+@@ -29,6 +29,14 @@ std::string DeploymentName(Consensus::BuriedDeployment dep)
          return "csv";
      case Consensus::DEPLOYMENT_SEGWIT:
          return "segwit";
@@ -863,10 +1245,12 @@ index 551982b..730e5f4 100644
 +        return "pqonly";
 +    case Consensus::DEPLOYMENT_EC_SUNSET:
 +        return "ecsunset";
++    case Consensus::DEPLOYMENT_PACT_CUTOFF:
++        return "pactcutoff";
      } // no default case, so the compiler can warn about missing cases
      return "";
  }
-@@ -43,6 +49,12 @@ std::optional<Consensus::BuriedDeployment> GetBuriedDeployment(const std::string
+@@ -43,6 +51,14 @@ std::optional<Consensus::BuriedDeployment> GetBuriedDeployment(const std::string
          return Consensus::BuriedDeployment::DEPLOYMENT_DERSIG;
      } else if (name == "cltv") {
          return Consensus::BuriedDeployment::DEPLOYMENT_CLTV;
@@ -876,22 +1260,25 @@ index 551982b..730e5f4 100644
 +        return Consensus::BuriedDeployment::DEPLOYMENT_PQ_ONLY;
 +    } else if (name == "ecsunset") {
 +        return Consensus::BuriedDeployment::DEPLOYMENT_EC_SUNSET;
++    } else if (name == "pactcutoff") {
++        return Consensus::BuriedDeployment::DEPLOYMENT_PACT_CUTOFF;
      } else if (name == "csv") {
          return Consensus::BuriedDeployment::DEPLOYMENT_CSV;
      }
 diff --git a/src/kernel/CMakeLists.txt b/src/kernel/CMakeLists.txt
-index d2a467f..845e728 100644
+index d2a467f..bc35c0a 100644
 --- a/src/kernel/CMakeLists.txt
 +++ b/src/kernel/CMakeLists.txt
-@@ -24,6 +24,7 @@ add_library(bitcoinkernel
+@@ -24,6 +24,8 @@ add_library(bitcoinkernel
    ../compressor.cpp
    ../consensus/merkle.cpp
    ../consensus/tx_check.cpp
++  ../consensus/pact.cpp
 +  ../consensus/pqfork.cpp
    ../consensus/tx_verify.cpp
    ../dbwrapper.cpp
    ../deploymentinfo.cpp
-@@ -44,6 +45,7 @@ add_library(bitcoinkernel
+@@ -44,6 +46,7 @@ add_library(bitcoinkernel
    ../pow.cpp
    ../primitives/block.cpp
    ../primitives/transaction.cpp
@@ -900,10 +1287,10 @@ index d2a467f..845e728 100644
    ../random.cpp
    ../randomenv.cpp
 diff --git a/src/kernel/chainparams.cpp b/src/kernel/chainparams.cpp
-index a071833..f0a6c7f 100644
+index a071833..2a1991a 100644
 --- a/src/kernel/chainparams.cpp
 +++ b/src/kernel/chainparams.cpp
-@@ -92,6 +92,15 @@ void CChainParams::ApplyDeploymentOptions(const DeploymentOptions& opts)
+@@ -92,6 +92,18 @@ void CChainParams::ApplyDeploymentOptions(const DeploymentOptions& opts)
          case Consensus::BuriedDeployment::DEPLOYMENT_CSV:
              consensus.CSVHeight = int{height};
              break;
@@ -916,9 +1303,44 @@ index a071833..f0a6c7f 100644
 +        case Consensus::BuriedDeployment::DEPLOYMENT_EC_SUNSET:
 +            consensus.EcSunsetHeight = int{height};
 +            break;
++        case Consensus::BuriedDeployment::DEPLOYMENT_PACT_CUTOFF:
++            consensus.PactCutoffHeight = int{height};
++            break;
          }
      }
  
+@@ -109,6 +121,7 @@ class CMainParams : public CChainParams {
+ public:
+     CMainParams(const MainNetOptions& opts) {
+         m_chain_type = ChainType::MAIN;
++        consensus.pact_network = "bitcoin-mainnet";
+         consensus.signet_blocks = false;
+         consensus.signet_challenge.clear();
+         consensus.nSubsidyHalvingInterval = 210000;
+@@ -241,6 +254,7 @@ class CTestNetParams : public CChainParams {
+ public:
+     CTestNetParams(const TestNetOptions& opts) {
+         m_chain_type = ChainType::TESTNET;
++        consensus.pact_network = "bitcoin-testnet";
+         consensus.signet_blocks = false;
+         consensus.signet_challenge.clear();
+         consensus.nSubsidyHalvingInterval = 210000;
+@@ -349,6 +363,7 @@ class CTestNet4Params : public CChainParams {
+ public:
+     CTestNet4Params(const TestNetOptions& opts) {
+         m_chain_type = ChainType::TESTNET4;
++        consensus.pact_network = "bitcoin-testnet";
+         consensus.signet_blocks = false;
+         consensus.signet_challenge.clear();
+         consensus.nSubsidyHalvingInterval = 210000;
+@@ -501,6 +516,7 @@ public:
+         }
+ 
+         m_chain_type = ChainType::SIGNET;
++        consensus.pact_network = "bitcoin-signet";
+         consensus.signet_blocks = true;
+         consensus.signet_challenge.assign(bin.begin(), bin.end());
+         consensus.nSubsidyHalvingInterval = 210000;
 diff --git a/src/kernel/coinstats.cpp b/src/kernel/coinstats.cpp
 index bc4986f..be791fe 100644
 --- a/src/kernel/coinstats.cpp
@@ -943,10 +1365,18 @@ index bc4986f..be791fe 100644
                  ApplyStats(stats, outputs);
                  ApplyHash(hash_obj, prevkey, outputs);
 diff --git a/src/policy/policy.cpp b/src/policy/policy.cpp
-index 83ceb63..bd0efd3 100644
+index 83ceb63..5e77517 100644
 --- a/src/policy/policy.cpp
 +++ b/src/policy/policy.cpp
-@@ -211,7 +211,7 @@ static bool CheckSigopsBIP54(const CTransaction& tx, const CCoinsViewCache& inpu
+@@ -10,6 +10,7 @@
+ #include <coins.h>
+ #include <consensus/amount.h>
+ #include <consensus/consensus.h>
++#include <consensus/pact.h>
+ #include <consensus/validation.h>
+ #include <policy/feerate.h>
+ #include <primitives/transaction.h>
+@@ -211,7 +212,7 @@ static bool CheckSigopsBIP54(const CTransaction& tx, const CCoinsViewCache& inpu
   *
   * We also check the total number of non-witness sigops across the whole transaction, as per BIP54.
   */
@@ -955,7 +1385,7 @@ index 83ceb63..bd0efd3 100644
  {
      TxValidationState state;
      if (tx.IsCoinBase()) {
-@@ -231,6 +231,9 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
+@@ -231,6 +232,9 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
          if (whichType == TxoutType::NONSTANDARD) {
              state.Invalid(TxValidationResult::TX_INPUTS_NOT_STANDARD, "bad-txns-nonstandard-inputs", strprintf("input %u script unknown", i));
              return state;
@@ -965,7 +1395,7 @@ index 83ceb63..bd0efd3 100644
          } else if (whichType == TxoutType::WITNESS_UNKNOWN) {
              // WITNESS_UNKNOWN failures are typically also caught with a policy
              // flag in the script interpreter, but it can be helpful to catch
-@@ -262,7 +265,7 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
+@@ -262,7 +266,7 @@ TxValidationState ValidateInputsStandardness(const CTransaction& tx, const CCoin
      return state;
  }
  
@@ -974,7 +1404,7 @@ index 83ceb63..bd0efd3 100644
  {
      if (tx.IsCoinBase())
          return true; // Coinbases are skipped
-@@ -321,7 +324,10 @@ bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs)
+@@ -321,22 +325,35 @@ bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs)
          // Check policy limits for Taproot spends:
          // - MAX_STANDARD_TAPSCRIPT_STACK_ITEM_SIZE limit for stack item size
          // - No annexes
@@ -986,7 +1416,12 @@ index 83ceb63..bd0efd3 100644
              // Taproot spend (non-P2SH-wrapped, version 1, witness program size 32; see BIP 341)
              std::span stack{tx.vin[i].scriptWitness.stack};
              if (stack.size() >= 2 && !stack.back().empty() && stack.back()[0] == ANNEX_TAG) {
-@@ -331,12 +337,20 @@ bool IsWitnessStandard(const CTransaction& tx, const CCoinsViewCache& mapInputs)
+                 // Annexes are nonstandard as long as no semantics are defined for them.
+-                return false;
++                // In a P2MR input there is one: the opening of a PACT.
++                if (!p2mr || !pact::ParseAnnex(stack.back())) return false;
++                SpanPopBack(stack);
+             }
              if (stack.size() >= 2) {
                  // Script path spend (2 or more stack elements after removing optional annex)
                  const auto& control_block = SpanPopBack(stack);
@@ -1032,16 +1467,17 @@ index ea66fa4..80bc6e9 100644
   * Check whether this transaction spends any witness program but P2A, including not-yet-defined ones.
   * May return `false` early for consensus-invalid transactions.
 diff --git a/src/rpc/blockchain.cpp b/src/rpc/blockchain.cpp
-index f7da891..cf2e4ce 100644
+index f7da891..32eac42 100644
 --- a/src/rpc/blockchain.cpp
 +++ b/src/rpc/blockchain.cpp
-@@ -1537,6 +1537,9 @@ UniValue DeploymentInfo(const CBlockIndex* blockindex, const ChainstateManager&
+@@ -1537,6 +1537,10 @@ UniValue DeploymentInfo(const CBlockIndex* blockindex, const ChainstateManager&
      SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_CLTV);
      SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_CSV);
      SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_SEGWIT);
 +    SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_PQ);
 +    SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_PQ_ONLY);
 +    SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_EC_SUNSET);
++    SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_PACT_CUTOFF);
      SoftForkDescPushBack(blockindex, softforks, chainman, Consensus::DEPLOYMENT_TESTDUMMY);
      return softforks;
  }
@@ -1448,18 +1884,19 @@ index 60ab3e5..e8702a0 100644
      SCRIPT_ERR_OP_CODESEPARATOR,
      SCRIPT_ERR_SIG_FINDANDDELETE,
 diff --git a/src/test/CMakeLists.txt b/src/test/CMakeLists.txt
-index 5d75d70..7852eec 100644
+index 5d75d70..6b638ee 100644
 --- a/src/test/CMakeLists.txt
 +++ b/src/test/CMakeLists.txt
-@@ -81,6 +81,7 @@ add_executable(test_bitcoin
+@@ -81,6 +81,8 @@ add_executable(test_bitcoin
    pmt_tests.cpp
    pool_tests.cpp
    pow_tests.cpp
++  pact_tests.cpp
 +  pqfork_tests.cpp
    prevector_tests.cpp
    private_broadcast_tests.cpp
    psbt_tests.cpp
-@@ -103,6 +104,7 @@ add_executable(test_bitcoin
+@@ -103,6 +105,7 @@ add_executable(test_bitcoin
    serialize_tests.cpp
    settings_tests.cpp
    sighash_tests.cpp
@@ -1467,14 +1904,1101 @@ index 5d75d70..7852eec 100644
    sigopcount_tests.cpp
    skiplist_tests.cpp
    sock_tests.cpp
-@@ -151,6 +153,7 @@ target_json_data_sources(test_bitcoin
+@@ -145,12 +148,15 @@ add_executable(test_bitcoin
+ include(TargetDataSources)
+ target_json_data_sources(test_bitcoin
+   data/base58_encode_decode.json
++  data/bip322_vectors.json
+   data/bip341_wallet_vectors.json
+   data/blockfilters.json
+   data/key_io_invalid.json
    data/key_io_valid.json
++  data/pact_openings.json
    data/script_tests.json
    data/sighash.json
 +  data/shrincs.json
    data/siphash.json
    data/tx_invalid.json
    data/tx_valid.json
+diff --git a/src/test/data/bip322_vectors.json b/src/test/data/bip322_vectors.json
+new file mode 100644
+index 0000000..9f7caba
+--- /dev/null
++++ b/src/test/data/bip322_vectors.json
+@@ -0,0 +1,753 @@
++{
++ "source": "https://github.com/bitcoin/bips/tree/master/bip-0322, CC0-1.0, without proofs of funds",
++ "valid": [
++  {
++   "name": "p2wpkh",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "",
++   "signature": "smpAkcwRAIgM2gBAQqvZX15ZiysmKmQpDrG83avLIT492QBzLnQIxYCIBaTpOaD20qRlEylyxFSeEA2ba9YOixpX8z46TSDtS40ASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI="
++  },
++  {
++   "name": "p2wpkh",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "",
++   "signature": "smpAkgwRQIhAPkJ1Q4oYS0htvyuSFHLxRQpFAY56b70UvE7Dxazen0ZAiAtZfFz1S6T6I23MWI2lK/pcNTWncuyL8UL+oMdydVgzAEhAsfxIAMZZEKUPYWI4BruhAQjzFT8FSFSajuFwrDL1Yhy"
++  },
++  {
++   "name": "p2wpkh",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "smpAkcwRAIgZRfIY3p7/DoVTty6YZbWS71bc5Vct9p9Fia83eRmw2QCICK/ENGfwLtptFluMGs2KsqoNSk89pO7F29zJLUx9a/sASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI="
++  },
++  {
++   "name": "p2wpkh",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "smpAkgwRQIhAOzyynlqt93lOKJr+wmmxIens//zPzl9tqIOua93wO6MAiBi5n5EyAcPScOjf1lAqIUIQtr3zKNeavYabHyR8eGhowEhAsfxIAMZZEKUPYWI4BruhAQjzFT8FSFSajuFwrDL1Yhy"
++  },
++  {
++   "name": "p2wsh-multisig-3of3",
++   "address": "bc1qp0ahvfh83088w49k405szqgg4f3pptr7p2g06tdxfjcd40z4lh4q95lsz9",
++   "message": "This will be a p2wsh 3-of-3 multisig BIP 322 signed message",
++   "signature": "smpBQBHMEQCIFX9aaqPJWq2Ff2kpen5bFDTid+ehgUOpHV0LfjncXy4AiA3GNicF7aKPzdpa9PCpmaYQs3pHd+qbvvhXdxOCKCAMAFIMEUCIQD/ELXg6CNYyUQijCg96JtgvgjZb9dsl1Ctof4QAeyTcQIgVM/1AAblFl/DCt6A1gJg+T/i2qU5SQD09+chFJzolRwBSDBFAiEAlqRfSFyWNVQhvaCnmeV5tyneiCWMTcFbuujoD/pFa3wCIGnZjfQb8NolSYq9asV+ZeBSkCGHJcqnaV4JYS5MYPEGAWlTIQJ1aLEfEi/4p7wcV+XHZCBVvGGJZ7L3v+jhH+mZA8lN0yECCovfec+kIdllXpKCgA8RX/HZ2x5yHOtCSKP8/sf6pnwhAwxSng6kCgCXXSAmJOOZFdr3vdK3HzGqCFloOHgc5fM6U64="
++  },
++  {
++   "name": "p2tr",
++   "address": "bc1pss0zhytly75awhm6x2hhvd5lnzv3vssgrf9axfheq8ldyzn88ges79fler",
++   "message": "No prefix fallback",
++   "signature": "AUCJYOwOjxYAvatTAGYaVlNXBVyFuc4MwNQkOuK2tl8xhfKDONd0NjfYyNSYcRqeCp8hsAnCEPHAVEkO9h6vbQ/R"
++  },
++  {
++   "name": "p2wpkh",
++   "address": "bc1q090mjp3fangcwx3pcpdvnx2etdp99skt9p4vk9",
++   "message": "DWKEDKK2C5SCLJB46FD4N5XVIH",
++   "signature": "smpAkgwRQIhALqdF6nJrsRYgUY4UeMZ/IlfFAj0K43HM9DSKBwYrCZGAiB7oEbn6MQ8zRrTZOkv0k2dnBofPCsM9hvpXiHMTsaf3AEhAqywYj2W44HMCxv+rcxoryJjUNnfYA5AmwlKzjcgoig6"
++  },
++  {
++   "name": "p2tr",
++   "address": "bc1pud70rjk9wrcm62s465s70ynjz5mpyrvfyr2v7yrklsf8xq4z04csd4kp97",
++   "message": "GWX7UEKBRIBFSYORDOFQQNP7BH",
++   "signature": "smpAUDp1jDqJyx/+FBRLy0GWSo8InmrDxcz2tZ1eeYR/QM+OPsXG841HOnFCi5Z9jgFiyThNKUHRC2b0LQQTNNLESX2"
++  },
++  {
++   "name": "p2wsh-multisig-2of2",
++   "address": "bc1q0aduk9j2v8kn4fd5ux4uzejje8vekdfkpdl6fmdtus0h43wc0tmqvhklds",
++   "message": "EOYMRLSL6QMSGALT4LDZDACRQX",
++   "signature": "smpBABIMEUCIQDNbOUISwseZi7zTTWon52IZA/uWLKA5dO0nC/qlJNKsQIgKt9DRBcPgR3+mkgY9btMd0X6VZOUE9cKEjFvCPYXESUBSDBFAiEAjYatzWASwnYVdPuW4J3CNuAjdi3QkVn6lk7wi87O0YsCIET0T43N25WhsHGpFtPImYvnQ4mgbpQ+6HiZ65ezrSHKAUdSIQO4FoDhfzoUJgtXF7X8SyrUkqTkxf/IoSfl6JqUg7m41iEDLRP7T4tvYOKlrXW3tGeU6GhltbCJt/GaqFnDEfXD6QtSrg=="
++  },
++  {
++   "name": "p2wsh-multisig-3of3",
++   "address": "bc1qj2wph7l089xksx3yjafd5r9p7d0nfwpzul28dvwgac7fy26myzcq9fx428",
++   "message": "UF6EAYJVM4INFEFNUOQOV5MFLY",
++   "signature": "smpBQBHMEQCIAsmBmCU8lABOVvvU8XCLt4Dza/0UukLStNMtH3CsOS+AiBH0y5mKRORqpVsDjewYTLyDaQ7ZxoMUxSc7ZeK6zx/9gFHMEQCIH7uqO5c2jWeFqymma/KX8kEabjjjqlxxbK5W1nsqgHwAiAjZcwfww+PNTP7TgY/QNcC4FGCiy8N7tSKhW+wzwMAdwFHMEQCIGMLlgYW01vsyDGkAhOP9kcvZrAllcV4agCmYeOUttVfAiAcHAHVPUPD9F+GKno+N6ei4f8qQZzHQrvC9cPLEiSPpQFpUyEDqc2gSHsMw0kyj89NTc4R+aQbCaV7rMMMqiuHHLqSrKghAisiNz7HwTIqWWXjb1whGtbBJiogk9pMjngwlC0mjj/RIQOOdpE+/99nBai/xd4rTQUWU2n2j64i2fACR4+0uds1PVOu"
++  },
++  {
++   "name": "p2pkh",
++   "address": "1MZPxUBqc5DS3RTC8WTh1VYxJp65AHG5X",
++   "message": "MBC2L6KNBD7UQABVPAHQ3E7JLJ",
++   "signature": "fulAgAAAAE4Q2BTvhQOFbtSdO5Vb3uYV3uo5EGqEo8ORW8gd8mRRQAAAABrSDBFAiEAgp8LwYzt8GrCj+wlIbFsTi7fJCRSFrPWeh/X1AyC5+YCIG1Ea+fmGcnC/h5rqhcVeRQBfdbg5gkFmScXr7jlppIYASEDI7cMtsm1/aN6H5bLakkfn8M5xB4RQLmKxlEEfXm8Ew3gBwAAAQAAAAAAAAAAAWrgBwAA"
++  },
++  {
++   "name": "p2wpkh",
++   "address": "bc1qyct9q2dt33fwp36ndctl9qjxp2wyp4lkxyrrke",
++   "message": "IFCSDWSHR5YUM6ATSTZN4A37UB",
++   "signature": "fulAgAAAAABARhcUa+co2TTcV3YFt0xVCeiy0tPngbuOXz2TidvIxgjAAAAAADgBwAAAQAAAAAAAAAAAWoCSDBFAiEA5qoIVPxw4+ZL3AtJZnxb0gkMrxnqPrV+Cbw3GlYy570CIAjjCRmP9/mJG0iPMCq9ZCzHdl3tQZ6CL8qpCn/hirKqASEDP5mOTnq5psmfip3kCAI6oCpgvKGeom3Sd9MJrSyU3orgBwAA"
++  },
++  {
++   "name": "p2tr",
++   "address": "bc1pwge6ts0a5dpnzaz6cedk88scrga0q4udaz6ad0u0402atng3y0pq8r7qtw",
++   "message": "7CTUGAM2KLQPVZJ3IJXOFC7WMZ",
++   "signature": "fulAgAAAAABAb17jzVmxvgSiVm+dn6Ob1/rXWESvf7WHX7eOcbxJrgWAAAAAADgBwAAAQAAAAAAAAAAAWoBQMKitvm0qbmmios5ZoVUzv3C4vErEwScValAySAgGQ/N5coNRFVmVdbfyEF85DUN2EyynJBEAM1JQsCjEZsIOU7gBwAA"
++  },
++  {
++   "name": "p2tr-time-lock",
++   "address": "bc1p8pa69clqmu5ue8gfskha0txgdmm644y8aj5ark7x42gpftky9r6q5c54sz",
++   "message": "B5UFDLDC6XUEUNIKIUCUFS6A5P",
++   "signature": "fulAgAAAAABAWHsykrvU5UhgczJ0I1FO2J0PTEr9CGU7CioMPQn05qgAAAAAADgBwAAAQAAAAAAAAAAAWoEQPCB3xQj+6rNL6Ui5d8K8NO1/5Xu31KKip94G2JOxZPOiWh7RAp1kH1V9miQ0dgLMAfQvr2FT0QLqm1UlaYHUgkAS2MgrYfXhOkh0CvwuJpB+O3tal2ECfO0v7k1/A4PTlGcQiBnAuAHsnUgizZJ3WHj13vvpfC0y1D3IbbpZfk/NtWzjy9Brz+gGA5orCHAizZJ3WHj13vvpfC0y1D3IbbpZfk/NtWzjy9Brz+gGA7gBwAA"
++  },
++  {
++   "name": "p2sh-p2wpkh",
++   "address": "34Rpaf7qKjEFtSa5cgjFV65Gesn1MG6RRj",
++   "message": "SYSIUK3F5ECJCVY7STPPSY7BZG",
++   "signature": "fulAgAAAAABAQMtwtqA+ZStiSLrfJX3ec/a4pLdlUfuTSt9abma5PL/AAAAABcWABS9SnOwd4tfU/UhvE0+TWxou2gO/+AHAAABAAAAAAAAAAABagJHMEQCICWcT45/nNjC/SPQBfk+Mh4nWutH1AIGaeOdGadrd2M3AiB8odieK9o74A+BANgOX8XUkZw+tGRu2DBLfheVoDzaQAEhA05byjCvMoykHQ4XgePcWqeVNUMH+fpK8dPKl1ct//EJ4AcAAA=="
++  },
++  {
++   "name": "p2wsh-time-lock",
++   "address": "bc1qqjvf4qtmq28jpchxedh0c0lphhxmcv3yf5j9tn5a9ywara4qa9xqes7wc3",
++   "message": "EGA4VPOGMJ3RGA6MVU6CQ6OHES",
++   "signature": "fulAgAAAAABAV2F55emQmzAKIV2VdMFYK9L60v+6btGTxpnKndpnJMnAAAAAADgBwAAAQAAAAAAAAAAAWoDRzBEAiAU8bId2stu5NhW8pokxs5q1nmU5vxI627ez1qAW+/SkwIgAVFOEtEGhAuUvFtRYbT2AhR4XTY8p7vOhynUj3Y5M7cBAE1jIQOth9eE6SHQK/C4mkH47e1qXYQJ87S/uTX8Dg9OUZxCIGcC4AeydSECMQDCnyEtqmJ3PKjaYquaFwcEtqCCsA140ouTuG8doD1orOAHAAA="
++  },
++  {
++   "name": "p2wsh-multisig-2of2",
++   "address": "bc1qx4yfhk64vsvf78hng6yn3eyudy80mk4fyugjd7y3q7pszkqh9q7s76mwej",
++   "message": "WKIFF76HOU7UP5PNACPRDNKJOE",
++   "signature": "fulAgAAAAABAeAlTevE8YGUlsjgMRJGD0IMswMYWmAhQfS+CouqnzwBAAAAAADgBwAAAQAAAAAAAAAAAWoEAEgwRQIhAO/+3iXpm3JTGZEHX1+MLk0u+LlHxZoyEB5c1sPrpauOAiBLUUFtBazZc9WT0mCFhcpiebA2mgkcYm51YhXfCmdXgAFHMEQCICwhUWvNFWoe8/3l6+bYY2ykw/uP4nXPqhj/ezhf05VwAiAgki9SUuDNhUW8S8Hpdp/wpe15QblU6Dc9u57l/AvqKgFHUiECoc6ItT1YCk4vJbw0IMj9v6CnwIpJkElyfTKnDQVkaxwhA6rEhwHBr40FY/RUJsvNGXfJeF36SK6qbNfGhSqB4ILZUq7gBwAA"
++  },
++  {
++   "name": "p2wsh-multisig-3of3",
++   "address": "bc1qfspfhvzzrqektdx76uj0kzds6h3lu8wdh8vk3z2g28m4zem7xl7s47l3ng",
++   "message": "A7YVK3GGY4MMUA6C4F2L3ASEDW",
++   "signature": "fulAgAAAAABAVgs1IXe15rh8SqO2jbTmgmtdP1gsS6/T/RxdRinI8xMAAAAAADgBwAAAQAAAAAAAAAAAWoFAEcwRAIgAyXERMyt400pIZIz3RGO4F2p4n6rsBrnARunlirgXW8CIAHMthgjnkYtDIsP4japYFfDafSPOCTgnD2BBzlqXfWXAUcwRAIgRZPUCX9TMbhAKYZWXk8S7o5K2zzG9eAG/1wZVv9rtZMCIBSmylJ6Y6f9tQnRsYaXmYiB9EuMFE+1laNLGRbvrd+XAUcwRAIgeE6VBIf47QmMNLr9rrD1YrUJt7wyetg+oHYJ/avg5QoCIHxh4zBqYBQxOoHbYmQglu6o3Ap3i5h4RzQylDfyzUASAWlTIQK7JRu8wgagfYM4/Ug7OFEjxHSHfIfjEEJhj2YmnegeiCEDY3O7yk5D0DnzgysEoMMGN2wYs7ZpbzNqUvLNu+phI/MhAuwUllpOEHH0N8jMQYRwjxFuejdXtnhhOSWSTdVxWlNpU67gBwAA"
++  },
++  {
++   "name": "p2sh-p2wsh-multisig-2of2",
++   "address": "3QN3gGr1WL5i4Z7njGLJDdosTf9VqukC9m",
++   "message": "4FMVP445Q7UDQA5PHEJAJPEBXT",
++   "signature": "fulAgAAAAABAehf4I+wavWpjzx3T1sLa5ERLVWGKnKTl+j4U5mqHCzLAAAAACMiACC36LM1vvTTMwlLFLFTidJzSIX+OH19Zkx4aYdQ/D6W6uAHAAABAAAAAAAAAAABagQARzBEAiA1/E8KVNhFgVwXFFtvbQWHm7uttryotBvNZLnraDauOgIgFGQS7pBg4g7QRj4ju/s2IlTx4MvVIololRRBKUGXypYBSDBFAiEA7yxOM8miz0NSaezUc3gmcHVGRuVXcmP85aUxQt51bPECIAzUXn6gV9REeRpyt2fLFdh38LR/JqIlDFGMNCknEtiMAUdSIQKs1lIVs9aXZfsXItWlH4Z/v7Rm3Rp3UYLmk8YAPdl4oCECZIOEnG9YDE8eV2ANd89hc5SZBSu5blENClhxJ1hF159SruAHAAA="
++  },
++  {
++   "name": "p2sh-multisig-2of2",
++   "address": "3EnD6QQdPwVNLzw7MYdkJN6m9refVLvuYN",
++   "message": "2NXJGXTLGKREF37LY4MYDAPAAJ",
++   "signature": "fulAgAAAAENwuZZhE9piECSsE0ZpR8VUpJwdppH6aVrtpJoKEIfcAAAAADZAEcwRAIgGI69RNIL2JR0dw0raRB2t8mFJPwgU+7bVp/amPMo9t0CIH0/rzAfdfEiUXzhr/3nXdMJPLRGy3uc8k4/9ROVHGM5AUcwRAIgMDqFXDbvCRK9EOxw0vQ9thRDvXpMz/kBL0jnHsz58e0CID4OPnrsKRN5z80oCBKv9THGwjWzI5sScn25cMPrcAtlAUdSIQNmoQbyT39W+zRP0Rr6nsO2sh99TqTZ3XL2Gxglm+PnoCECmjX7zXfdntCWYKfhiC6xxyZzPZF/Nune1w8ewSi9PMBSruAHAAABAAAAAAAAAAABauAHAAA="
++  },
++  {
++   "name": "valid P2TR tapscript (HTLC) spend whose preimage resembles a 65-byte Schnorr signature",
++   "address": "bc1prcjws24grzqyatm0h24xpr0t7h57rhprty4ewzgn9zh8r85qgwes0vjpr5",
++   "message": "Hello World",
++   "signature": "smpBUDFyv0qSSuNwHwxyMs064kILVtcCgnx4wXoYoRONmDYwjiS2d2hncDXPBIbh2jqNzeuzMPKYs1pGwJtJzmkXhwZQQECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0ACAQFvY6ggc9cCfr9GRSq4DoYv9ZUX2DDVRcctvXDM/4YAmN55fUyIIO7HJF1rfSzLMDgL++KjZIzXqUJlP1qjQO3OofKDaGYZrGcC9AGxdSAkZT6sQ0SIACzAa7+38Q/hiZHjX5/kMC2+ptI1PcCrHKxoIcB/MevFRiwf3OG3N+z/UtN9dd6kPOEcdNJaopcWX6ogBw=="
++  },
++  {
++   "name": "valid P2WSH script (HTLC) spend whose preimage resembles a DER-encoded ECDSA signature",
++   "address": "bc1q9zgd3xcxanse37y7365zty493qf725rhw5mjpqm36f62vltvcwssrp6vul",
++   "message": "Hello World",
++   "signature": "smpBEgwRQIhAIdOUJUBtWvNlc6fAJ5RNU6NN9XbByNFLc3Cf4yGQXnJAiAX0Mj6w6Ur4am4LHZzhCQPntXvBKcB+NJqA/hXrI3TTgEgMB0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIBAXFjqCAgx8lbUGza5gB08FceetY5oFOgaOzdSA3MhtO/vUMalYghA7r3aJwKNVj7YEWJA2qNHktoXZCfbg4sYBihQEmuZOwmrGcC9AGxdSECnB9YWqgHYvn0RY9oBpeLe++0bHtor4LTmWMHk/8aK1CsaA=="
++  },
++  {
++   "name": "valid P2WPKH spend with an uncompressed public key",
++   "address": "bc1q220fuqpdm3vf6cddlqtj0rmedrwz7ue9ueqczc",
++   "message": "Hello World",
++   "signature": "smpAkgwRQIhALsMyFdoxA9qhjeWcsSSYvtuCCJXdzEpuZlv6QSi0fxeAiASEnLRNZp+PAtLk39CLFG5AmjinvyS0axyVrtlTgZ6XgFBBOYPzpO1np7FMBGqvCHCPpeyoxNpuHpa6cRO6J4qbewK9+NQc5nllZKduZ809Xk3EBKWiR5E0j8L4fMszmlhaCE="
++  },
++  {
++   "name": "valid P2WSH spend with an uncompressed public key in the witness script",
++   "address": "bc1qpyeyh398f579snzt6twgufs676gqt4nd984v9qk3nr87urywynfqnlfmga",
++   "message": "Hello World",
++   "signature": "smpAkcwRAIgXDIM192Pql60rpUuf228vCvPXf8lOHtcKBx897Lux/gCIDDRFf7c+frflTfoFm5sNrMQ/3HnrweFmrbvIQGXrkivAUNBBOYPzpO1np7FMBGqvCHCPpeyoxNpuHpa6cRO6J4qbewK9+NQc5nllZKduZ809Xk3EBKWiR5E0j8L4fMszmlhaCGs"
++  }
++ ],
++ "invalid": [
++  {
++   "name": "invalid base64 encoding",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "",
++   "signature": "not-valid-base64!!!",
++   "result": "invalid"
++  },
++  {
++   "name": "empty signature",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "",
++   "signature": "",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for valid simple p2wpkh signature (empty message was signed)",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Wrong message that was not signed",
++   "signature": "smpAkcwRAIgM2gBAQqvZX15ZiysmKmQpDrG83avLIT492QBzLnQIxYCIBaTpOaD20qRlEylyxFSeEA2ba9YOixpX8z46TSDtS40ASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for valid simple p2wpkh signature (signed for different address)",
++   "address": "bc1qp0ahvfh83088w49k405szqgg4f3pptr7p2g06tdxfjcd40z4lh4q95lsz9",
++   "message": "",
++   "signature": "smpAkcwRAIgM2gBAQqvZX15ZiysmKmQpDrG83avLIT492QBzLnQIxYCIBaTpOaD20qRlEylyxFSeEA2ba9YOixpX8z46TSDtS40ASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
++   "result": "invalid"
++  },
++  {
++   "name": "empty witness stack (single zero byte)",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "",
++   "signature": "smpAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for valid simple p2wsh 3-of-3 multisig signature",
++   "address": "bc1qp0ahvfh83088w49k405szqgg4f3pptr7p2g06tdxfjcd40z4lh4q95lsz9",
++   "message": "This is not the message that was signed",
++   "signature": "smpBQBHMEQCIFX9aaqPJWq2Ff2kpen5bFDTid+ehgUOpHV0LfjncXy4AiA3GNicF7aKPzdpa9PCpmaYQs3pHd+qbvvhXdxOCKCAMAFIMEUCIQD/ELXg6CNYyUQijCg96JtgvgjZb9dsl1Ctof4QAeyTcQIgVM/1AAblFl/DCt6A1gJg+T/i2qU5SQD09+chFJzolRwBSDBFAiEAlqRfSFyWNVQhvaCnmeV5tyneiCWMTcFbuujoD/pFa3wCIGnZjfQb8NolSYq9asV+ZeBSkCGHJcqnaV4JYS5MYPEGAWlTIQJ1aLEfEi/4p7wcV+XHZCBVvGGJZ7L3v+jhH+mZA8lN0yECCovfec+kIdllXpKCgA8RX/HZ2x5yHOtCSKP8/sf6pnwhAwxSng6kCgCXXSAmJOOZFdr3vdK3HzGqCFloOHgc5fM6U64=",
++   "result": "invalid"
++  },
++  {
++   "name": "invalid signature prefix",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "",
++   "signature": "fooAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "incorrect prefix type",
++   "address": "bc1pyrgrm6cu6n54jrvkdjd9rvyd3xfyu84s2623awu2srn6mxhscwpsm5644w",
++   "message": "incorrect prefix",
++   "signature": "fulAUDZwFXUp+adN+/UZj5dVrGAbB3zKs1Vcalz5fCF9srxS63eSWNGvH1NYbrBkPt1BJDUyWUz9zgUxfc63/QheT6M",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong first input prev outpoint (not to_spend.txid)",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAAAAAAABAefgOV4T7eH9omMAYEh6usEbN3XsHUAEWZO6hYxpaBffAAAAAAAAAAAAAQAAAAAAAAAAAWoCRzBEAiAgE8y4jECU7FwFLPCvrQoE8TZrrfUt51hP55swxsaCvQIgRNrC4iRRYjw3C7FMt625ui9R8fpmQirSUmhr/uQP57sBIQLH8SADGWRClD2FiOAa7oQEI8xU/BUhUmo7hcKwy9WIcgAAAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "to_sign has more than one output",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAgAAAAAAAAAAAWoAAAAAAAAAAAFqAkgwRQIhAJU6h3iXWbvNYmcUkBvuMlNw2QuSElQaXuHoKZDG/01iAiBSvxO21J1OY7+SA0XpepI6wdPyeuWUBj9RQZozDUlc1gEhAsfxIAMZZEKUPYWI4BruhAQjzFT8FSFSajuFwrDL1YhyAAAAAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "to_sign output scriptPubKey is not OP_RETURN",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAXYCSDBFAiEA+C6IExKqNl4xTKrT3RE5yoUD8fuCIAh3MmWgp/LphTkCIEopcLx0+uZAzttqhOT/hr+x1oyKlTIybR1qEKabHQ7FASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA",
++   "result": "invalid"
++  },
++  {
++   "name": "to_sign output value is non-zero",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQEAAAAAAAAAAWoCSDBFAiEAvB0R/Tuyyn19FfZEhfOqDz7dt39ez130ltFwIoihpMsCIBGGwEct2Di7NKTdkXWtMv8uBKAI7fz4WNTjE8cgsKeVASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA",
++   "result": "invalid"
++  },
++  {
++   "name": "to_sign has tx version 1 (must be 0 or 2)",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAQAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCSDBFAiEAt3+tQT2ohV4qdGYyYUtvjb0huVHDYYapZMtBLvMtPQMCIFPE0tz79jasG9W0ptM0V5uLaI85jhNyU0UD3xE8fGjaASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA",
++   "result": "inconclusive"
++  },
++  {
++   "name": "to_sign has tx version 3 (must be 0 or 2)",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAwAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCSDBFAiEA1+uw/ICOtLbY+d3UDnoFpbCUW+B2W7ZbzXYG20PAsoACIEDVw194aGEZum0DtWw0FzCy2IGFFkxRRrn0cI9EyaynASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA",
++   "result": "inconclusive"
++  },
++  {
++   "name": "ECDSA signature with sighash flag SIGHASH_NONE (must be SIGHASH_ALL)",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCRzBEAiAO6q+NrtgkK9FKOwkfNd7BLr4QVqqc9wtPhTIl5P/H3gIgbieR7UiA+SuQM6bdn4dF9J+AAr0shhlcanEiJkF495YCIQLH8SADGWRClD2FiOAa7oQEI8xU/BUhUmo7hcKwy9WIcgAAAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "ECDSA signature with sighash flag SIGHASH_SINGLE (must be SIGHASH_ALL)",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCSDBFAiEApP1p14ZOAWklkPF1atoOCCFmBp/dtjhMQU4P43VZGEICIEMG4eprl9nS9AXVT/P/O9fGVU8DJys0juITXvMb6DKhAyECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA",
++   "result": "invalid"
++  },
++  {
++   "name": "ECDSA signature with sighash flag SIGHASH_ALL|ANYONECANPAY (must be SIGHASH_ALL)",
++   "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
++   "message": "Hello World",
++   "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCRzBEAiAinWb6HWWl1jBphd4FBc1Bisy2azxbhdN0/r8yt1M7uwIgRePkKdg+kAlUmOVSq+CkT22B1FoFzw1bkYG7kzlRWxGBIQLH8SADGWRClD2FiOAa7oQEI8xU/BUhUmo7hcKwy9WIcgAAAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "P2TR Schnorr signature with incorrect explicit sighash byte (must be SIGHASH_DEFAULT or SIGHASH_ALL)",
++   "address": "bc1ppv609nr0vr25u07u95waq5lucwfm6tde4nydujnu8npg4q75mr5sxq8lt3",
++   "message": "Hello World",
++   "signature": "fulAAAAAAABAQZ52yMWanylo3mYung2wzGYu6l1UmV7Eo2xCNKfbmYhAAAAAAAAAAAAAQAAAAAAAAAAAWoBQZF+Ab60Pu60awleJ889xsf7PXDkM1t/kCs4TJeDogG87RG9TpgijWKdEXMVL8dG6+W/CaD0Js0kujPXRTfg3TACAAAAAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "OP_CODESEPARATOR in a P2WSH witness script is forbidden",
++   "address": "bc1q00yx5wpnln4c2ya097u0cu3ae4auxcglk4rwkyvs58ayv2lnsvwqj7h0zr",
++   "message": "Hello World",
++   "signature": "smpAQKrUQ==",
++   "result": "invalid"
++  },
++  {
++   "name": "OP_CODESEPARATOR in a P2TR tapscript (script-path spend) is forbidden",
++   "address": "bc1psncxkzalrhfwlssw6enn6n6nje9gm2cvujqdkg8zm0jrzr4nfuyqsvu5mh",
++   "message": "Hello World",
++   "signature": "smpAgKrUSHBTzVb3LfMCvco7zzOuWFdkGhLtbLKX4WasPC3BAdYcao=",
++   "result": "invalid"
++  },
++  {
++   "name": "P2TR tapscript signature with disallowed sighash flag SIGHASH_SINGLE (must be SIGHASH_DEFAULT or SIGHASH_ALL)",
++   "address": "bc1pfqwdte9y4k4su0pnngk3uz5qku5gpq8gtrcuxc0n6fd05w8dzkpqr45pea",
++   "message": "Hello World",
++   "signature": "smpBUF71zyYilHdnJwf9jjUEQtK/He6SNyyzEbP4r4tlSzP+dmQvcfKICfjuDLbPTdf8Ld5eXvWebl3t6OG3ZvjnYo+AyABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fIAEBb2OoIK4hbC71JHo3gsE176J5o+TNxhCUJw9dK+WMYgS3phLJiCCNdQDdTBJoXR9Wi0wrUEjoU0uHMxnzqNqmErRpEy7H96xnAvQBsXUgRm1/yuVj5csJoNGHC7WANEgEYXh5oUlJzyIoXxuuPyesaCHA4R9Ar2tB9JS/vCfEeheM5XLouMpofMZ+EphRSGGsXkg=",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH multisig signature with disallowed sighash flag SIGHASH_SINGLE (must be SIGHASH_ALL)",
++   "address": "bc1qrhfzums6ve0ftkdr8fltwwu0udv5hcyx9m94j5kl9md95y0447kq58rxyu",
++   "message": "Hello World",
++   "signature": "smpBABHMEQCIH4Vxgnaif9dJoJqXOcrREwo68vOrueuniF9FMMrQsjTAiAklN3WWQCTYyWFs2Kg3OlYl+SaNxGUkqmD4lyG36nfrgFHMEQCIAM/gld3ksCnpFqOF84RhvnPWGbeO4N16eGkC7ZMIHusAiBwbwuQc9O+OKkM6TgGPrQyd2/DZ5LPKh2jGNVFcn6BKgNHUiEDaTD0bdCxbYZtWdEFSqYymLNXSZzRhi7xbz9V8cr864IhApCZnbv0MDS/+x3VPqwetMM6TqHE9Iulhc/eODCEDwVVUq4=",
++   "result": "invalid"
++  },
++  {
++   "name": "reserved upgradeable NOP (OP_NOP5) in witness script is inconclusive",
++   "address": "bc1qqv2jj3l8f73fkcqj3dwgduc2dfur30u3mgk5n4zm8dupl8jq5lhqmjjpa3",
++   "message": "Hello World",
++   "signature": "smpAQK0UQ==",
++   "result": "inconclusive"
++  },
++  {
++   "name": "simple witness declares too many items",
++   "address": "bc1qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsq2gp3gp",
++   "message": "probe",
++   "signature": "smp/gEAQAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "simple witness declares an oversized item",
++   "address": "bc1qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsq2gp3gp",
++   "message": "probe",
++   "signature": "smpAf4BAEAA",
++   "result": "invalid"
++  },
++  {
++   "name": "simple witness item exceeds remaining bytes",
++   "address": "bc1qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsq2gp3gp",
++   "message": "probe",
++   "signature": "smpAf2ghqo=",
++   "result": "invalid"
++  },
++  {
++   "name": "full transaction contains trailing data",
++   "address": "bc1qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsq2gp3gp",
++   "message": "probe",
++   "signature": "fulAAAAAAABAWYb1fFuDTtm8ZysRgBkdesyTwY3KY18Cy3BNkDnQv0NAAAAAAAAAAAAAQAAAAAAAAAAAWoBAVEAAAAA3q2+7w==",
++   "result": "invalid"
++  },
++  {
++   "name": "OP_CODESEPARATOR in P2WSH witness script",
++   "address": "bc1q00yx5wpnln4c2ya097u0cu3ae4auxcglk4rwkyvs58ayv2lnsvwqj7h0zr",
++   "message": "probe",
++   "signature": "smpAQKrUQ==",
++   "result": "invalid"
++  },
++  {
++   "name": "OP_CODESEPARATOR in tapscript leaf",
++   "address": "bc1p72n3yteydvuu97pzgyjgchk026ltvy98gusf309zg2zxjy6v7qhq25d7gs",
++   "message": "probe",
++   "signature": "smpAgKrUSHBeb5mfvncu6xVoGKVzocLBwKb/NstzijZWfKBWxb4F5g=",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WPKH simple signature uses SIGHASH_NONE",
++   "address": "bc1qq6hag67dl53wl99vzg42z8eyzfz2xlkvxechjp",
++   "message": "probe",
++   "signature": "smpAkcwRAIgMh+rdOmc651iZZigbqSCahW5jjZ8Huxg/3rK7KJPucUCIBVZDCfnaSCCi3GG1vci2ehXfBqc0jlbmNfRX8YUqblJAiECxgR/lEHtfW0wRUBulcB82Fx3jkuM7zynq6wJuVxwnuU=",
++   "result": "invalid"
++  },
++  {
++   "name": "taproot key-path simple signature uses SIGHASH_SINGLE",
++   "address": "bc1pgxxyvcmdncdxs06cudd5yvmwwahaesaj6n3eu7st7x4sw9hrchaqjy33gs",
++   "message": "probe",
++   "signature": "smpAUHhEngJtmfWGYo53RDcHbICSSRSCvJA5d9U7xC8i3sMNKIMj3xk/ZKuG03VQkJbR/FTGwCiQkCrZ7W3a7RillvlAw==",
++   "result": "invalid"
++  },
++  {
++   "name": "tapscript simple signature uses SIGHASH_SINGLE",
++   "address": "bc1pp74w6dvxx90yd5mw4n88sxjh3grspnxvyfkmfwfd2076sr3tzy6q747c5q",
++   "message": "probe",
++   "signature": "smpA0F1eKTPPFbINCXgwpeNFTOyEoy84eMUNGtOOBSr765wlX28IS6t63V+heo3s9jKioZE+ryDRw8kCqIbKRv2LOWFAyIg5JPb8cENgPNYHkkEkwsUBMxsE5AO4HWEdPqUq+jEzROsIcEvi95NGgcgk1W0pyUKXFEo6IuEvdxhmrfLqNVpskDv5A==",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH multisig second signature uses SIGHASH_SINGLE",
++   "address": "bc1qtmql22z0wlv7kwq700hlnz8dhv2h5sr2f579ec3uuzg2mpzam9nsm22fjy",
++   "message": "probe",
++   "signature": "smpBABHMEQCIDuIlI7khlDEhJD5jawV+Qjj+82uVxCMQAHlzdUFAHQmAiAkHSs8/rViup/9fNtOZtkDesIXc/+MADxMYhvdfxAWjAFHMEQCIHQjmOHJ8Gn5XtJVtggYWvIi46bcD0LTuB+zlF1ED3L9AiAqK16U/0m8nxzpa/b2/ZJgsUMQnw4cYUViV+ofmADgegNHUiED//l71XVe7qQgRToUNVI104L2Ry+FaKGLLwV6FGApdVYhAly98GRuXbTqo5jzZfLqeg49QZt+AzDjnOkr3e3KxPm8Uq4=",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH witness script uses a hybrid public key",
++   "address": "bc1qutheva47jrqe8fzzd9y38ktypmqwjjkfmr0r2nva4mtwwe62wc5qudqqu7",
++   "message": "probe",
++   "signature": "smpAkcwRAIgcZFs982r/FEYdHXG4R0WdiSuSC9XhdUSByvXJd/k2IECIFxSjdl2WYE8U1VxrMBwpEwamh51sQGaIBVjF1i0YhwhAUNBB6zUhOLwx/ZTCa0Xip9Vmr3gl5aXTFfnFMNfEQ38J8y+zDOJIbCn2f1kOAlxdjth6a3YiKQ3X44PBcwmKsZPnDes",
++   "result": "invalid"
++  },
++  {
++   "name": "legacy P2SH OP_IF uses non-minimal true",
++   "address": "33cqhRZ7BcuusfSsMQEMKNLjkTfp9vbo1r",
++   "message": "probe",
++   "signature": "fulAAAAAAEJHFa1ED3rbaBjz7XxTW2szMdLirOXJHlYeJ7MHQt1WwAAAAAHUgVjUWdRaAAAAAABAAAAAAAAAAABagAAAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "legacy P2SH OP_NOTIF uses non-minimal true",
++   "address": "3DYfPq8oyDMVw6qJmRsFXxHxEv7SiEki6A",
++   "message": "probe",
++   "signature": "fulAAAAAAHZcdUnlT+qg86YWl4QEDUeJe2d6WtADsQDAUj76DsCsAAAAAAHUgVkUWdRaAAAAAABAAAAAAAAAAABagAAAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "reserved OP_NOP5 is inconclusive",
++   "address": "bc1qqv2jj3l8f73fkcqj3dwgduc2dfur30u3mgk5n4zm8dupl8jq5lhqmjjpa3",
++   "message": "probe",
++   "signature": "smpAQK0UQ==",
++   "result": "inconclusive"
++  },
++  {
++   "name": "consensus failure after reserved OP_NOP5 is invalid",
++   "address": "bc1qpcvx9dmjyl3s5jm0d4qzjhch8kmk6frnlzu7xxeyzguuq7jcxlaqhd3z09",
++   "message": "probe",
++   "signature": "smpAQK0AA==",
++   "result": "invalid"
++  },
++  {
++   "name": "required rule violation after reserved OP_NOP5 is invalid",
++   "address": "bc1qr2jpxp0yrdxzwnhnwz9cn24j75xpyvvedmhs2lw2w55ghtveyc3spc99wn",
++   "message": "probe",
++   "signature": "smpAQS0TAEF",
++   "result": "invalid"
++  },
++  {
++   "name": "full transaction version 1 is inconclusive",
++   "address": "bc1qft5p2uhsdcdc3l2ua4ap5qqfg4pjaqlp250x7us7a8qqhrxrxfsq2gp3gp",
++   "message": "probe",
++   "signature": "fulAQAAAAABAWYb1fFuDTtm8ZysRgBkdesyTwY3KY18Cy3BNkDnQv0NAAAAAAAAAAAAAQAAAAAAAAAAAWoBAVEAAAAA",
++   "result": "inconclusive"
++  },
++  {
++   "name": "invalid script precedes inconclusive transaction version",
++   "address": "bc1qdc6qh88lkdaf3899gnntk7q293ufq8flkvmnsa59zx3sv9a05qws6lzc42",
++   "message": "probe",
++   "signature": "fulAwAAAAABAYiyF4mvk6mAXUIeIzeEBXEQWFk4u5AmfoJBofQhE6iWAAAAAAAAAAAAAQAAAAAAAAAAAWoBAQAAAAAA",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WPKH signature R value has unnecessary padding",
++   "address": "bc1qrpg5pw65wp9fuu6szma202xmaezyn0wumxh02v",
++   "message": "probe",
++   "signature": "smpAkkwRgIiAADa2vBQCxkrsHln9vbsxdLA+At7l02tJV2C47lNGOziugIgbVmwliFaenRsVWXJbQGFhcb7MiTFVL/gsu9GeQL/tzwBIQOgQ02eR/PIYjVHfHsa5q5dNELUmxlDwrdSpo4qR+JHxw==",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH CHECKLOCKTIMEVERIFY lock time is not satisfied",
++   "address": "bc1qlk3mptmqrtugwm8n6sx9gn0nzm4ahmqc7ag4vnrjjqaw7t04yerslf5srh",
++   "message": "probe",
++   "signature": "smpAQJRsQ==",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH CHECKSEQUENCEVERIFY relative lock time is not satisfied",
++   "address": "bc1qdquwz5sskeh3qglwhx6c6207f0agtw2a4283nd75kaydn909hrmqpjspl7",
++   "message": "probe",
++   "signature": "fulAgAAAAABARopyvRXEBylppc5jlsXtQoCICPOy5LrYHX/JrSAZYxrAAAAAAAAAAAAAQAAAAAAAAAAAWoBAlGyAAAAAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH CHECKMULTISIG dummy element is not empty",
++   "address": "bc1qsw9fcvapjtxzmzkcs3wkqzx37mlej7um698yng72c7ftk9urfuuqplgydh",
++   "message": "probe",
++   "signature": "smpAwEBSDBFAiEAoKhlm5QTJ7cuaWhYJ8kPHEunWpjFLxVT+eItp7mMc8UCIEAcGHhlfLReXCofW+HAixoUeg4J138D+3OuYVL0XjHdASVRIQN3Suf4WKlBHl70JGtwxlqsVkmYC+XBeJG77BeJXaAIy1Gu",
++   "result": "invalid"
++  },
++  {
++   "name": "legacy P2SH redeem script evaluates to false",
++   "address": "38VoLqrzuYH8mFyWiyxKNuzVEbLvvM4ZuA",
++   "message": "probe",
++   "signature": "fulAAAAAAHjejVESVpUW09u640DLlWp+EuJQ0Iv0NxzBkuzqXb9igAAAAADAlGRAAAAAAEAAAAAAAAAAAFqAAAAAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WPKH signature has a high S value",
++   "address": "bc1qm5gqhe7e46jhyy2ca00x66slmrlljwa33n9fts",
++   "message": "probe",
++   "signature": "smpAkgwRQIgSqwHtZMaEOV0TdN0WtuQ5CYyJWWq4QSpOvav5T44fxMCIQC1rEYpR+lu0X6XDkBc8jR1clIsREd+woGHt3eQ+cnodgEhA9ARFdVI51YbFcOPAE1zRjNofPRBliAJW8Ww9HBwr+ha",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH failed signature check uses a non-empty signature",
++   "address": "bc1qmgy6t53rrl4a4vu844yekj60erlcnhgwnjfc3rqrw37v43x20lhs0ufp9d",
++   "message": "probe",
++   "signature": "smpAkgwRQIhAObE1R7BNdIjTqEREIWfl+rYDK2ZUPu1+hIRyTHM8fASAiB/xgUFdwQd5mv4AyqPhmpqgjP4vXMraQgN3lA9GfVpAAEkIQPyh3PC2XUoi8fR0gXDdIZRsHX7xmEOWM3e7d+PGUBaqKyR",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH witness script uses a non-minimal push",
++   "address": "bc1qh635wqfzkyj3tthtvk890e8mgmjy85n5rd8svndnylrkrx30hreqkxm922",
++   "message": "probe",
++   "signature": "smpAQNMAQU=",
++   "result": "invalid"
++  },
++  {
++   "name": "legacy P2SH redeem script leaves more than one stack element",
++   "address": "3KzmifAw2SBgFV4qhyV5esf4KZNsfjdDJx",
++   "message": "probe",
++   "signature": "fulAAAAAAGVCI/4FpQAP+eU+IFe4ZU7Wdv6VwG7sTb2rPBCcRna9wAAAAADAlFRAAAAAAEAAAAAAAAAAAFqAAAAAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "P2WSH OP_IF uses non-minimal true",
++   "address": "bc1q834lc72egq09p6ufnkxg9q3g2nw7ueu8p4ye4fm3d6ns6chjfvjs6l5v8n",
++   "message": "probe",
++   "signature": "smpAgECBWNRZ1Fo",
++   "result": "invalid"
++  },
++  {
++   "name": "OP_CODESEPARATOR in legacy P2SH redeem script",
++   "address": "31sb76PDdztLapMvbL9fyM4jqPUEMSvHUB",
++   "message": "probe",
++   "signature": "fulAAAAAAEKjFnjFQaI9UBF/pUzahIBDXt9YCiueMcdY5UEJBVLMgAAAAADAqtRAAAAAAEAAAAAAAAAAAFqAAAAAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "P2SH-wrapped witness version 2 program is inconclusive",
++   "address": "3Ha9g92x73v4tA4rco35QpvaiczEs5jL9j",
++   "message": "probe",
++   "signature": "fulAAAAAAABATLqjr4O3M4hSo69Wi7ah70pzWxHg4SrK83NIQmGc6R5AAAAACMiUiABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAABAAAAAAAAAAABagEBUQAAAAA=",
++   "result": "inconclusive"
++  },
++  {
++   "name": "tapscript OP_SUCCESS80 is inconclusive",
++   "address": "bc1pamctrg7xrk2z8yqdft5wejvk9h0l7hlzwt5nz94rwmt7rvlxduvs7aavh5",
++   "message": "probe",
++   "signature": "smpAgFQIcFJn9+eiV5xnP1k5n8H044yJqp7Y2eJSebkmyQaYOgj5A==",
++   "result": "inconclusive"
++  },
++  {
++   "name": "unknown tapscript leaf version is inconclusive",
++   "address": "bc1pft4538u54dy0mpzwfl92jy5745a3tj99etmfuxeq893l7nhmrd0q3kw2ll",
++   "message": "probe",
++   "signature": "smpAgFRIcJJn9+eiV5xnP1k5n8H044yJqp7Y2eJSebkmyQaYOgj5A==",
++   "result": "inconclusive"
++  },
++  {
++   "name": "unknown tapscript public key type is inconclusive",
++   "address": "bc1pk5e8ll0vxv7na0p48qvn7mgz0pup4w8wref9nmu7uh86uk8nrnxqfujgvd",
++   "message": "probe",
++   "signature": "smpA0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIyEC15JNT31D6pZaRlrjCV/0ETHllG88hfeeRK28+OJ+CA6sIcBJn9+eiV5xnP1k5n8H044yJqp7Y2eJSebkmyQaYOgj5A==",
++   "result": "inconclusive"
++  },
++  {
++   "name": "taproot annex is inconclusive",
++   "address": "bc1phzpl9cd0q0zxln5722s3y4ack6828sqtjs07cky9u2dteenal32qae06qp",
++   "message": "probe",
++   "signature": "smpAwFRIcBJn9+eiV5xnP1k5n8H044yJqp7Y2eJSebkmyQaYOgj5AFQ",
++   "result": "inconclusive"
++  },
++  {
++   "name": "unknown tapscript leaf version containing the OP_CODESEPARATOR byte is inconclusive",
++   "address": "bc1phmt7tqzm5qpqf82w4g7le38tt8d8pss3tqkkfgncvd98w2uddxpqqe0r3c",
++   "message": "probe",
++   "signature": "smpAgKrUSHDSZ/fnolecZz9ZOZ/B9OOMiaqe2NniUnm5JskGmDoI+Q=",
++   "result": "inconclusive"
++  },
++  {
++   "name": "wrong message for p2wpkh simple signature",
++   "address": "bc1q090mjp3fangcwx3pcpdvnx2etdp99skt9p4vk9",
++   "message": "not the correct message",
++   "signature": "smpAkgwRQIhALqdF6nJrsRYgUY4UeMZ/IlfFAj0K43HM9DSKBwYrCZGAiB7oEbn6MQ8zRrTZOkv0k2dnBofPCsM9hvpXiHMTsaf3AEhAqywYj2W44HMCxv+rcxoryJjUNnfYA5AmwlKzjcgoig6",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2wpkh simple signature",
++   "address": "bc1q9u22da393gq5s6lc3ww6kvpx076hj8nnctx5ew",
++   "message": "DWKEDKK2C5SCLJB46FD4N5XVIH",
++   "signature": "smpAkgwRQIhALqdF6nJrsRYgUY4UeMZ/IlfFAj0K43HM9DSKBwYrCZGAiB7oEbn6MQ8zRrTZOkv0k2dnBofPCsM9hvpXiHMTsaf3AEhAqywYj2W44HMCxv+rcxoryJjUNnfYA5AmwlKzjcgoig6",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2tr simple signature",
++   "address": "bc1pud70rjk9wrcm62s465s70ynjz5mpyrvfyr2v7yrklsf8xq4z04csd4kp97",
++   "message": "not the correct message",
++   "signature": "smpAUDp1jDqJyx/+FBRLy0GWSo8InmrDxcz2tZ1eeYR/QM+OPsXG841HOnFCi5Z9jgFiyThNKUHRC2b0LQQTNNLESX2",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2tr simple signature",
++   "address": "bc1p0gwr72v2vtmfnp9gyht6c2fwf5apa9cp8pxcsqhurhp44f0v0auqnsglu9",
++   "message": "GWX7UEKBRIBFSYORDOFQQNP7BH",
++   "signature": "smpAUDp1jDqJyx/+FBRLy0GWSo8InmrDxcz2tZ1eeYR/QM+OPsXG841HOnFCi5Z9jgFiyThNKUHRC2b0LQQTNNLESX2",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2wsh-multisig-2of2 simple signature",
++   "address": "bc1q0aduk9j2v8kn4fd5ux4uzejje8vekdfkpdl6fmdtus0h43wc0tmqvhklds",
++   "message": "not the correct message",
++   "signature": "smpBABIMEUCIQDNbOUISwseZi7zTTWon52IZA/uWLKA5dO0nC/qlJNKsQIgKt9DRBcPgR3+mkgY9btMd0X6VZOUE9cKEjFvCPYXESUBSDBFAiEAjYatzWASwnYVdPuW4J3CNuAjdi3QkVn6lk7wi87O0YsCIET0T43N25WhsHGpFtPImYvnQ4mgbpQ+6HiZ65ezrSHKAUdSIQO4FoDhfzoUJgtXF7X8SyrUkqTkxf/IoSfl6JqUg7m41iEDLRP7T4tvYOKlrXW3tGeU6GhltbCJt/GaqFnDEfXD6QtSrg==",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2wsh-multisig-2of2 simple signature",
++   "address": "bc1qnugu84ufn5g9kmcg9fq9te7zc8jrt57h34kuq3ej9um4g9aruv3sc000y7",
++   "message": "EOYMRLSL6QMSGALT4LDZDACRQX",
++   "signature": "smpBABIMEUCIQDNbOUISwseZi7zTTWon52IZA/uWLKA5dO0nC/qlJNKsQIgKt9DRBcPgR3+mkgY9btMd0X6VZOUE9cKEjFvCPYXESUBSDBFAiEAjYatzWASwnYVdPuW4J3CNuAjdi3QkVn6lk7wi87O0YsCIET0T43N25WhsHGpFtPImYvnQ4mgbpQ+6HiZ65ezrSHKAUdSIQO4FoDhfzoUJgtXF7X8SyrUkqTkxf/IoSfl6JqUg7m41iEDLRP7T4tvYOKlrXW3tGeU6GhltbCJt/GaqFnDEfXD6QtSrg==",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2wsh-multisig-3of3 simple signature",
++   "address": "bc1qj2wph7l089xksx3yjafd5r9p7d0nfwpzul28dvwgac7fy26myzcq9fx428",
++   "message": "not the correct message",
++   "signature": "smpBQBHMEQCIAsmBmCU8lABOVvvU8XCLt4Dza/0UukLStNMtH3CsOS+AiBH0y5mKRORqpVsDjewYTLyDaQ7ZxoMUxSc7ZeK6zx/9gFHMEQCIH7uqO5c2jWeFqymma/KX8kEabjjjqlxxbK5W1nsqgHwAiAjZcwfww+PNTP7TgY/QNcC4FGCiy8N7tSKhW+wzwMAdwFHMEQCIGMLlgYW01vsyDGkAhOP9kcvZrAllcV4agCmYeOUttVfAiAcHAHVPUPD9F+GKno+N6ei4f8qQZzHQrvC9cPLEiSPpQFpUyEDqc2gSHsMw0kyj89NTc4R+aQbCaV7rMMMqiuHHLqSrKghAisiNz7HwTIqWWXjb1whGtbBJiogk9pMjngwlC0mjj/RIQOOdpE+/99nBai/xd4rTQUWU2n2j64i2fACR4+0uds1PVOu",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2wsh-multisig-3of3 simple signature",
++   "address": "bc1qqxazpgaqh9zcw73ae2f490yg5kw768yhdtkqletclm53mlemshqqxya0tc",
++   "message": "UF6EAYJVM4INFEFNUOQOV5MFLY",
++   "signature": "smpBQBHMEQCIAsmBmCU8lABOVvvU8XCLt4Dza/0UukLStNMtH3CsOS+AiBH0y5mKRORqpVsDjewYTLyDaQ7ZxoMUxSc7ZeK6zx/9gFHMEQCIH7uqO5c2jWeFqymma/KX8kEabjjjqlxxbK5W1nsqgHwAiAjZcwfww+PNTP7TgY/QNcC4FGCiy8N7tSKhW+wzwMAdwFHMEQCIGMLlgYW01vsyDGkAhOP9kcvZrAllcV4agCmYeOUttVfAiAcHAHVPUPD9F+GKno+N6ei4f8qQZzHQrvC9cPLEiSPpQFpUyEDqc2gSHsMw0kyj89NTc4R+aQbCaV7rMMMqiuHHLqSrKghAisiNz7HwTIqWWXjb1whGtbBJiogk9pMjngwlC0mjj/RIQOOdpE+/99nBai/xd4rTQUWU2n2j64i2fACR4+0uds1PVOu",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2pkh full signature",
++   "address": "1MZPxUBqc5DS3RTC8WTh1VYxJp65AHG5X",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAE4Q2BTvhQOFbtSdO5Vb3uYV3uo5EGqEo8ORW8gd8mRRQAAAABrSDBFAiEAgp8LwYzt8GrCj+wlIbFsTi7fJCRSFrPWeh/X1AyC5+YCIG1Ea+fmGcnC/h5rqhcVeRQBfdbg5gkFmScXr7jlppIYASEDI7cMtsm1/aN6H5bLakkfn8M5xB4RQLmKxlEEfXm8Ew3gBwAAAQAAAAAAAAAAAWrgBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2pkh full signature",
++   "address": "15HwVxRamgjBkCsp9FQEbwLF9BFvtdEY3L",
++   "message": "MBC2L6KNBD7UQABVPAHQ3E7JLJ",
++   "signature": "fulAgAAAAE4Q2BTvhQOFbtSdO5Vb3uYV3uo5EGqEo8ORW8gd8mRRQAAAABrSDBFAiEAgp8LwYzt8GrCj+wlIbFsTi7fJCRSFrPWeh/X1AyC5+YCIG1Ea+fmGcnC/h5rqhcVeRQBfdbg5gkFmScXr7jlppIYASEDI7cMtsm1/aN6H5bLakkfn8M5xB4RQLmKxlEEfXm8Ew3gBwAAAQAAAAAAAAAAAWrgBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2wpkh full signature",
++   "address": "bc1qyct9q2dt33fwp36ndctl9qjxp2wyp4lkxyrrke",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAABARhcUa+co2TTcV3YFt0xVCeiy0tPngbuOXz2TidvIxgjAAAAAADgBwAAAQAAAAAAAAAAAWoCSDBFAiEA5qoIVPxw4+ZL3AtJZnxb0gkMrxnqPrV+Cbw3GlYy570CIAjjCRmP9/mJG0iPMCq9ZCzHdl3tQZ6CL8qpCn/hirKqASEDP5mOTnq5psmfip3kCAI6oCpgvKGeom3Sd9MJrSyU3orgBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2wpkh full signature",
++   "address": "bc1q9u22da393gq5s6lc3ww6kvpx076hj8nnctx5ew",
++   "message": "IFCSDWSHR5YUM6ATSTZN4A37UB",
++   "signature": "fulAgAAAAABARhcUa+co2TTcV3YFt0xVCeiy0tPngbuOXz2TidvIxgjAAAAAADgBwAAAQAAAAAAAAAAAWoCSDBFAiEA5qoIVPxw4+ZL3AtJZnxb0gkMrxnqPrV+Cbw3GlYy570CIAjjCRmP9/mJG0iPMCq9ZCzHdl3tQZ6CL8qpCn/hirKqASEDP5mOTnq5psmfip3kCAI6oCpgvKGeom3Sd9MJrSyU3orgBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2tr full signature",
++   "address": "bc1pwge6ts0a5dpnzaz6cedk88scrga0q4udaz6ad0u0402atng3y0pq8r7qtw",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAABAb17jzVmxvgSiVm+dn6Ob1/rXWESvf7WHX7eOcbxJrgWAAAAAADgBwAAAQAAAAAAAAAAAWoBQMKitvm0qbmmios5ZoVUzv3C4vErEwScValAySAgGQ/N5coNRFVmVdbfyEF85DUN2EyynJBEAM1JQsCjEZsIOU7gBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2tr full signature",
++   "address": "bc1p0gwr72v2vtmfnp9gyht6c2fwf5apa9cp8pxcsqhurhp44f0v0auqnsglu9",
++   "message": "7CTUGAM2KLQPVZJ3IJXOFC7WMZ",
++   "signature": "fulAgAAAAABAb17jzVmxvgSiVm+dn6Ob1/rXWESvf7WHX7eOcbxJrgWAAAAAADgBwAAAQAAAAAAAAAAAWoBQMKitvm0qbmmios5ZoVUzv3C4vErEwScValAySAgGQ/N5coNRFVmVdbfyEF85DUN2EyynJBEAM1JQsCjEZsIOU7gBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2tr-time-lock full signature",
++   "address": "bc1p8pa69clqmu5ue8gfskha0txgdmm644y8aj5ark7x42gpftky9r6q5c54sz",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAABAWHsykrvU5UhgczJ0I1FO2J0PTEr9CGU7CioMPQn05qgAAAAAADgBwAAAQAAAAAAAAAAAWoEQPCB3xQj+6rNL6Ui5d8K8NO1/5Xu31KKip94G2JOxZPOiWh7RAp1kH1V9miQ0dgLMAfQvr2FT0QLqm1UlaYHUgkAS2MgrYfXhOkh0CvwuJpB+O3tal2ECfO0v7k1/A4PTlGcQiBnAuAHsnUgizZJ3WHj13vvpfC0y1D3IbbpZfk/NtWzjy9Brz+gGA5orCHAizZJ3WHj13vvpfC0y1D3IbbpZfk/NtWzjy9Brz+gGA7gBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2tr-time-lock full signature",
++   "address": "bc1pnwsdqfqdw5mf3yf2w6gfgzqksptqzm2fc332ryyyqxphffdj4leqdc2s67",
++   "message": "B5UFDLDC6XUEUNIKIUCUFS6A5P",
++   "signature": "fulAgAAAAABAWHsykrvU5UhgczJ0I1FO2J0PTEr9CGU7CioMPQn05qgAAAAAADgBwAAAQAAAAAAAAAAAWoEQPCB3xQj+6rNL6Ui5d8K8NO1/5Xu31KKip94G2JOxZPOiWh7RAp1kH1V9miQ0dgLMAfQvr2FT0QLqm1UlaYHUgkAS2MgrYfXhOkh0CvwuJpB+O3tal2ECfO0v7k1/A4PTlGcQiBnAuAHsnUgizZJ3WHj13vvpfC0y1D3IbbpZfk/NtWzjy9Brz+gGA5orCHAizZJ3WHj13vvpfC0y1D3IbbpZfk/NtWzjy9Brz+gGA7gBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2sh-p2wpkh full signature",
++   "address": "34Rpaf7qKjEFtSa5cgjFV65Gesn1MG6RRj",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAABAQMtwtqA+ZStiSLrfJX3ec/a4pLdlUfuTSt9abma5PL/AAAAABcWABS9SnOwd4tfU/UhvE0+TWxou2gO/+AHAAABAAAAAAAAAAABagJHMEQCICWcT45/nNjC/SPQBfk+Mh4nWutH1AIGaeOdGadrd2M3AiB8odieK9o74A+BANgOX8XUkZw+tGRu2DBLfheVoDzaQAEhA05byjCvMoykHQ4XgePcWqeVNUMH+fpK8dPKl1ct//EJ4AcAAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2sh-p2wpkh full signature",
++   "address": "3829aHdKNef9qvMW1TqKHMRP8C2HHsTSop",
++   "message": "SYSIUK3F5ECJCVY7STPPSY7BZG",
++   "signature": "fulAgAAAAABAQMtwtqA+ZStiSLrfJX3ec/a4pLdlUfuTSt9abma5PL/AAAAABcWABS9SnOwd4tfU/UhvE0+TWxou2gO/+AHAAABAAAAAAAAAAABagJHMEQCICWcT45/nNjC/SPQBfk+Mh4nWutH1AIGaeOdGadrd2M3AiB8odieK9o74A+BANgOX8XUkZw+tGRu2DBLfheVoDzaQAEhA05byjCvMoykHQ4XgePcWqeVNUMH+fpK8dPKl1ct//EJ4AcAAA==",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2wsh-time-lock full signature",
++   "address": "bc1qqjvf4qtmq28jpchxedh0c0lphhxmcv3yf5j9tn5a9ywara4qa9xqes7wc3",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAABAV2F55emQmzAKIV2VdMFYK9L60v+6btGTxpnKndpnJMnAAAAAADgBwAAAQAAAAAAAAAAAWoDRzBEAiAU8bId2stu5NhW8pokxs5q1nmU5vxI627ez1qAW+/SkwIgAVFOEtEGhAuUvFtRYbT2AhR4XTY8p7vOhynUj3Y5M7cBAE1jIQOth9eE6SHQK/C4mkH47e1qXYQJ87S/uTX8Dg9OUZxCIGcC4AeydSECMQDCnyEtqmJ3PKjaYquaFwcEtqCCsA140ouTuG8doD1orOAHAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2wsh-time-lock full signature",
++   "address": "bc1qfjvf2njl4vu4anvznyftnfpmswqcw90cny4pkdu2uuqv2snzckjs358zcp",
++   "message": "EGA4VPOGMJ3RGA6MVU6CQ6OHES",
++   "signature": "fulAgAAAAABAV2F55emQmzAKIV2VdMFYK9L60v+6btGTxpnKndpnJMnAAAAAADgBwAAAQAAAAAAAAAAAWoDRzBEAiAU8bId2stu5NhW8pokxs5q1nmU5vxI627ez1qAW+/SkwIgAVFOEtEGhAuUvFtRYbT2AhR4XTY8p7vOhynUj3Y5M7cBAE1jIQOth9eE6SHQK/C4mkH47e1qXYQJ87S/uTX8Dg9OUZxCIGcC4AeydSECMQDCnyEtqmJ3PKjaYquaFwcEtqCCsA140ouTuG8doD1orOAHAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2wsh-multisig-2of2 full signature",
++   "address": "bc1qx4yfhk64vsvf78hng6yn3eyudy80mk4fyugjd7y3q7pszkqh9q7s76mwej",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAABAeAlTevE8YGUlsjgMRJGD0IMswMYWmAhQfS+CouqnzwBAAAAAADgBwAAAQAAAAAAAAAAAWoEAEgwRQIhAO/+3iXpm3JTGZEHX1+MLk0u+LlHxZoyEB5c1sPrpauOAiBLUUFtBazZc9WT0mCFhcpiebA2mgkcYm51YhXfCmdXgAFHMEQCICwhUWvNFWoe8/3l6+bYY2ykw/uP4nXPqhj/ezhf05VwAiAgki9SUuDNhUW8S8Hpdp/wpe15QblU6Dc9u57l/AvqKgFHUiECoc6ItT1YCk4vJbw0IMj9v6CnwIpJkElyfTKnDQVkaxwhA6rEhwHBr40FY/RUJsvNGXfJeF36SK6qbNfGhSqB4ILZUq7gBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2wsh-multisig-2of2 full signature",
++   "address": "bc1qnugu84ufn5g9kmcg9fq9te7zc8jrt57h34kuq3ej9um4g9aruv3sc000y7",
++   "message": "WKIFF76HOU7UP5PNACPRDNKJOE",
++   "signature": "fulAgAAAAABAeAlTevE8YGUlsjgMRJGD0IMswMYWmAhQfS+CouqnzwBAAAAAADgBwAAAQAAAAAAAAAAAWoEAEgwRQIhAO/+3iXpm3JTGZEHX1+MLk0u+LlHxZoyEB5c1sPrpauOAiBLUUFtBazZc9WT0mCFhcpiebA2mgkcYm51YhXfCmdXgAFHMEQCICwhUWvNFWoe8/3l6+bYY2ykw/uP4nXPqhj/ezhf05VwAiAgki9SUuDNhUW8S8Hpdp/wpe15QblU6Dc9u57l/AvqKgFHUiECoc6ItT1YCk4vJbw0IMj9v6CnwIpJkElyfTKnDQVkaxwhA6rEhwHBr40FY/RUJsvNGXfJeF36SK6qbNfGhSqB4ILZUq7gBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2wsh-multisig-3of3 full signature",
++   "address": "bc1qfspfhvzzrqektdx76uj0kzds6h3lu8wdh8vk3z2g28m4zem7xl7s47l3ng",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAABAVgs1IXe15rh8SqO2jbTmgmtdP1gsS6/T/RxdRinI8xMAAAAAADgBwAAAQAAAAAAAAAAAWoFAEcwRAIgAyXERMyt400pIZIz3RGO4F2p4n6rsBrnARunlirgXW8CIAHMthgjnkYtDIsP4japYFfDafSPOCTgnD2BBzlqXfWXAUcwRAIgRZPUCX9TMbhAKYZWXk8S7o5K2zzG9eAG/1wZVv9rtZMCIBSmylJ6Y6f9tQnRsYaXmYiB9EuMFE+1laNLGRbvrd+XAUcwRAIgeE6VBIf47QmMNLr9rrD1YrUJt7wyetg+oHYJ/avg5QoCIHxh4zBqYBQxOoHbYmQglu6o3Ap3i5h4RzQylDfyzUASAWlTIQK7JRu8wgagfYM4/Ug7OFEjxHSHfIfjEEJhj2YmnegeiCEDY3O7yk5D0DnzgysEoMMGN2wYs7ZpbzNqUvLNu+phI/MhAuwUllpOEHH0N8jMQYRwjxFuejdXtnhhOSWSTdVxWlNpU67gBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2wsh-multisig-3of3 full signature",
++   "address": "bc1qqxazpgaqh9zcw73ae2f490yg5kw768yhdtkqletclm53mlemshqqxya0tc",
++   "message": "A7YVK3GGY4MMUA6C4F2L3ASEDW",
++   "signature": "fulAgAAAAABAVgs1IXe15rh8SqO2jbTmgmtdP1gsS6/T/RxdRinI8xMAAAAAADgBwAAAQAAAAAAAAAAAWoFAEcwRAIgAyXERMyt400pIZIz3RGO4F2p4n6rsBrnARunlirgXW8CIAHMthgjnkYtDIsP4japYFfDafSPOCTgnD2BBzlqXfWXAUcwRAIgRZPUCX9TMbhAKYZWXk8S7o5K2zzG9eAG/1wZVv9rtZMCIBSmylJ6Y6f9tQnRsYaXmYiB9EuMFE+1laNLGRbvrd+XAUcwRAIgeE6VBIf47QmMNLr9rrD1YrUJt7wyetg+oHYJ/avg5QoCIHxh4zBqYBQxOoHbYmQglu6o3Ap3i5h4RzQylDfyzUASAWlTIQK7JRu8wgagfYM4/Ug7OFEjxHSHfIfjEEJhj2YmnegeiCEDY3O7yk5D0DnzgysEoMMGN2wYs7ZpbzNqUvLNu+phI/MhAuwUllpOEHH0N8jMQYRwjxFuejdXtnhhOSWSTdVxWlNpU67gBwAA",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2sh-p2wsh-multisig-2of2 full signature",
++   "address": "3QN3gGr1WL5i4Z7njGLJDdosTf9VqukC9m",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAABAehf4I+wavWpjzx3T1sLa5ERLVWGKnKTl+j4U5mqHCzLAAAAACMiACC36LM1vvTTMwlLFLFTidJzSIX+OH19Zkx4aYdQ/D6W6uAHAAABAAAAAAAAAAABagQARzBEAiA1/E8KVNhFgVwXFFtvbQWHm7uttryotBvNZLnraDauOgIgFGQS7pBg4g7QRj4ju/s2IlTx4MvVIololRRBKUGXypYBSDBFAiEA7yxOM8miz0NSaezUc3gmcHVGRuVXcmP85aUxQt51bPECIAzUXn6gV9REeRpyt2fLFdh38LR/JqIlDFGMNCknEtiMAUdSIQKs1lIVs9aXZfsXItWlH4Z/v7Rm3Rp3UYLmk8YAPdl4oCECZIOEnG9YDE8eV2ANd89hc5SZBSu5blENClhxJ1hF159SruAHAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2sh-p2wsh-multisig-2of2 full signature",
++   "address": "348atbk2fwNNrybmZ847eZxUrrQbhb314a",
++   "message": "4FMVP445Q7UDQA5PHEJAJPEBXT",
++   "signature": "fulAgAAAAABAehf4I+wavWpjzx3T1sLa5ERLVWGKnKTl+j4U5mqHCzLAAAAACMiACC36LM1vvTTMwlLFLFTidJzSIX+OH19Zkx4aYdQ/D6W6uAHAAABAAAAAAAAAAABagQARzBEAiA1/E8KVNhFgVwXFFtvbQWHm7uttryotBvNZLnraDauOgIgFGQS7pBg4g7QRj4ju/s2IlTx4MvVIololRRBKUGXypYBSDBFAiEA7yxOM8miz0NSaezUc3gmcHVGRuVXcmP85aUxQt51bPECIAzUXn6gV9REeRpyt2fLFdh38LR/JqIlDFGMNCknEtiMAUdSIQKs1lIVs9aXZfsXItWlH4Z/v7Rm3Rp3UYLmk8YAPdl4oCECZIOEnG9YDE8eV2ANd89hc5SZBSu5blENClhxJ1hF159SruAHAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong message for p2sh-multisig-2of2 full signature",
++   "address": "3EnD6QQdPwVNLzw7MYdkJN6m9refVLvuYN",
++   "message": "not the correct message",
++   "signature": "fulAgAAAAENwuZZhE9piECSsE0ZpR8VUpJwdppH6aVrtpJoKEIfcAAAAADZAEcwRAIgGI69RNIL2JR0dw0raRB2t8mFJPwgU+7bVp/amPMo9t0CIH0/rzAfdfEiUXzhr/3nXdMJPLRGy3uc8k4/9ROVHGM5AUcwRAIgMDqFXDbvCRK9EOxw0vQ9thRDvXpMz/kBL0jnHsz58e0CID4OPnrsKRN5z80oCBKv9THGwjWzI5sScn25cMPrcAtlAUdSIQNmoQbyT39W+zRP0Rr6nsO2sh99TqTZ3XL2Gxglm+PnoCECmjX7zXfdntCWYKfhiC6xxyZzPZF/Nune1w8ewSi9PMBSruAHAAABAAAAAAAAAAABauAHAAA=",
++   "result": "invalid"
++  },
++  {
++   "name": "wrong address for p2sh-multisig-2of2 full signature",
++   "address": "3FTvzAat3XN42G6682ENXBMULtmmkdhk16",
++   "message": "2NXJGXTLGKREF37LY4MYDAPAAJ",
++   "signature": "fulAgAAAAENwuZZhE9piECSsE0ZpR8VUpJwdppH6aVrtpJoKEIfcAAAAADZAEcwRAIgGI69RNIL2JR0dw0raRB2t8mFJPwgU+7bVp/amPMo9t0CIH0/rzAfdfEiUXzhr/3nXdMJPLRGy3uc8k4/9ROVHGM5AUcwRAIgMDqFXDbvCRK9EOxw0vQ9thRDvXpMz/kBL0jnHsz58e0CID4OPnrsKRN5z80oCBKv9THGwjWzI5sScn25cMPrcAtlAUdSIQNmoQbyT39W+zRP0Rr6nsO2sh99TqTZ3XL2Gxglm+PnoCECmjX7zXfdntCWYKfhiC6xxyZzPZF/Nune1w8ewSi9PMBSruAHAAABAAAAAAAAAAABauAHAAA=",
++   "result": "invalid"
++  }
++ ]
++}
+diff --git a/src/test/data/pact_openings.json b/src/test/data/pact_openings.json
+new file mode 100644
+index 0000000..79378bb
+--- /dev/null
++++ b/src/test/data/pact_openings.json
+@@ -0,0 +1,314 @@
++[
++ {
++  "name": "P2PK, as Satoshi's coins, signmessage",
++  "scriptPubKey": "41041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac",
++  "salt": "9bd01b92d1abc1a6cfdbf002fa5ecc89574387806f39365728d15a2d46a4026c",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"9bd01b92d1abc1a6cfdbf002fa5ecc89574387806f39365728d15a2d46a4026c\",\"scriptPubKey\":\"41041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac\",\"version\":\"PACT/v1\"}",
++  "kind": 0,
++  "proof": "1c9cb2f4fc5d4393349ef6b6d76939ce48f47aa54ceae5b54c352f4aee75c560f879cb1d13ac3c6d59b3362733eb7a26f06f47a88f4d525dabf908b4effe3e53a2",
++  "commitment": "04933fcf9877b1ec9d15397c44cdbc3c8efc85ad71b0e9207d4d23d4abac9ce6",
++  "height": 100,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "3e56283f1727e9e790fb4519c7b62657d38abc4026136e0a5afb98b5d21db057",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "41041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac",
++   "salt": "9bd01b92d1abc1a6cfdbf002fa5ecc89574387806f39365728d15a2d46a4026c",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"9bd01b92d1abc1a6cfdbf002fa5ecc89574387806f39365728d15a2d46a4026c\",\"scriptPubKey\":\"41041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac\",\"version\":\"PACT/v1\"}",
++   "proofKind": "signmessage",
++   "proof": "1c9cb2f4fc5d4393349ef6b6d76939ce48f47aa54ceae5b54c352f4aee75c560f879cb1d13ac3c6d59b3362733eb7a26f06f47a88f4d525dabf908b4effe3e53a2",
++   "commitment": "04933fcf9877b1ec9d15397c44cdbc3c8efc85ad71b0e9207d4d23d4abac9ce6",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIBJM/z5h3seydFTl8RM28PI78ha1xsOkgfU0j1KusnObwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFk"
++  },
++  "annex": "505041435401004341041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac411c9cb2f4fc5d4393349ef6b6d76939ce48f47aa54ceae5b54c352f4aee75c560f879cb1d13ac3c6d59b3362733eb7a26f06f47a88f4d525dabf908b4effe3e53a264000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2PK, as Satoshi's coins, BIP 322 full",
++  "scriptPubKey": "41041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac",
++  "salt": "538e01f69f60fadb68840b2353045e30e83f6c6bcb5bf8c48a634f7265ae85d4",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"538e01f69f60fadb68840b2353045e30e83f6c6bcb5bf8c48a634f7265ae85d4\",\"scriptPubKey\":\"41041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac\",\"version\":\"PACT/v1\"}",
++  "kind": 2,
++  "proof": "0000000001b29b24f0d8ed1da7ccf907b4f4aeb6fe14a53143bc1b0ea0bb2da2372072bc1b0000000049483045022100fedb502921dc178b703973b649443561a10c4f0b48606bba071ab00ba52c3b6e022052659fa13739cf0da66b869e4b0a91958c179564821f21510d14cec460864d230100000000010000000000000000016a00000000",
++  "commitment": "13affeba588bf835ee407cf72c524b68160141d170515aa6b65377c51f289472",
++  "height": 101,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "7632d91aa8d38f53b3c43562c7f0e160b9d10020928080be9b7ec78e996fef11",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "41041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac",
++   "salt": "538e01f69f60fadb68840b2353045e30e83f6c6bcb5bf8c48a634f7265ae85d4",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"538e01f69f60fadb68840b2353045e30e83f6c6bcb5bf8c48a634f7265ae85d4\",\"scriptPubKey\":\"41041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac\",\"version\":\"PACT/v1\"}",
++   "proofKind": "bip322-full",
++   "proof": "0000000001b29b24f0d8ed1da7ccf907b4f4aeb6fe14a53143bc1b0ea0bb2da2372072bc1b0000000049483045022100fedb502921dc178b703973b649443561a10c4f0b48606bba071ab00ba52c3b6e022052659fa13739cf0da66b869e4b0a91958c179564821f21510d14cec460864d230100000000010000000000000000016a00000000",
++   "commitment": "13affeba588bf835ee407cf72c524b68160141d170515aa6b65377c51f289472",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIE6/+uliL+DXuQHz3LFJLaBYBQdFwUVqmtlN3xR8olHLwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFl"
++  },
++  "annex": "505041435401024341041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c470795ac860000000001b29b24f0d8ed1da7ccf907b4f4aeb6fe14a53143bc1b0ea0bb2da2372072bc1b0000000049483045022100fedb502921dc178b703973b649443561a10c4f0b48606bba071ab00ba52c3b6e022052659fa13739cf0da66b869e4b0a91958c179564821f21510d14cec460864d230100000000010000000000000000016a0000000065000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2PK, short key, signmessage",
++  "scriptPubKey": "21031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac",
++  "salt": "bc59db0115590b59afebcf0a0682bff415bac4e921e4501e0791733fc6e4405c",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"bc59db0115590b59afebcf0a0682bff415bac4e921e4501e0791733fc6e4405c\",\"scriptPubKey\":\"21031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac\",\"version\":\"PACT/v1\"}",
++  "kind": 0,
++  "proof": "1f02fd1771d620bc69c1b2696d45b2358ade44e2efca74270582adc8e3b8e6934561ab60e55eabdb65adb53a9247b9e7524acf1011acd03b5055f72e7a9b1adb86",
++  "commitment": "9ef361a7a46aaedb63e419db7ca08d14b764d22ccfcd1d8bdb4bd85c480d9c79",
++  "height": 102,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "142b4291396a7a21325906bcfdbd52203503ce734cb397cef29e9c2dc19ed28d",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "21031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac",
++   "salt": "bc59db0115590b59afebcf0a0682bff415bac4e921e4501e0791733fc6e4405c",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"bc59db0115590b59afebcf0a0682bff415bac4e921e4501e0791733fc6e4405c\",\"scriptPubKey\":\"21031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac\",\"version\":\"PACT/v1\"}",
++   "proofKind": "signmessage",
++   "proof": "1f02fd1771d620bc69c1b2696d45b2358ade44e2efca74270582adc8e3b8e6934561ab60e55eabdb65adb53a9247b9e7524acf1011acd03b5055f72e7a9b1adb86",
++   "commitment": "9ef361a7a46aaedb63e419db7ca08d14b764d22ccfcd1d8bdb4bd85c480d9c79",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEInvNhp6Rqrttj5BnbfKCNFLdk0izPzR2L20vYXEgNnHnwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFm"
++  },
++  "annex": "505041435401002321031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac411f02fd1771d620bc69c1b2696d45b2358ade44e2efca74270582adc8e3b8e6934561ab60e55eabdb65adb53a9247b9e7524acf1011acd03b5055f72e7a9b1adb8666000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2PK, short key, BIP 322 full",
++  "scriptPubKey": "21031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac",
++  "salt": "b1f72b44857942ed3987407631abb9b2c645542322fbb9d3e7ec99b582bc8d69",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"b1f72b44857942ed3987407631abb9b2c645542322fbb9d3e7ec99b582bc8d69\",\"scriptPubKey\":\"21031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac\",\"version\":\"PACT/v1\"}",
++  "kind": 2,
++  "proof": "0000000001b352d1125d22db0132dce72cc8cbf4c0c3963e06b80a43b3029c24af36bf247200000000484730440220647b4f14c4e361e770849cabe116cac6d023891fbf49bd8a034367f3cac6de4802207c4b898dff82d9109bef091e997ba779d3c242f0fdca1b2224a736949895f72a0100000000010000000000000000016a00000000",
++  "commitment": "cc2e043470affcfff56325e8ec38fc5758d84e2dbd2447210a0ff8ba789e1a5e",
++  "height": 103,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "d18afa33dfabdcb4cedb29930505395e8ca3bd8953f1c6952de373d8fa667625",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "21031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac",
++   "salt": "b1f72b44857942ed3987407631abb9b2c645542322fbb9d3e7ec99b582bc8d69",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"b1f72b44857942ed3987407631abb9b2c645542322fbb9d3e7ec99b582bc8d69\",\"scriptPubKey\":\"21031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac\",\"version\":\"PACT/v1\"}",
++   "proofKind": "bip322-full",
++   "proof": "0000000001b352d1125d22db0132dce72cc8cbf4c0c3963e06b80a43b3029c24af36bf247200000000484730440220647b4f14c4e361e770849cabe116cac6d023891fbf49bd8a034367f3cac6de4802207c4b898dff82d9109bef091e997ba779d3c242f0fdca1b2224a736949895f72a0100000000010000000000000000016a00000000",
++   "commitment": "cc2e043470affcfff56325e8ec38fc5758d84e2dbd2447210a0ff8ba789e1a5e",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIzC4ENHCv/P/1YyXo7Dj8V1jYTi29JEchCg/4unieGl7wEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFn"
++  },
++  "annex": "505041435401022321031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cdac850000000001b352d1125d22db0132dce72cc8cbf4c0c3963e06b80a43b3029c24af36bf247200000000484730440220647b4f14c4e361e770849cabe116cac6d023891fbf49bd8a034367f3cac6de4802207c4b898dff82d9109bef091e997ba779d3c242f0fdca1b2224a736949895f72a0100000000010000000000000000016a0000000067000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2PKH, signmessage",
++  "scriptPubKey": "76a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac",
++  "salt": "51bf368a6bf5a4ddbc5d630d98bb2ca54baa94b40c327a8d495f6b6a0a91c355",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"51bf368a6bf5a4ddbc5d630d98bb2ca54baa94b40c327a8d495f6b6a0a91c355\",\"scriptPubKey\":\"76a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac\",\"version\":\"PACT/v1\"}",
++  "kind": 0,
++  "proof": "209e11ca55efb52731051e5223c430b70fdd7a722d476bb6ff15c3a1c407cc25016f7df4efe74fcf4a1bb561daddd780aef74807ed3abccb9442a9b01e7e6cdfda",
++  "commitment": "b91ca7ac859fc4df6a1bbb57cb6b2fbc852ea504038452fd44c9f76893861a48",
++  "height": 104,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "ac19018745bd29247a2aaf5068253557902d8d975164a7ddbd5b61c94013ba39",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "76a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac",
++   "salt": "51bf368a6bf5a4ddbc5d630d98bb2ca54baa94b40c327a8d495f6b6a0a91c355",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"51bf368a6bf5a4ddbc5d630d98bb2ca54baa94b40c327a8d495f6b6a0a91c355\",\"scriptPubKey\":\"76a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac\",\"version\":\"PACT/v1\"}",
++   "proofKind": "signmessage",
++   "proof": "209e11ca55efb52731051e5223c430b70fdd7a722d476bb6ff15c3a1c407cc25016f7df4efe74fcf4a1bb561daddd780aef74807ed3abccb9442a9b01e7e6cdfda",
++   "commitment": "b91ca7ac859fc4df6a1bbb57cb6b2fbc852ea504038452fd44c9f76893861a48",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIuRynrIWfxN9qG7tXy2svvIUupQQDhFL9RMn3aJOGGkjwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFo"
++  },
++  "annex": "505041435401001976a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac41209e11ca55efb52731051e5223c430b70fdd7a722d476bb6ff15c3a1c407cc25016f7df4efe74fcf4a1bb561daddd780aef74807ed3abccb9442a9b01e7e6cdfda68000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2PKH, BIP 322 full",
++  "scriptPubKey": "76a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac",
++  "salt": "bd753e6d6376cf08b1e3c3bcd37d33cde9a90e9dd06c9e22cb92f13a754b15a6",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"bd753e6d6376cf08b1e3c3bcd37d33cde9a90e9dd06c9e22cb92f13a754b15a6\",\"scriptPubKey\":\"76a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac\",\"version\":\"PACT/v1\"}",
++  "kind": 2,
++  "proof": "00000000011e17596a870cbcb925047472921954bfa9af4bee676e6978ffe8a4dece5b8cd9000000006a4730440220627138ce640945de9f3936397f036ced2c6bf5a95da7b5c519661ebd758fbcfb02202c5c8c2fa204f6c49585c92e3222bcaa59a42398cf488c6d9b4f4f9ac2d8a4d80121031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd00000000010000000000000000016a00000000",
++  "commitment": "4fbbd999f26d95f908c7b0295a6d2eb5a0ad336051b2615d00b3d0867bb12819",
++  "height": 105,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "c31c516f0b4f5c5489286368c093b1926ab7896dd1619b8b9c7bdbad60fc7c26",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "76a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac",
++   "salt": "bd753e6d6376cf08b1e3c3bcd37d33cde9a90e9dd06c9e22cb92f13a754b15a6",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"bd753e6d6376cf08b1e3c3bcd37d33cde9a90e9dd06c9e22cb92f13a754b15a6\",\"scriptPubKey\":\"76a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88ac\",\"version\":\"PACT/v1\"}",
++   "proofKind": "bip322-full",
++   "proof": "00000000011e17596a870cbcb925047472921954bfa9af4bee676e6978ffe8a4dece5b8cd9000000006a4730440220627138ce640945de9f3936397f036ced2c6bf5a95da7b5c519661ebd758fbcfb02202c5c8c2fa204f6c49585c92e3222bcaa59a42398cf488c6d9b4f4f9ac2d8a4d80121031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd00000000010000000000000000016a00000000",
++   "commitment": "4fbbd999f26d95f908c7b0295a6d2eb5a0ad336051b2615d00b3d0867bb12819",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIT7vZmfJtlfkIx7ApWm0utaCtM2BRsmFdALPQhnuxKBnwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFp"
++  },
++  "annex": "505041435401021976a9141d20288a9594aa8d3f4d5f7f1456110384c4b43c88aca700000000011e17596a870cbcb925047472921954bfa9af4bee676e6978ffe8a4dece5b8cd9000000006a4730440220627138ce640945de9f3936397f036ced2c6bf5a95da7b5c519661ebd758fbcfb02202c5c8c2fa204f6c49585c92e3222bcaa59a42398cf488c6d9b4f4f9ac2d8a4d80121031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd00000000010000000000000000016a0000000069000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2PKH, uncompressed key, signmessage",
++  "scriptPubKey": "76a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac",
++  "salt": "06cbcd6b4efe70c3525d73eaa98a21f5f195b00d5c22f6aad6c625cce8cbe0f5",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"06cbcd6b4efe70c3525d73eaa98a21f5f195b00d5c22f6aad6c625cce8cbe0f5\",\"scriptPubKey\":\"76a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac\",\"version\":\"PACT/v1\"}",
++  "kind": 0,
++  "proof": "1b4d33ed984989691ce67d2b20d5dbe195e406a5a44215aaba317b4a3b7f539d8a4bcbcf43b002c8a6592ba789c8af022197da963f9bbf09ead0c429a547dfbab4",
++  "commitment": "080774726586914e07a6b25c76b50be171b6fcd798d2c628b64e983d1a5d1d3d",
++  "height": 106,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "903af3bfaa5a1005aa4a7e53cc2c13b3025d8ff426fc8f1e28c1e8a4733b9996",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "76a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac",
++   "salt": "06cbcd6b4efe70c3525d73eaa98a21f5f195b00d5c22f6aad6c625cce8cbe0f5",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"06cbcd6b4efe70c3525d73eaa98a21f5f195b00d5c22f6aad6c625cce8cbe0f5\",\"scriptPubKey\":\"76a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac\",\"version\":\"PACT/v1\"}",
++   "proofKind": "signmessage",
++   "proof": "1b4d33ed984989691ce67d2b20d5dbe195e406a5a44215aaba317b4a3b7f539d8a4bcbcf43b002c8a6592ba789c8af022197da963f9bbf09ead0c429a547dfbab4",
++   "commitment": "080774726586914e07a6b25c76b50be171b6fcd798d2c628b64e983d1a5d1d3d",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEICAd0cmWGkU4HprJcdrUL4XG2/NeY0sYotk6YPRpdHT3wEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFq"
++  },
++  "annex": "505041435401001976a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac411b4d33ed984989691ce67d2b20d5dbe195e406a5a44215aaba317b4a3b7f539d8a4bcbcf43b002c8a6592ba789c8af022197da963f9bbf09ead0c429a547dfbab46a000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2PKH, uncompressed key, BIP 322 full",
++  "scriptPubKey": "76a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac",
++  "salt": "3418b559b40784b33547291c1e38bc56f0d11259f767b18900b1a3df9570eaa8",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"3418b559b40784b33547291c1e38bc56f0d11259f767b18900b1a3df9570eaa8\",\"scriptPubKey\":\"76a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac\",\"version\":\"PACT/v1\"}",
++  "kind": 2,
++  "proof": "0000000001a91399301d61badfe5b909c1155ff4a4952f1f6f6deee20dc8163bdae112fb44000000008b483045022100bc30442c5f16f50c0f6e842eaa1ebf6d048ab0a40db73d7a5774db84d848ca5a02205334232918d20b78e0505e45065dfd3445b89edb7da60057820ea826eecd46ef0141041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c47079500000000010000000000000000016a00000000",
++  "commitment": "10bdf450bc1e654a7bf664f73ba46898d713b885459b11fe6bbda47ede3cb29a",
++  "height": 107,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "4c769083688daa0d26b6e7d3ab7a509acc1b2054f48e21ff3ed79a574e6fd911",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "76a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac",
++   "salt": "3418b559b40784b33547291c1e38bc56f0d11259f767b18900b1a3df9570eaa8",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"3418b559b40784b33547291c1e38bc56f0d11259f767b18900b1a3df9570eaa8\",\"scriptPubKey\":\"76a9140438bc9d481bfc6aad9bcda898941b88f56586be88ac\",\"version\":\"PACT/v1\"}",
++   "proofKind": "bip322-full",
++   "proof": "0000000001a91399301d61badfe5b909c1155ff4a4952f1f6f6deee20dc8163bdae112fb44000000008b483045022100bc30442c5f16f50c0f6e842eaa1ebf6d048ab0a40db73d7a5774db84d848ca5a02205334232918d20b78e0505e45065dfd3445b89edb7da60057820ea826eecd46ef0141041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c47079500000000010000000000000000016a00000000",
++   "commitment": "10bdf450bc1e654a7bf664f73ba46898d713b885459b11fe6bbda47ede3cb29a",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIEL30ULweZUp79mT3O6RomNcTuIVFmxH+a72kft48sprwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFr"
++  },
++  "annex": "505041435401021976a9140438bc9d481bfc6aad9bcda898941b88f56586be88acc80000000001a91399301d61badfe5b909c1155ff4a4952f1f6f6deee20dc8163bdae112fb44000000008b483045022100bc30442c5f16f50c0f6e842eaa1ebf6d048ab0a40db73d7a5774db84d848ca5a02205334232918d20b78e0505e45065dfd3445b89edb7da60057820ea826eecd46ef0141041598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd37e18164d7b4198f6ef3a3b14f04378e8af096b8d346d5815322125c7c47079500000000010000000000000000016a000000006b000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2SH-P2WPKH, signmessage",
++  "scriptPubKey": "a914b18622baf4272b7258534646c922a7efbe18197a87",
++  "salt": "2e251dc07c0cfd19b442c11dd42e750a66e066fed495cc11a81c2b3150799454",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"2e251dc07c0cfd19b442c11dd42e750a66e066fed495cc11a81c2b3150799454\",\"scriptPubKey\":\"a914b18622baf4272b7258534646c922a7efbe18197a87\",\"version\":\"PACT/v1\"}",
++  "kind": 0,
++  "proof": "231169b3eab6aab7917da9e1b451f5f648e3d467b2c568045ae72ace4b1b6f7932551b0e67c15e68ff890abb4ae0a7e35d004688649ec1bdadae2beeca77499a74",
++  "commitment": "bb8844ab476d29a00326fcc4235cf2b6f66ae5569954f7f57d66c09da6eea811",
++  "height": 108,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "f15f525e0bfa8d429ff1f85633d08a639e49d184c2996cd2e81c17a16b9a2433",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "a914b18622baf4272b7258534646c922a7efbe18197a87",
++   "salt": "2e251dc07c0cfd19b442c11dd42e750a66e066fed495cc11a81c2b3150799454",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"2e251dc07c0cfd19b442c11dd42e750a66e066fed495cc11a81c2b3150799454\",\"scriptPubKey\":\"a914b18622baf4272b7258534646c922a7efbe18197a87\",\"version\":\"PACT/v1\"}",
++   "proofKind": "signmessage",
++   "proof": "231169b3eab6aab7917da9e1b451f5f648e3d467b2c568045ae72ace4b1b6f7932551b0e67c15e68ff890abb4ae0a7e35d004688649ec1bdadae2beeca77499a74",
++   "commitment": "bb8844ab476d29a00326fcc4235cf2b6f66ae5569954f7f57d66c09da6eea811",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIu4hEq0dtKaADJvzEI1zytvZq5VaZVPf1fWbAnabuqBHwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFs"
++  },
++  "annex": "5050414354010017a914b18622baf4272b7258534646c922a7efbe18197a8741231169b3eab6aab7917da9e1b451f5f648e3d467b2c568045ae72ace4b1b6f7932551b0e67c15e68ff890abb4ae0a7e35d004688649ec1bdadae2beeca77499a746c000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2WPKH, signmessage",
++  "scriptPubKey": "00141d20288a9594aa8d3f4d5f7f1456110384c4b43c",
++  "salt": "93b147455ca261ecca21caa5ae6b64ca98e4353e4b784150426bb4c64dac2472",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"93b147455ca261ecca21caa5ae6b64ca98e4353e4b784150426bb4c64dac2472\",\"scriptPubKey\":\"00141d20288a9594aa8d3f4d5f7f1456110384c4b43c\",\"version\":\"PACT/v1\"}",
++  "kind": 0,
++  "proof": "27259b132a136f50ef7ec7e50da8b5be2d664487821dd3fb58d24f830fda1514e43d87be6aa39fbb82f1c23b7db589ad6b054d534d6fb96a29fd48338f8e88f86f",
++  "commitment": "f8d00b4600dd73a97f32345b0d2375b9b8980daa68cb2d0978044ceef6097e0a",
++  "height": 109,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "ad97eb3c880a247d13691b25e9fe67a2e144d71514d098425e060ffe36a56faa",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "00141d20288a9594aa8d3f4d5f7f1456110384c4b43c",
++   "salt": "93b147455ca261ecca21caa5ae6b64ca98e4353e4b784150426bb4c64dac2472",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"93b147455ca261ecca21caa5ae6b64ca98e4353e4b784150426bb4c64dac2472\",\"scriptPubKey\":\"00141d20288a9594aa8d3f4d5f7f1456110384c4b43c\",\"version\":\"PACT/v1\"}",
++   "proofKind": "signmessage",
++   "proof": "27259b132a136f50ef7ec7e50da8b5be2d664487821dd3fb58d24f830fda1514e43d87be6aa39fbb82f1c23b7db589ad6b054d534d6fb96a29fd48338f8e88f86f",
++   "commitment": "f8d00b4600dd73a97f32345b0d2375b9b8980daa68cb2d0978044ceef6097e0a",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI+NALRgDdc6l/MjRbDSN1ubiYDapoyy0JeARM7vYJfgrwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFt"
++  },
++  "annex": "505041435401001600141d20288a9594aa8d3f4d5f7f1456110384c4b43c4127259b132a136f50ef7ec7e50da8b5be2d664487821dd3fb58d24f830fda1514e43d87be6aa39fbb82f1c23b7db589ad6b054d534d6fb96a29fd48338f8e88f86f6d000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2WPKH, BIP 322 simple",
++  "scriptPubKey": "00141d20288a9594aa8d3f4d5f7f1456110384c4b43c",
++  "salt": "4e8d63aa3665f891682008b1132fc45440ebf3fd4ad52afbe48df141eb91880d",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"4e8d63aa3665f891682008b1132fc45440ebf3fd4ad52afbe48df141eb91880d\",\"scriptPubKey\":\"00141d20288a9594aa8d3f4d5f7f1456110384c4b43c\",\"version\":\"PACT/v1\"}",
++  "kind": 1,
++  "proof": "02483045022100e7e26c0dc052aea762686ef875dbd8e2132978adf3436ec77b6c4f3497c16c910220254358178c459530a3e56d9df70a530e32f3b527dd08191ee6f3620add5946e90121031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd",
++  "commitment": "8fa3d4cb9caa2f8ebc1c1b6cb5896057f3312e7a0177f7b7d174483196448da4",
++  "height": 110,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "0ead18775727df396372d7000e15922eefb3e5d1751afa02d31dbca3695fb4ba",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "00141d20288a9594aa8d3f4d5f7f1456110384c4b43c",
++   "salt": "4e8d63aa3665f891682008b1132fc45440ebf3fd4ad52afbe48df141eb91880d",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"4e8d63aa3665f891682008b1132fc45440ebf3fd4ad52afbe48df141eb91880d\",\"scriptPubKey\":\"00141d20288a9594aa8d3f4d5f7f1456110384c4b43c\",\"version\":\"PACT/v1\"}",
++   "proofKind": "bip322-simple",
++   "proof": "02483045022100e7e26c0dc052aea762686ef875dbd8e2132978adf3436ec77b6c4f3497c16c910220254358178c459530a3e56d9df70a530e32f3b527dd08191ee6f3620add5946e90121031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd",
++   "commitment": "8fa3d4cb9caa2f8ebc1c1b6cb5896057f3312e7a0177f7b7d174483196448da4",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIj6PUy5yqL468HBtstYlgV/MxLnoBd/e30XRIMZZEjaTwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFu"
++  },
++  "annex": "505041435401011600141d20288a9594aa8d3f4d5f7f1456110384c4b43c6c02483045022100e7e26c0dc052aea762686ef875dbd8e2132978adf3436ec77b6c4f3497c16c910220254358178c459530a3e56d9df70a530e32f3b527dd08191ee6f3620add5946e90121031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd6e000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2TR, BIP 322 simple",
++  "scriptPubKey": "51201598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd",
++  "salt": "007a3dfedbd207d7649053d8c6afefd369628cb60e0b8ffdf93b028ccd853da9",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"007a3dfedbd207d7649053d8c6afefd369628cb60e0b8ffdf93b028ccd853da9\",\"scriptPubKey\":\"51201598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd\",\"version\":\"PACT/v1\"}",
++  "kind": 1,
++  "proof": "01401ba0d3250accd13e1cf7e788272ee3d630f4e296f9c920a85cbd40008d0edf99e780477ea16419ae7cc3780ff2041c073c3ae9d18cf4580da724a3e7fd97f655",
++  "commitment": "536bc43f979545841f37e044c69b878a4089420e401997023181fc3028849bd5",
++  "height": 111,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "d49eb15016fde7d2151d3501d685b5f4ee72a2d61a3bdcda0f18b9b9d69e533a",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "51201598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd",
++   "salt": "007a3dfedbd207d7649053d8c6afefd369628cb60e0b8ffdf93b028ccd853da9",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"007a3dfedbd207d7649053d8c6afefd369628cb60e0b8ffdf93b028ccd853da9\",\"scriptPubKey\":\"51201598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd\",\"version\":\"PACT/v1\"}",
++   "proofKind": "bip322-simple",
++   "proof": "01401ba0d3250accd13e1cf7e788272ee3d630f4e296f9c920a85cbd40008d0edf99e780477ea16419ae7cc3780ff2041c073c3ae9d18cf4580da724a3e7fd97f655",
++   "commitment": "536bc43f979545841f37e044c69b878a4089420e401997023181fc3028849bd5",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIU2vEP5eVRYQfN+BExpuHikCJQg5AGZcCMYH8MCiEm9XwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFv"
++  },
++  "annex": "505041435401012251201598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd4201401ba0d3250accd13e1cf7e788272ee3d630f4e296f9c920a85cbd40008d0edf99e780477ea16419ae7cc3780ff2041c073c3ae9d18cf4580da724a3e7fd97f6556f000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ },
++ {
++  "name": "P2WSH 2-of-2, BIP 322 simple",
++  "scriptPubKey": "00209b2c9ce8894f96113b76034040670cc77ac59fb9fb6e952a353ae24a58538d02",
++  "salt": "4c25130c0532deec72237f5378e314647611e5062f57fa60c13a38abf1e8bbe9",
++  "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"4c25130c0532deec72237f5378e314647611e5062f57fa60c13a38abf1e8bbe9\",\"scriptPubKey\":\"00209b2c9ce8894f96113b76034040670cc77ac59fb9fb6e952a353ae24a58538d02\",\"version\":\"PACT/v1\"}",
++  "kind": 1,
++  "proof": "040047304402200cb4e1645f18c00997ff02fbaf3cc900dceabf3a821575225a387f315438a0da022005f9f1f1a2a780e9b4d9db0015e9845a9a71255732c53dc236ea9f8265dde20b01483045022100d0f406f074e14ce39f22e1355eae2a19d24e5d8ec8e38eb475a22086d39bb30602207f5c77a55a92403266ea6ac8a2be222cec9572896bec104196cb1c9d42dcef2301475221031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd2102d1b45c522bf74e00594ac0e97d061fe021928b80ea885f05745de78ab2898a0852ae",
++  "commitment": "5dbddb0f3300b2f2b98b921949967ea6e227fcbf2720e21ea43813f34e7bde23",
++  "height": 112,
++  "path": "f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808",
++  "merkleRoot": "5b54d978dcf7bde3ec17b91dc8e2853c58932bfe5581a43259d7f227119b9be2",
++  "recovery": {
++   "format": "PACT/v1 recovery",
++   "network": "bitcoin-mainnet",
++   "scriptPubKey": "00209b2c9ce8894f96113b76034040670cc77ac59fb9fb6e952a353ae24a58538d02",
++   "salt": "4c25130c0532deec72237f5378e314647611e5062f57fa60c13a38abf1e8bbe9",
++   "message": "{\"network\":\"bitcoin-mainnet\",\"purpose\":\"Bitcoin quantum-sunset proof of address control\",\"salt\":\"4c25130c0532deec72237f5378e314647611e5062f57fa60c13a38abf1e8bbe9\",\"scriptPubKey\":\"00209b2c9ce8894f96113b76034040670cc77ac59fb9fb6e952a353ae24a58538d02\",\"version\":\"PACT/v1\"}",
++   "proofKind": "bip322-simple",
++   "proof": "040047304402200cb4e1645f18c00997ff02fbaf3cc900dceabf3a821575225a387f315438a0da022005f9f1f1a2a780e9b4d9db0015e9845a9a71255732c53dc236ea9f8265dde20b01483045022100d0f406f074e14ce39f22e1355eae2a19d24e5d8ec8e38eb475a22086d39bb30602207f5c77a55a92403266ea6ac8a2be222cec9572896bec104196cb1c9d42dcef2301475221031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd2102d1b45c522bf74e00594ac0e97d061fe021928b80ea885f05745de78ab2898a0852ae",
++   "commitment": "5dbddb0f3300b2f2b98b921949967ea6e227fcbf2720e21ea43813f34e7bde23",
++   "ots": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIXb3bDzMAsvK5i5IZSZZ+puIn/L8nIOIepDgT80573iPwEHg3e1JXV7SUQn+JAU+X15kI8SA2D4QDWUIkPGo2U3ri+Gc0hebARFWgqFoNsZaQ8lQUgAjxlgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQHwBAAAAAAICPAgJwQvTm7KfQsqfuQCbfLs+lHTM55tEiqgmRGOzYVjutkICAAFiJYNc9cZAQFw"
++  },
++  "annex": "505041435401012200209b2c9ce8894f96113b76034040670cc77ac59fb9fb6e952a353ae24a58538d02db040047304402200cb4e1645f18c00997ff02fbaf3cc900dceabf3a821575225a387f315438a0da022005f9f1f1a2a780e9b4d9db0015e9845a9a71255732c53dc236ea9f8265dde20b01483045022100d0f406f074e14ce39f22e1355eae2a19d24e5d8ec8e38eb475a22086d39bb30602207f5c77a55a92403266ea6ac8a2be222cec9572896bec104196cb1c9d42dcef2301475221031598b589ec5f561ae7b7759181b8ea1b383cbd0b81c36b70d40119952cfd49cd2102d1b45c522bf74e00594ac0e97d061fe021928b80ea885f05745de78ab2898a0852ae70000000f01078377b525757b494427f89014f97d79908f120360f84035942243c6a36537ae2f8673485e6c04455a0a85a0db19690f254148008f19601010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101f004000000000808f02027042f4e6eca7d0b2a7ee4026df2ecfa51d3339e6d122aa099118ecd8563bad90808"
++ }
++]
 diff --git a/src/test/data/shrincs.json b/src/test/data/shrincs.json
 new file mode 100644
 index 0000000..b2e3148
@@ -3964,12 +5488,244 @@ index 0000000..b2e3148
 +  ]
 + }
 +]
+diff --git a/src/test/pact_tests.cpp b/src/test/pact_tests.cpp
+new file mode 100644
+index 0000000..88dade7
+--- /dev/null
++++ b/src/test/pact_tests.cpp
+@@ -0,0 +1,226 @@
++// Copyright (c) 2026 The Tesseract on Bitcoin developers
++// Distributed under the MIT software license, see the accompanying
++// file COPYING or http://www.opensource.org/licenses/mit-license.php.
++
++#include <consensus/pact.h>
++
++#include <test/data/bip322_vectors.json.h>
++#include <test/data/pact_openings.json.h>
++
++#include <hash.h>
++#include <key.h>
++#include <key_io.h>
++#include <primitives/transaction.h>
++#include <script/interpreter.h>
++#include <script/solver.h>
++#include <streams.h>
++#include <test/util/json.h>
++#include <test/util/setup_common.h>
++#include <univalue.h>
++#include <util/strencodings.h>
++
++#include <boost/test/unit_test.hpp>
++
++#include <optional>
++#include <string>
++#include <string_view>
++#include <vector>
++
++using valtype = std::vector<unsigned char>;
++
++namespace {
++struct Case {
++    std::string name, message;
++    valtype salt, annex;
++    pact::Opening opening;
++    uint256 root;
++
++    explicit Case(const UniValue& v)
++        : name{v["name"].get_str()}, message{v["message"].get_str()}, salt{ParseHex(v["salt"].get_str())}, annex{ParseHex(v["annex"].get_str())}, root{ParseHex(v["merkleRoot"].get_str())}
++    {
++        const auto parsed{pact::ParseAnnex(annex)};
++        BOOST_REQUIRE_MESSAGE(parsed, name);
++        opening = *parsed;
++    }
++    bool Check(int cutoff = 1000, int root_at = -1) const
++    {
++        return pact::Check(opening, salt, "bitcoin-mainnet", cutoff, [&](int height) -> std::optional<uint256> {
++            if (height != (root_at < 0 ? opening.height : root_at)) return std::nullopt;
++            return root;
++        });
++    }
++};
++
++std::vector<Case> Cases()
++{
++    std::vector<Case> out;
++    const UniValue all{read_json(json_tests::pact_openings)};
++    for (size_t i{0}; i < all.size(); ++i) out.emplace_back(all[i]);
++    return out;
++}
++
++//! Read a BIP 322 signature as text. Nothing if it is not one we know.
++std::optional<bool> CheckText(const UniValue& v)
++{
++    std::string_view text{v["signature"].get_str()};
++    pact::Opening opening{pact::BIP322_SIMPLE, GetScriptForDestination(DecodeDestination(v["address"].get_str())), {}, 0, {}};
++    if (text.starts_with("ful")) opening.kind = pact::BIP322_FULL;
++    if (text.starts_with("ful") || text.starts_with("smp")) text.remove_prefix(3);
++    const auto raw{DecodeBase64(text)};
++    if (!raw || opening.script.empty()) return std::nullopt;
++    opening.proof = *raw;
++    return pact::CheckProof(opening, v["message"].get_str());
++}
++} // namespace
++
++BOOST_FIXTURE_TEST_SUITE(pact_tests, BasicTestingSetup)
++
++BOOST_AUTO_TEST_CASE(bip322_vectors)
++{
++    const UniValue all{read_json("[" + std::string{json_tests::bip322_vectors} + "]")[0]};
++    size_t good{0}, bad{0};
++    for (size_t i{0}; i < all["valid"].size(); ++i, ++good) {
++        const UniValue& v{all["valid"][i]};
++        BOOST_CHECK_MESSAGE(CheckText(v) == true, "valid: " + v["name"].get_str());
++    }
++    for (size_t i{0}; i < all["invalid"].size(); ++i, ++bad) {
++        const UniValue& v{all["invalid"][i]};
++        // Two cases differ: an old script's OP_IF that takes any true value. Core only
++        // refuses that in SegWit, and it says nothing about who signed.
++        const bool differs{v["name"].get_str().starts_with("legacy P2SH OP_")};
++        BOOST_CHECK_MESSAGE((CheckText(v) == true) == differs, "invalid: " + v["name"].get_str());
++    }
++    BOOST_CHECK_GT(good, 15U);
++    BOOST_CHECK_GT(bad, 80U);
++}
++
++BOOST_AUTO_TEST_CASE(format)
++{
++    // The first vector of the PACT/v1 draft.
++    const CScript script{[] { const valtype b{ParseHex("76a91489abcdef0123456789abcdef0123456789abcdef88ac")}; return CScript{b.begin(), b.end()}; }()};
++    const valtype salt(32, 0);
++    const valtype proof{ParseHex("30450221abababababababababababababababababababababababababababababababab0220cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd")};
++    BOOST_CHECK_EQUAL(pact::Message("bitcoin-mainnet", script, salt),
++                      R"({"network":"bitcoin-mainnet","purpose":"Bitcoin quantum-sunset proof of address control","salt":"0000000000000000000000000000000000000000000000000000000000000000","scriptPubKey":"76a91489abcdef0123456789abcdef0123456789abcdef88ac","version":"PACT/v1"})");
++    BOOST_CHECK_EQUAL(HexStr(pact::Commitment(salt, proof)), "4dbeaa0941c1f09cf8e9296d3da58c2c4d643211ba8d7855453d979783959d93");
++}
++
++BOOST_AUTO_TEST_CASE(openings)
++{
++    const auto cases{Cases()};
++    BOOST_CHECK_GE(cases.size(), 13U);
++    for (const Case& good : cases) {
++        BOOST_TEST_CONTEXT(good.name) {
++            BOOST_CHECK_EQUAL(pact::Message("bitcoin-mainnet", good.opening.script, good.salt), good.message);
++            BOOST_CHECK(good.Check());
++            // The cutoff: a block at that height is too late, the one before it is not.
++            BOOST_CHECK(good.Check(good.opening.height + 1));
++            BOOST_CHECK(!good.Check(good.opening.height));
++            // A block that is not there, or another block.
++            BOOST_CHECK(!good.Check(1000, good.opening.height + 1));
++            const auto altered = [&](auto change) {
++                Case c{good};
++                change(c);
++                return c.Check();
++            };
++            BOOST_CHECK(!altered([](Case& c) { c.root = uint256::ONE; }));
++            BOOST_CHECK(!altered([](Case& c) { c.salt[5] ^= 1; }));
++            BOOST_CHECK(!altered([](Case& c) { c.salt.pop_back(); }));
++            BOOST_CHECK(!altered([](Case& c) { c.opening.proof.back() ^= 1; }));
++            BOOST_CHECK(!altered([](Case& c) { c.opening.script = CScript{} << OP_TRUE; }));
++            BOOST_CHECK(!altered([](Case& c) { c.opening.path[3] ^= 1; }));
++            BOOST_CHECK(!altered([](Case& c) { c.opening.path.pop_back(); }));
++            // The signature by itself: right key, but for another message or as another kind.
++            BOOST_CHECK(pact::CheckProof(good.opening, good.message));
++            BOOST_CHECK(!pact::CheckProof(good.opening, good.message + " "));
++            for (unsigned char kind{0}; kind < 3; ++kind) {
++                pact::Opening other{good.opening};
++                other.kind = kind;
++                BOOST_CHECK_EQUAL(pact::CheckProof(other, good.message), kind == good.opening.kind);
++            }
++            // No other old address in the set can use this signature, unless it is the same key.
++            for (const Case& c : cases) {
++                pact::Opening other{good.opening};
++                other.script = c.opening.script;
++                if (good.opening.kind != pact::SIGNMESSAGE && other.script != good.opening.script) BOOST_CHECK(!pact::CheckProof(other, good.message));
++            }
++        }
++    }
++}
++
++BOOST_AUTO_TEST_CASE(annexes)
++{
++    for (const Case& good : Cases()) {
++        // Every shorter annex either does not parse or does not check out.
++        for (size_t size{0}; size < good.annex.size(); ++size) {
++            Case c{good};
++            const auto cut{pact::ParseAnnex(std::span{good.annex}.first(size))};
++            if (!cut) continue;
++            c.opening = *cut;
++            BOOST_CHECK_MESSAGE(!c.Check(), good.name);
++        }
++    }
++    valtype annex{Cases()[0].annex};
++    annex.resize(pact::MAX_ANNEX_SIZE);
++    BOOST_CHECK(pact::ParseAnnex(annex));
++    annex.push_back(0);
++    BOOST_CHECK(!pact::ParseAnnex(annex));
++    BOOST_CHECK(!pact::HasPrefix(valtype{0x50, 'P', 'A', 'C', 'T', 0x02}));
++}
++
++BOOST_AUTO_TEST_CASE(signature_limit)
++{
++    // Two checks of one key out of ten each make 20 signature checks. Out of eleven, 22.
++    for (const int size : {10, 11}) {
++        const CKey key{GenerateRandomKey()};
++        const CScript half{GetScriptForMultisig(1, std::vector<CPubKey>(size, key.GetPubKey()))};
++        CScript code{half};
++        code << OP_VERIFY;
++        code.insert(code.end(), half.begin(), half.end());
++        const CScript script{GetScriptForDestination(WitnessV0ScriptHash(code))};
++        const std::string message{"limit"};
++
++        CMutableTransaction to_spend, to_sign;
++        to_spend.version = to_sign.version = 0;
++        HashWriter tagged{TaggedHash("BIP0322-signed-message")};
++        tagged << std::span{message};
++        to_spend.vin.emplace_back(COutPoint{Txid{}, 0xffffffff}, CScript{} << OP_0 << ToByteVector(tagged.GetSHA256()), 0);
++        to_spend.vout.emplace_back(0, script);
++        to_sign.vin.emplace_back(COutPoint{to_spend.GetHash(), 0}, CScript{}, 0);
++        to_sign.vout.emplace_back(0, CScript{} << OP_RETURN);
++        valtype sig;
++        BOOST_REQUIRE(key.Sign(SignatureHash(code, to_sign, 0, SIGHASH_ALL, 0, SigVersion::WITNESS_V0), sig));
++        sig.push_back(SIGHASH_ALL);
++        DataStream s;
++        s << std::vector<valtype>{{}, sig, {}, sig, valtype{code.begin(), code.end()}};
++        const valtype proof{UCharCast(s.data()), UCharCast(s.data()) + s.size()};
++        BOOST_CHECK_EQUAL(pact::CheckProof({pact::BIP322_SIMPLE, script, proof, 0, {}}, message), size == 10);
++    }
++}
++
++BOOST_AUTO_TEST_CASE(paths)
++{
++    const uint256 start{uint256::ONE};
++    BOOST_CHECK(pact::FollowPath(start, {}) == start);
++    const auto path = [](const std::string& hex) { return ParseHex(hex); };
++    BOOST_CHECK(pact::FollowPath(start, path("08")));
++    BOOST_CHECK(pact::FollowPath(start, path("f0010008")));
++    BOOST_CHECK(!pact::FollowPath(start, path("f00100")));        // 33 bytes at the end
++    BOOST_CHECK(!pact::FollowPath(start, path("f00008")));        // nothing to append
++    BOOST_CHECK(!pact::FollowPath(start, path("f0")));            // cut short
++    BOOST_CHECK(!pact::FollowPath(start, path("f00200")));
++    BOOST_CHECK(!pact::FollowPath(start, path("f080")));
++    BOOST_CHECK(!pact::FollowPath(start, path("f08080010008")));  // length of three bytes
++    for (const std::string& other : {"02", "03", "67", "f2", "f3", "00", "ff"}) BOOST_CHECK(!pact::FollowPath(start, path(other)));
++    BOOST_CHECK(pact::FollowPath(start, valtype(pact::MAX_PATH_STEPS, 0x08)));
++    BOOST_CHECK(!pact::FollowPath(start, valtype(pact::MAX_PATH_STEPS + 1, 0x08)));
++    // Results of at most 4096 bytes: 32 + 4064 fit, one more does not.
++    for (const auto& [size, fits] : {std::pair{4064, true}, {4065, false}}) {
++        valtype p{0xf1, static_cast<unsigned char>(0x80 | (size & 0x7f)), static_cast<unsigned char>(size >> 7)};
++        p.insert(p.end(), size, 7);
++        p.push_back(0x08);
++        BOOST_CHECK_EQUAL(pact::FollowPath(start, p).has_value(), fits);
++    }
++}
++
++BOOST_AUTO_TEST_SUITE_END()
 diff --git a/src/test/pqfork_tests.cpp b/src/test/pqfork_tests.cpp
 new file mode 100644
-index 0000000..b42a965
+index 0000000..7b4792b
 --- /dev/null
 +++ b/src/test/pqfork_tests.cpp
-@@ -0,0 +1,499 @@
+@@ -0,0 +1,586 @@
 +// Copyright (c) 2026 The Tesseract on Bitcoin developers
 +// Distributed under the MIT software license, see the accompanying
 +// file COPYING or http://www.opensource.org/licenses/mit-license.php.
@@ -3977,7 +5733,9 @@ index 0000000..b42a965
 +#include <consensus/pqfork.h>
 +
 +#include <addresstype.h>
++#include <chain.h>
 +#include <coins.h>
++#include <consensus/pact.h>
 +#include <consensus/params.h>
 +#include <consensus/validation.h>
 +#include <crypto/common.h>
@@ -3991,10 +5749,12 @@ index 0000000..b42a965
 +#include <script/script.h>
 +#include <script/script_error.h>
 +#include <script/solver.h>
++#include <streams.h>
 +#include <test/util/setup_common.h>
 +
 +#include <boost/test/unit_test.hpp>
 +
++#include <limits>
 +#include <memory>
 +#include <string>
 +#include <vector>
@@ -4075,6 +5835,7 @@ index 0000000..b42a965
 +    std::vector<CTxOut> spent;
 +    PrecomputedTransactionData txdata;
 +    uint32_t next{0};
++    const CBlockIndex* prev{nullptr};
 +
 +    Scene() { tx.vout.emplace_back(VALUE, CScript{} << OP_2 << valtype(32, 1)); }
 +
@@ -4105,7 +5866,7 @@ index 0000000..b42a965
 +    {
 +        TxValidationState state;
 +        txdata = {};
-+        return pqfork::CheckTransaction(CTransaction{tx}, state, view, view, params, height, txdata) ? "ok" : state.GetRejectReason();
++        return pqfork::CheckTransaction(CTransaction{tx}, state, view, view, params, height, txdata, prev) ? "ok" : state.GetRejectReason();
 +    }
 +    //! Sign input i with these keys as P2PKH, P2WPKH, or a multisig script in P2SH or P2WSH.
 +    void Sign(size_t i, const std::vector<CKey>& keys, const CScript& script_code, SigVersion version, const valtype& shown)
@@ -4245,11 +6006,11 @@ index 0000000..b42a965
 +            BOOST_CHECK_EQUAL(scene.Check(NOW - 1), "bad-txns-rescue-immature");
 +            BOOST_CHECK_EQUAL(scene_with(secret, 0x7fffffff).Check(), "bad-txns-rescue-immature");
 +        }
-+        for (const int seen : {PROMISED - 1, PROMISED, PROMISED + 1}) {
-+            // It has to be older than the first time the chain showed what it rests on.
++        for (const int seen : {PROMISED - 1, PROMISED, PROMISED + 1, NOW - 1, NOW}) {
++            // It has to be 1,008 blocks older than the first time the chain showed what it rests on.
 +            Scene scene{scene_with(secret)};
 +            scene.Show(kind.shown, seen);
-+            BOOST_CHECK_EQUAL(scene.Check(), seen <= PROMISED ? "bad-txns-rescue-seen" : "ok");
++            BOOST_CHECK_EQUAL(scene.Check(), seen < NOW ? "bad-txns-rescue-seen" : "ok");
 +        }
 +        {
 +            // A promise about something else gives nothing.
@@ -4303,7 +6064,7 @@ index 0000000..b42a965
 +        scene.Spend(pkh_a, 10);
 +        scene.Spend(GetScriptForDestination(WitnessV0KeyHash(b.GetPubKey())), 10);
 +        scene.Promise(HashSecret({key_a, key_b}));
-+        const size_t older{scene.Promise(HashSecret({key_a}), {}, PROMISED - 10)};
++        const size_t older{scene.Promise(HashSecret({key_a}), {}, PROMISED - 5 - pqfork::RESCUE_DELAY)};
 +        scene.Sign(0, {a}, pkh_a, SigVersion::BASE, key_a);
 +        scene.Sign(1, {b}, GetScriptForDestination(PKHash(b.GetPubKey())), SigVersion::WITNESS_V0, key_b);
 +        scene.Show(key_a, PROMISED - 5);
@@ -4410,11 +6171,11 @@ index 0000000..b42a965
 +        BOOST_CHECK_EQUAL(scene.Check(), "ok");
 +        BOOST_CHECK_EQUAL(scene.Run(0), good ? SCRIPT_ERR_OK : SCRIPT_ERR_EC_SUNSET);
 +    }
-+    // Once a rescue has shown the extended key, only older promises count.
-+    for (const int seen : {PROMISED - 1, PROMISED, PROMISED + 1}) {
++    // Once a rescue has shown the extended key, only promises 1,008 blocks older count.
++    for (const int seen : {PROMISED - 1, PROMISED, PROMISED + 1, NOW - 1, NOW}) {
 +        Scene first{scene_with(secret, hint)}, second{scene_with(secret, hint)};
 +        pqfork::AddSeen(CTransaction{first.tx}, second.view, seen);
-+        BOOST_CHECK_EQUAL(second.Check(), seen <= PROMISED ? "bad-txns-rescue-seen" : "ok");
++        BOOST_CHECK_EQUAL(second.Check(), seen < NOW ? "bad-txns-rescue-seen" : "ok");
 +    }
 +    // Taproot, key path, with and without a script tree.
 +    const XOnlyPubKey internal{pubkey};
@@ -4443,6 +6204,88 @@ index 0000000..b42a965
 +            BOOST_CHECK_EQUAL(scene.Check(), "ok");
 +            BOOST_CHECK_EQUAL(scene.Run(0), works ? SCRIPT_ERR_OK : SCRIPT_ERR_EC_SUNSET);
 +        }
++    }
++}
++
++BOOST_AUTO_TEST_CASE(pact_rescue)
++{
++    // A coin whose public key has always been on chain, like the oldest ones.
++    const CKey key{GenerateRandomKey(/*compressed=*/false)};
++    const CScript p2pk{GetScriptForRawPubKey(key.GetPubKey())};
++    const valtype salt(32, 0x5a);
++    valtype secret{3};
++    secret.insert(secret.end(), salt.begin(), salt.end());
++
++    constexpr int STAMPED{500};
++    const std::string message{pact::Message("bitcoin-regtest", p2pk, salt)};
++    valtype proof;
++    BOOST_REQUIRE(key.SignCompact((HashWriter{} << std::string{"Bitcoin Signed Message:\n"} << message).GetHash(), proof));
++    const valtype path{0x08, 0xf0, 0x02, 0xaa, 0xbb, 0x08};
++    std::vector<CBlockIndex> blocks(NOW);
++    for (int h{0}; h < NOW; ++h) {
++        blocks[h].nHeight = h;
++        blocks[h].pprev = h ? &blocks[h - 1] : nullptr;
++        blocks[h].BuildSkip();
++    }
++    blocks[STAMPED].hashMerkleRoot = *pact::FollowPath(pact::Commitment(salt, proof), path);
++    DataStream s;
++    s << uint8_t{0} << p2pk << proof << uint32_t{STAMPED};
++    valtype annex{0x50, 'P', 'A', 'C', 'T', 1};
++    for (const std::byte b : s) annex.push_back(static_cast<unsigned char>(b));
++    annex.insert(annex.end(), path.begin(), path.end());
++
++    const auto scene_with = [&](const valtype& with, int promised = PROMISED) {
++        Scene scene;
++        scene.params.PactCutoffHeight = STAMPED + 1;
++        scene.prev = &blocks.back();
++        scene.Spend(p2pk, 10);
++        const size_t i{scene.Promise(secret, {}, promised)};
++        if (!with.empty()) scene.tx.vin[i].scriptWitness.stack.push_back(with);
++        valtype sig;
++        BOOST_REQUIRE(key.Sign(SignatureHash(p2pk, scene.tx, 0, SIGHASH_ALL, VALUE, SigVersion::BASE), sig));
++        sig.push_back(SIGHASH_ALL);
++        scene.tx.vin[0].scriptSig = CScript{} << sig;
++        return scene;
++    };
++    {
++        Scene scene{scene_with(annex)};
++        BOOST_CHECK_EQUAL(scene.Check(), "ok");
++        BOOST_CHECK(scene.txdata.m_rescued_inputs == std::vector<bool>({true, false}));
++        BOOST_CHECK_EQUAL(scene.Run(0), SCRIPT_ERR_OK);
++        scene.txdata = {};
++        BOOST_CHECK_EQUAL(scene.Run(0), SCRIPT_ERR_EC_SUNSET);
++    }
++    {
++        // It covers every coin of that script, and no coin of another.
++        Scene scene{scene_with(annex)};
++        scene.Spend(p2pk, 20);
++        scene.Spend(GetScriptForRawPubKey(GenerateRandomKey().GetPubKey()), 20);
++        scene.Spend(GetScriptForDestination(PKHash(key.GetPubKey())), 20);
++        BOOST_CHECK_EQUAL(scene.Check(), "ok");
++        BOOST_CHECK(scene.txdata.m_rescued_inputs == std::vector<bool>({true, false, true, false, false}));
++    }
++    BOOST_CHECK_EQUAL(scene_with(annex, PROMISED + 1).Check(), "bad-txns-rescue-immature");
++    BOOST_CHECK_EQUAL(scene_with({}).Check(), "bad-txns-rescue-pact");
++    valtype wrong{annex};
++    wrong.back() ^= 1;
++    BOOST_CHECK_EQUAL(scene_with(wrong).Check(), "bad-txns-rescue-pact");
++    // Without a cutoff, or once the timestamp is not before it, nothing opens.
++    for (const int cutoff : {STAMPED, 0, std::numeric_limits<int>::max()}) {
++        Scene scene{scene_with(annex)};
++        scene.params.PactCutoffHeight = cutoff;
++        BOOST_CHECK_EQUAL(scene.Check(), "bad-txns-rescue-pact");
++    }
++    // A chain in which that block says something else.
++    {
++        Scene scene{scene_with(annex)};
++        scene.prev = &blocks[STAMPED - 1];
++        BOOST_CHECK_EQUAL(scene.Check(), "bad-txns-rescue-pact");
++    }
++    // Once a rescue has shown the salt, only promises 1,008 blocks older count.
++    for (const int seen : {PROMISED - 1, PROMISED, PROMISED + 1, NOW - 1, NOW}) {
++        Scene first{scene_with(annex)}, second{scene_with(annex)};
++        pqfork::AddSeen(CTransaction{first.tx}, second.view, seen);
++        BOOST_CHECK_EQUAL(second.Check(), seen < NOW ? "bad-txns-rescue-seen" : "ok");
 +    }
 +}
 +
@@ -4583,7 +6426,7 @@ index 1995c10..0727e18 100644
          if ((test_flags & SCRIPT_VERIFY_CLEANSTACK)) {
              // CLEANSTACK requires P2SH and WITNESS, see VerifyScript() in
 diff --git a/src/validation.cpp b/src/validation.cpp
-index c85a3af..e44142d 100644
+index c85a3af..6ddacc7 100644
 --- a/src/validation.cpp
 +++ b/src/validation.cpp
 @@ -14,6 +14,7 @@
@@ -4614,7 +6457,7 @@ index c85a3af..e44142d 100644
 +    }
 +    TxValidationState state;
 +    PrecomputedTransactionData txdata;
-+    if (!pqfork::CheckTransaction(tx, state, view, CoinsTip(), params, height, txdata)) return true;
++    if (!pqfork::CheckTransaction(tx, state, view, CoinsTip(), params, height, txdata, m_chain.Tip())) return true;
 +    if (stage < 3) return false;
 +    // Drop every other old spend without a rescue. A few of these carry no
 +    // signature and would still pass; their senders can send them again.
@@ -4646,7 +6489,7 @@ index c85a3af..e44142d 100644
 +    // seen keys are read from the chain, not from m_view, which only has inputs.
 +    const Consensus::Params& fork_params{m_active_chainstate.m_chainman.GetConsensus()};
 +    const int next_height{m_active_chainstate.m_chain.Height() + 1};
-+    if (!pqfork::CheckTransaction(tx, state, m_view, m_active_chainstate.CoinsTip(), fork_params, next_height, ws.m_precomputed_txdata)) {
++    if (!pqfork::CheckTransaction(tx, state, m_view, m_active_chainstate.CoinsTip(), fork_params, next_height, ws.m_precomputed_txdata, m_active_chainstate.m_chain.Tip())) {
 +        return false; // state filled in by CheckTransaction
 +    }
 +    const bool pq_active{pqfork::Stage(fork_params, next_height) >= 1};
@@ -4715,7 +6558,7 @@ index c85a3af..e44142d 100644
          }
  
 +        // The post-quantum fork's rules on outputs and rescues
-+        if (TxValidationState fork_state; !pqfork::CheckTransaction(tx, fork_state, view, view, params.GetConsensus(), pindex->nHeight, txsdata[i])) {
++        if (TxValidationState fork_state; !pqfork::CheckTransaction(tx, fork_state, view, view, params.GetConsensus(), pindex->nHeight, txsdata[i], pindex->pprev)) {
 +            state.Invalid(BlockValidationResult::BLOCK_CONSENSUS, fork_state.GetRejectReason(),
 +                          fork_state.GetDebugMessage() + " in transaction " + tx.GetHash().ToString());
 +            break;

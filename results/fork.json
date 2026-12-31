@@ -97,8 +97,17 @@
    ]
   },
   {
-   "label": "rescue of a reused address with the seed's parent key",
+   "label": "thief sees the parent key in the mempool and gets its own promise mined first",
    "height": 1180,
+   "weight": 555,
+   "vsize": 139,
+   "witness": [
+    5
+   ]
+  },
+  {
+   "label": "rescue of a reused address with the seed's parent key",
+   "height": 1181,
    "weight": 1389,
    "vsize": 348,
    "witness": [
@@ -108,21 +117,12 @@
   },
   {
    "label": "rescue of a Taproot coin with the seed's parent key",
-   "height": 1181,
+   "height": 1182,
    "weight": 1364,
    "vsize": 341,
    "witness": [
     756,
     66
-   ]
-  },
-  {
-   "label": "thief promises the parent key after seeing it",
-   "height": 1182,
-   "weight": 555,
-   "vsize": 139,
-   "witness": [
-    5
    ]
   },
   {

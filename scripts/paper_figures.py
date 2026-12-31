@@ -165,7 +165,7 @@ FIGURES = {   # name: (drawing, title, caption, description for screen readers)
             "Diagram: one 48-byte key leads to two parts. Everyday signatures use one-time keys in a row and start at 548 bytes, 16 more "
             "each time. The fallback is always 5,777 bytes and needs no memory."),
     "rescue": (rescue, "A rescue, and a thief who comes too late",
-               "A promise counts only if it is older than the moment the chain first showed the secret. The owner knew the secret before "
+               "A promise counts only if it is 1,008 blocks older than the moment the chain first showed the secret. The owner knew the secret before "
                "that moment. A thief learns it at that moment.",
                "Timeline. The owner puts a promise in a block, waits 1,008 blocks, then shows the secret and moves the coins. A thief sees "
                "the secret at that point and promises it too, but too late, and is refused."),
