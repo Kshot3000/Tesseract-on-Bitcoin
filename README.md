@@ -11,17 +11,23 @@ It is a soft fork in three stages, not a new coin:
 3. **Old signatures stop being enough.** An old coin moves only with a rescue: proof of a secret that a quantum computer
    cannot work out from the public key.
 
+**New: [Tesseract PACT](pact/).** Coins whose public key is already public, such as those from 2009, had no way out of stage 3. Now they do: a page
+that makes a dated proof of control today, with your own wallet and without moving a coin, and a rescue rule that accepts it
+on our test nodes. No zero-knowledge proof is needed. [Exact rules](docs/pact.md).
+
 **Status: research prototype, not audited, regtest only.** Bitcoin has not adopted this, and only its users can. BIP 360 and
-BIP 363 are drafts. Never send real coins to anything here. No keys or seeds belong in this repository.
+BIP 363 are drafts. Never send real coins to anything here. The PACT page never touches coins or keys, and nothing
+on Bitcoin accepts its proofs today. No keys or seeds belong in this repository.
 
 Every number is printed by code in this repository, and every claim carries a label for how well it
 is supported: Proven, Cited, Measured, Estimate, Conjectured or Gap.
 
 ## Read
 
-- **White paper, draft 0.3, the fork:** [PDF](paper/tesseract-bitcoin-whitepaper-draft-0.3.pdf), the page in
+- **White paper, draft 0.4, the fork:** [PDF](paper/tesseract-bitcoin-whitepaper-draft-0.4.pdf), the page in
   [`paper/`](paper/index.html), or the source in [`docs/whitepaper.md`](docs/whitepaper.md).
 - [`docs/fork.md`](docs/fork.md): the exact rules, the code, and how to build and run it.
+- [`docs/pact.md`](docs/pact.md) and [`results/pact.md`](results/pact.md): PACT rescues, the rules and the run on the nodes.
 - [`results/fork.md`](results/fork.md): the run on the nodes, 14 transactions and 21 refused attacks.
 - **Draft 0.2, the layer 2 and the study of block space:** [PDF](paper/tesseract-bitcoin-whitepaper-draft-0.2.pdf) or
   [`docs/layer2-whitepaper.md`](docs/layer2-whitepaper.md).
@@ -49,7 +55,8 @@ is supported: Proven, Cited, Measured, Estimate, Conjectured or Gap.
 | An unmodified Bitcoin Core 32.1 node follows the forked chain through all three stages to the same coins | Measured |
 | The node's SHRINCS check agrees with the BIP authors' code on 15 signatures and 391 changed copies | Measured |
 | An everyday quantum-safe payment takes 290 vB, 1.9 times today's. With ML-DSA-44 it would be 7 times | Measured, Estimate for ML-DSA |
-| Old coins with loose keys that are already public cannot be rescued. Stage 3 freezes them | Gap |
+| Old coins with loose keys that are already public can be rescued if their owner made a PACT before the cutoff: P2PK, a reused address, Taproot and a multisig on the node | Measured |
+| Without a PACT they cannot. Stage 3 freezes them | Gap |
 | A layer 2 with hash-based signatures only runs end to end on a node with BIP 360 and BIP 347: 35 transactions mined, 37 rule-breaking ones refused | Measured |
 | A payment in a full batch takes 4.8 vB, 32 times less than an ordinary payment today | Measured size, Estimate ratio |
 | Its safety with one honest watcher: argued, not fully proved, not reviewed | Conjectured |
@@ -90,6 +97,7 @@ confirms them.
 |---|---|
 | `fork/` | The fork: patch for Core 32.1, build script, node run, wallet tool, timing, and the BIP 363 authors' signer ([rules](docs/fork.md)) |
 | `model/fork.py`, `tests/test_fork.py` | The fork paper's tables from `results/fork.json`, and tests of its tools and results |
+| `pact/` | The page that makes, finishes and checks PACTs, in one file ([rules](docs/pact.md)) |
 | `l2/` | The layer 2: contract, ledger, wallet, watcher, and the run on a node ([guide](docs/layer2.md)) |
 | `model/layer2.py` | The paper's layer 2 tables, from `results/layer2.json` |
 | `tests/test_layer2.py` | The layer 2 on a simulator, fraud proofs against random records, and thefts that succeed once a check is removed |

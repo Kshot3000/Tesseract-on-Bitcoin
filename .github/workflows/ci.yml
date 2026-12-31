@@ -17,3 +17,17 @@ jobs:
       # The built page must match docs/whitepaper.md.
       - run: pip install markdown==3.11.5 latex2mathml==3.81.1
       - run: python3 scripts/build_paper.py && git diff --exit-code paper/index.html
+  pact:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pact
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      # The one file that people run must be what the sources build.
+      - run: node build.mjs --check

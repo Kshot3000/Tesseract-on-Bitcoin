@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{{csp}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Tesseract PACT: prove your bitcoin is yours before quantum computers</title>
+<meta name="description" content="Make a dated proof that you control a Bitcoin address, today, without moving a coin or showing a key. Open source research, not audited, not a Bitcoin rule.">
+<meta name="theme-color" content="#b84a00">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prove your bitcoin is yours, before a quantum computer can.">
+<meta property="og:description" content="A dated proof of ownership, made today. No coins move and no key leaves your wallet. Open source research, not audited.">
+<meta property="og:image" content="https://tesseract.kshot.tech/bitcoin/pact/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23b84a00' stroke-width='2'%3E%3Crect x='3' y='3' width='26' height='26' rx='2'/%3E%3Crect x='10' y='10' width='12' height='12' rx='1'/%3E%3Cpath d='M3 3l7 7M29 3l-7 7M3 29l7-7M29 29l-7-7'/%3E%3C/svg%3E">
+<style>{{css}}</style>
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="https://tesseract.kshot.tech/"><svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="26" height="26" rx="2"/><rect class="bi" x="10" y="10" width="12" height="12" rx="1"/><path class="bi" d="M3 3l7 7M29 3l-7 7M3 29l7-7M29 29l-7-7"/></svg>Tesseract PACT</a>
+  <nav aria-label="Links"><a href="#how">How it works</a><a href="#limits">Limits</a><a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/tree/main/pact">Code</a></nav>
+</header>
+<main>
+<section class="top">
+  <h1>Prove your bitcoin is yours, before a quantum computer can.</h1>
+  <p class="dek">A quantum computer could copy your signature one day. It cannot copy the date. Sign once with your own wallet, and this page puts a fingerprint of that signature into the Bitcoin blockchain. Your coins stay where they are, and your keys stay in your wallet.</p>
+  <p class="status">No Bitcoin rule accepts this proof today, and none may ever. This is open research that nobody has audited. It costs nothing to have.</p>
+</section>
+
+<section class="tool" aria-label="PACT tool">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-make" aria-controls="make" aria-selected="true">Make a proof</button>
+    <button role="tab" id="tab-open" aria-controls="open" aria-selected="false" tabindex="-1">Finish or check one</button>
+  </div>
+
+  <div id="make" role="tabpanel" aria-labelledby="tab-make">
+    <ol class="steps">
+      <li id="s1">
+        <label for="address"><h2>Your address</h2></label>
+        <p class="hint" id="address-hint">For coins from 2009 and 2010 that sit on a bare public key, enter that key.</p>
+        <input id="address" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="address-hint address-say" placeholder="bc1…, 1…, 3… or a public key">
+        <p class="say" id="address-say" role="status"></p>
+      </li>
+      <li id="s2" class="wait">
+        <h2>Sign this message in your wallet</h2>
+        <div class="msg"><code id="message">The message appears here once there is an address.</code><button type="button" id="copy" disabled>Copy</button></div>
+        <p class="hint">It must stay on one line, exactly as it is. It is not a transaction and cannot spend anything.</p>
+        <details><summary>Where to sign</summary>
+          <ul>
+            <li><b>Sparrow</b>: right-click the address in the Addresses tab, then Sign/Verify Message. For a bc1p address choose BIP322.</li>
+            <li><b>Electrum</b>: Tools, then Sign/verify message.</li>
+            <li><b>Bitcoin Core</b>, for a 1… address: <code id="core">signmessage "address" 'message'</code></li>
+            <li><b>Hardware wallets</b> sign through Sparrow or Electrum. Some refuse long messages: a Coldcard takes 240 characters, and this one has <span id="length">245 or more</span>.</li>
+          </ul>
+        </details>
+      </li>
+      <li id="s3" class="wait">
+        <label for="signature"><h2>Paste the signature</h2></label>
+        <textarea id="signature" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="signature-say" disabled></textarea>
+        <p class="say" id="signature-say" role="status"></p>
+      </li>
+      <li id="s4" class="wait">
+        <h2>Timestamp it and save the file</h2>
+        <p class="hint">Only this fingerprint leaves your browser. It says nothing about you, your address or your balance.</p>
+        <code class="print" id="fingerprint">–</code>
+        <div class="row"><button type="button" class="main" id="stamp" disabled>Timestamp and save</button></div>
+        <div class="say" id="stamp-say" role="status"></div>
+        <div class="row" id="by-hand" hidden><button type="button" id="save-anyway">Save the file without a timestamp</button><button type="button" id="save-print">Save the fingerprint to stamp elsewhere</button></div>
+      </li>
+    </ol>
+  </div>
+
+  <div id="open" role="tabpanel" aria-labelledby="tab-open" hidden>
+    <label class="drop" id="drop"><input type="file" id="file" accept=".json,.ots,application/json"><b>Choose your recovery file</b><span>or drop it here. It stays in your browser.</span></label>
+    <p class="say" id="open-say" role="status"></p>
+    <div id="report" hidden>
+      <dl id="facts"></dl>
+      <div class="row"><button type="button" class="main" id="finish">Ask the timestamp servers</button><button type="button" id="save-again">Save the file again</button></div>
+      <p class="say" id="finish-say" role="status"></p>
+      <details id="node-check"><summary>Check the block with your own node</summary><p class="hint">This has to print the block's fingerprint shown above.</p><pre id="node-command"></pre></details>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <svg class="line" viewBox="0 0 720 176" role="img" aria-label="Timeline: you sign and timestamp today; later a quantum computer can sign for any visible key; if Bitcoin freezes old signatures, only a proof dated before the cutoff opens the coin">
+    <path class="axis" d="M20 88H700"/><path class="cut" d="M330 24V152"/>
+    <circle class="dot" cx="96" cy="88" r="7"/><circle class="ring" cx="470" cy="88" r="7"/><circle class="dot" cx="630" cy="88" r="7"/>
+    <text x="96" y="62">Today</text><text class="soft" x="96" y="118">you sign, Bitcoin</text><text class="soft" x="96" y="136">records the date</text>
+    <text class="cut-t" x="330" y="16">cutoff</text><text class="soft" x="330" y="170">later dates do not count</text>
+    <text x="470" y="62">Quantum computers</text><text class="soft" x="470" y="118">can now sign for</text><text class="soft" x="470" y="136">any visible key</text>
+    <text x="630" y="62">Rescue</text><text class="soft" x="630" y="118">only the dated</text><text class="soft" x="630" y="136">proof opens it</text>
+  </svg>
+  <div class="cols">
+    <div><h3>Now</h3><p>Your wallet signs a message that names your address and a random number. The page hashes the signature and sends that one hash to public OpenTimestamps servers, which put it into a Bitcoin block along with many others.</p></div>
+    <div><h3>If old coins are frozen</h3><p>Developers are debating a freeze of coins whose keys a quantum computer could work out. After one, a signature alone would prove nothing. A signature from before the cutoff would.</p></div>
+    <div><h3>The rescue</h3><p>We built that rule into a test version of Bitcoin Core. It needs no zero-knowledge proof. You first promise the hidden number on chain, wait a week, then show it. A thief who copies it is a week too late.</p></div>
+  </div>
+  <p class="proof">On our private test chain, a coin on a bare 2009-style public key, a reused address, a Taproot coin and a multisig were all rescued this way. <b>{{refused}} attempts</b> that broke the rules were refused, some by a thief holding every old private key. <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/results/pact.md">See the run</a> or <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/pact.md">read the rules</a>.</p>
+</section>
+
+<section id="limits">
+  <h2>What it cannot do</h2>
+  <ul>
+    <li><b>It does not protect your coins today.</b> If you can, moving coins to a new address that has never been spent from hides the public key, and that helps now.</li>
+    <li><b>It counts only if Bitcoin adopts a rule for it.</b> The rule we wrote runs on a private test chain. Bitcoin may choose another one, or none.</li>
+    <li><b>It proves control of a key, not ownership.</b> Anyone else who has the key can make the same proof.</li>
+    <li><b>Lose the file and the proof is gone.</b> Keep copies, as you would of a wallet backup.</li>
+    <li><b>Keep the file private.</b> It shows your address and public key. With a quantum computer as well, a thief could use it in your place.</li>
+    <li><b>The timestamp servers see your internet address</b> and the hash, nothing else. Use Tor if that matters to you.</li>
+    <li><b>Multisig is not on this page yet.</b> The rule accepts it, but the page cannot check those signatures.</li>
+  </ul>
+  <p>PACTs are <a href="https://www.paradigm.xyz/writing/pacts-protecting-your-bitcoin-from-a-quantum-sunset">Dan Robinson's idea</a>. The message format is the draft by <a href="https://github.com/ahmedrazaumer1/pact-commit">Ahmed Raza Muhammad Umer</a>, so proofs from here should fit other tools that use it. Timestamps are by <a href="https://opentimestamps.org/">OpenTimestamps</a>.</p>
+  <p>You can save this page and open it offline. Only the timestamp needs a connection, and the page is locked so that it can reach the timestamp servers and nothing else.</p>
+</section>
+</main>
+<footer>Tesseract is a research project by <a href="https://x.com/kshot9000">@kshot9000</a>. This page never asks for a seed phrase or a private key. If a copy of it does, close it.</footer>
+<script>{{js}}</script>
+</body>
+</html>

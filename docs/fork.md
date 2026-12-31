@@ -62,12 +62,17 @@ taproot = 0x00 | 0x01 (key path without scripts) | 0x02 || 32-byte Merkle root
 It covers every signature by a key on one of those paths. Only the key just above the *last* hardened step
 works. So each address has exactly one such secret, and once it is public no second one can be made up.
 
-**Freshness.** The promise must be older than the block in which the chain first showed what the secret rests on
-(`bad-txns-rescue-seen`):
+**Secret type 3.** `0x03 || salt`, the salt of a PACT: a signature that was timestamped before a cutoff height. The input's annex
+opens it. It covers coins whose public key was never a secret. The rules are in [`pact.md`](pact.md).
+
+**Freshness.** The promise must be at least 1,008 blocks older than the block in which the chain first showed what the secret
+rests on (`bad-txns-rescue-seen`). Until 31 December 2026 it only had to be older. That left a hole: a rescue shows its secret when it is
+sent, so a thief could promise the same secret and be mined first, then take coins that the owner had left behind. `fork/regtest_pact.py` found it.
 
 - for a key hash, the public key, in any encoding, in any input or output;
 - for a script hash, the script, or the last one of its public keys;
-- for an extended key, that extended key in an earlier rescue.
+- for an extended key, that extended key in an earlier rescue;
+- for a PACT, its salt in an earlier rescue.
 
 **Records.** Nodes keep these first-seen heights in the coin database, as entries with output index `0xffffffff`,
 which no real coin can have. They are undone and replayed with the blocks. They are only kept when `ecsunset` is set,
@@ -75,7 +80,7 @@ from the first block on.
 
 ## What is not covered
 
-- P2PK coins and reused addresses whose key does not come from BIP 32: frozen at stage 3.
+- P2PK coins and reused addresses whose key does not come from BIP 32, unless their owner made a PACT in time: frozen at stage 3.
 - Taproot script paths and P2MR: P2MR needs no rescue. A Taproot script path is meant to work with secret type 2, and
   that case has no test yet.
 - A public key pushed as 32 bare bytes is not recorded, because it cannot be told from a hash.
@@ -85,9 +90,10 @@ from the first block on.
 
 | Path | What |
 |---|---|
-| `fork/0001-tesseract-fork.patch` | The fork, against Bitcoin Core 32.1, with two unit test suites |
+| `fork/0001-tesseract-fork.patch` | The fork, against Bitcoin Core 32.1, with three unit test suites |
 | `fork/build.sh` | Downloads, patches and builds it. `stock` as third argument builds the unmodified node |
 | `fork/regtest.py` | Payments, attacks, rescues and chain checks on three nodes. Writes `results/fork.json` and `.md` |
+| `fork/regtest_pact.py`, `fork/pact.py` | The same for PACTs, see [`pact.md`](pact.md) |
 | `fork/wallet.py` | SHRINCS keys, scripts, BIP 32 paths and rescues for the test |
 | `fork/reference/` | The BIP 363 authors' code, unchanged, for signing |
 | `fork/make_vectors.py` | Makes `tests/vectors/shrincs/bip363.json` with it |
@@ -108,4 +114,4 @@ python3 fork/regtest.py --bin /path/to/fork/src/build/bin \
 ```
 
 To play with it by hand: `bitcoind -regtest -testactivationheight=pq@130 -testactivationheight=pqonly@150
--testactivationheight=ecsunset@170`.
+-testactivationheight=ecsunset@170`. Add `-testactivationheight=pactcutoff@140` for PACTs.

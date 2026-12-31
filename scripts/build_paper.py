@@ -306,7 +306,7 @@ def main():
     print(f"wrote {OUT.relative_to(ROOT)}: draft {version}, {total} claims {counts}, about {round(words / 230)} min")
 
 
-DESC = ("Draft 0.3 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum "
+DESC = ("Draft 0.4 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum "
         "resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.")
 
 TEMPLATE = """<!DOCTYPE html>

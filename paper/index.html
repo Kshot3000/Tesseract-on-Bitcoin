@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant</title>
-<meta name="description" content="Draft 0.3 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
+<meta name="description" content="Draft 0.4 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
 <meta name="theme-color" content="#b84a00">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Tesseract">
 <meta property="og:title" content="Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant">
-<meta property="og:description" content="Draft 0.3 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
+<meta property="og:description" content="Draft 0.4 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant">
-<meta name="twitter:description" content="Draft 0.3 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
+<meta name="twitter:description" content="Draft 0.4 of the Tesseract for Bitcoin white paper: a soft fork in three stages that makes Bitcoin itself quantum resistant with hash-based signatures, run on patched Bitcoin Core test nodes. Research only: not audited, not adopted.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23b84a00' stroke-width='2'%3E%3Crect x='3' y='3' width='26' height='26' rx='2'/%3E%3Crect x='10' y='10' width='12' height='12' rx='1'/%3E%3Cpath d='M3 3l7 7M29 3l-7 7M3 29l7-7M29 29l-7-7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,11 +29,11 @@
       <svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="26" height="26" rx="2"/><rect x="10" y="10" width="12" height="12" rx="1" class="bi"/><path d="M3 3l7 7M29 3l-7 7M3 29l7-7M29 29l-7-7" class="bi"/></svg>
       <span>Tesseract<span class="b-x"> for Bitcoin</span></span>
     </a>
-    <span class="bar-title" aria-hidden="true">White paper <em>draft 0.3</em></span>
+    <span class="bar-title" aria-hidden="true">White paper <em>draft 0.4</em></span>
     <span class="bar-sec" aria-live="off"></span>
     <nav class="bar-links" aria-label="Paper">
       <button type="button" class="toc-btn" aria-expanded="false" aria-controls="toc">Contents</button>
-      <a href="tesseract-bitcoin-whitepaper-draft-0.3.pdf">PDF</a>
+      <a href="tesseract-bitcoin-whitepaper-draft-0.4.pdf">PDF</a>
       <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin">Code</a>
       <a href="https://tesseract.kshot.tech/" class="nl-x">Project site</a>
       <button type="button" class="theme" aria-label="Switch colour theme" title="Theme"><span aria-hidden="true"></span></button>
@@ -46,32 +46,32 @@
   <figure class="cover-fig"><canvas id="hero" role="img" aria-label="A tesseract, the four-dimensional cube, turning slowly. Drag to turn it."></canvas>
     <figcaption><b>Fig. 1.</b> A tesseract turning in four dimensions. Drag to turn it.</figcaption></figure>
   <div class="cover-text">
-    <p class="kicker"><span>White paper</span><span>Draft 0.3</span><span>26 December 2026</span></p>
+    <p class="kicker"><span>White paper</span><span>Draft 0.4</span><span>31 December 2026</span></p>
     <h1>Tesseract for Bitcoin:<br>a fork that makes Bitcoin quantum&nbsp;resistant</h1>
     <p class="dek">A soft fork in three stages: a new address that only hashes protect, an end to new exposure, and a rescue for old coins. It runs on patched Bitcoin Core nodes.</p>
     <p class="status"><b>Research prototype, not audited.</b> Bitcoin has not adopted it, and only its users can. It runs on a private test network with test coins only.</p>
     <div class="cover-cta">
       <a class="btn primary" href="#abstract">Read the paper <span aria-hidden="true">&darr;</span></a>
-      <a class="btn" href="tesseract-bitcoin-whitepaper-draft-0.3.pdf">Download PDF</a>
+      <a class="btn" href="tesseract-bitcoin-whitepaper-draft-0.4.pdf">Download PDF</a>
       <a class="btn ghost" href="https://tesseract.kshot.tech/">Project site</a>
     </div>
-    <p class="meta">About 22 minutes to read &middot; <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/whitepaper.md">Source</a> &middot; <a href="#cite">Cite</a></p>
+    <p class="meta">About 25 minutes to read &middot; <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/whitepaper.md">Source</a> &middot; <a href="#cite">Cite</a></p>
   </div>
   <div class="stats"><a class="stat" href="#3-why-hashes-and-not-ml-dsa"><b>1.9×</b><span>the size of today's payment, with a quantum-safe signature</span></a><a class="stat" href="#7-one-soft-fork-in-three-stages"><b>3</b><span>stages, one soft fork, no new coin</span></a><a class="stat" href="#83-what-was-tried-against-it"><b>21</b><span>attacks tried on our test nodes, all refused</span></a><a class="stat" href="#84-the-chain-as-a-whole"><b>155</b><span>of Bitcoin Core's test suites, all passing</span></a></div>
 </div></section>
 
 <section class="since" id="since" aria-labelledby="since-h">
   <div class="since-in">
-    <h2 id="since-h">Since draft 0.2</h2>
-    <table class="ledger"><thead><tr><th scope="col">What</th><th scope="col">In draft 0.2</th><th scope="col">In draft 0.3</th><th scope="col">Where</th></tr></thead><tbody><tr class="new"><th scope="row">What is proposed</th><td class="then" data-l="In draft 0.2">A layer 2 beside Bitcoin</td><td class="now" data-l="In draft 0.3">A fork of Bitcoin itself</td><td class="at"><a href="#7-one-soft-fork-in-three-stages">Section 7</a></td></tr><tr class="new"><th scope="row">Ordinary bitcoin becomes quantum resistant</th><td class="then" data-l="In draft 0.2">No</td><td class="now" data-l="In draft 0.3">Yes, once it moves to a new address</td><td class="at"><a href="#4-stage-1-a-new-kind-of-address">Section 4</a></td></tr><tr class="new"><th scope="row">Signature</th><td class="then" data-l="In draft 0.2">One-time WOTS+, for the layer 2</td><td class="now" data-l="In draft 0.3">SHRINCS, hashes only, reusable</td><td class="at"><a href="#3-why-hashes-and-not-ml-dsa">Section 3</a></td></tr><tr class="new"><th scope="row">Old coins once quantum computers exist</th><td class="then" data-l="In draft 0.2">No answer</td><td class="now" data-l="In draft 0.3">A rescue for most, a freeze for the rest</td><td class="at"><a href="#6-stage-3-old-signatures-stop-being-enough">Section 6</a></td></tr><tr class="new"><th scope="row">Bitcoin Core&#x27;s own unit tests on our code</th><td class="then" data-l="In draft 0.2">Not run</td><td class="now" data-l="In draft 0.3">All 155 suites pass</td><td class="at"><a href="#8-what-ran">Section 8</a></td></tr><tr class="new"><th scope="row">Checked against code by other people</th><td class="then" data-l="In draft 0.2">No</td><td class="now" data-l="In draft 0.3">The BIP 363 authors&#x27; signer</td><td class="at"><a href="#81-the-signature-check">Section 8.1</a></td></tr><tr class="new"><th scope="row">Labelled claims</th><td class="then" data-l="In draft 0.2">30</td><td class="now num" data-l="In draft 0.3">20</td><td class="at"><a href="#13-claims-register">Section 13</a></td></tr><tr class="same"><th scope="row">Works on Bitcoin mainnet</th><td class="then" data-l="In draft 0.2">No</td><td class="now" data-l="In draft 0.3">No</td><td class="at"><a href="#10-how-far-the-safety-goes">Section 10</a></td></tr></tbody></table>
+    <h2 id="since-h">Since draft 0.3</h2>
+    <table class="ledger"><thead><tr><th scope="col">What</th><th scope="col">In draft 0.3</th><th scope="col">In draft 0.4</th><th scope="col">Where</th></tr></thead><tbody><tr class="new"><th scope="row">Coins on bare public keys, and reused loose keys</th><td class="then" data-l="In draft 0.3">Frozen at stage 3</td><td class="now" data-l="In draft 0.4">Rescued, if the owner made a dated proof in time</td><td class="at"><a href="#64-a-dated-proof-for-keys-that-were-never-secret">Section 6.4</a></td></tr><tr class="new"><th scope="row">Something an owner can do today</th><td class="then" data-l="In draft 0.3">Nothing</td><td class="now" data-l="In draft 0.4">Make that proof, with their own wallet</td><td class="at"><a href="#64-a-dated-proof-for-keys-that-were-never-secret">Section 6.4</a></td></tr><tr class="new"><th scope="row">Age of a promise</th><td class="then" data-l="In draft 0.3">Older than the first sight of its secret</td><td class="now" data-l="In draft 0.4">1,008 blocks older. The old rule had a hole</td><td class="at"><a href="#61-promise-wait-open">Section 6.1</a></td></tr><tr class="new"><th scope="row">Bitcoin Core&#x27;s own unit tests on our code</th><td class="then" data-l="In draft 0.3">All 155 suites pass</td><td class="now" data-l="In draft 0.4">All 156 suites pass</td><td class="at"><a href="#8-what-ran">Section 8</a></td></tr><tr class="new"><th scope="row">Labelled claims</th><td class="then" data-l="In draft 0.3">20</td><td class="now num" data-l="In draft 0.4">23</td><td class="at"><a href="#13-claims-register">Section 13</a></td></tr><tr class="same"><th scope="row">Works on Bitcoin mainnet</th><td class="then" data-l="In draft 0.3">No</td><td class="now" data-l="In draft 0.4">No</td><td class="at"><a href="#10-how-far-the-safety-goes">Section 10</a></td></tr></tbody></table>
   </div>
 </section>
 
 <div class="layout">
   <aside class="toc" id="toc" aria-label="Contents">
     <p class="toc-h">Contents</p>
-    <nav><ol><li><a href="#1-how-to-read-this-paper"><span class="toc-n">1</span>How to read this paper</a></li><li><a href="#2-what-has-to-change"><span class="toc-n">2</span>What has to change</a></li><li><a href="#3-why-hashes-and-not-ml-dsa"><span class="toc-n">3</span>Why hashes, and not ML-DSA</a></li><li><a href="#4-stage-1-a-new-kind-of-address"><span class="toc-n">4</span>Stage 1: a new kind of address</a></li><li><a href="#5-stage-2-no-new-coins-to-old-addresses"><span class="toc-n">5</span>Stage 2: no new coins to old addresses</a></li><li><a href="#6-stage-3-old-signatures-stop-being-enough"><span class="toc-n">6</span>Stage 3: old signatures stop being enough</a><ol><li><a href="#61-promise-wait-open">6.1 Promise, wait, open</a></li><li><a href="#62-which-secrets-count">6.2 Which secrets count</a></li><li><a href="#63-which-old-coins-can-be-rescued">6.3 Which old coins can be rescued</a></li></ol></li><li><a href="#7-one-soft-fork-in-three-stages"><span class="toc-n">7</span>One soft fork in three stages</a></li><li><a href="#8-what-ran"><span class="toc-n">8</span>What ran</a><ol><li><a href="#81-the-signature-check">8.1 The signature check</a></li><li><a href="#82-payments-and-rescues-on-the-node">8.2 Payments and rescues on the node</a></li><li><a href="#83-what-was-tried-against-it">8.3 What was tried against it</a></li><li><a href="#84-the-chain-as-a-whole">8.4 The chain as a whole</a></li></ol></li><li><a href="#9-work-for-a-node"><span class="toc-n">9</span>Work for a node</a></li><li><a href="#10-how-far-the-safety-goes"><span class="toc-n">10</span>How far the safety goes</a></li><li><a href="#11-beside-other-proposals"><span class="toc-n">11</span>Beside other proposals</a></li><li><a href="#12-the-tesseract-layer-2"><span class="toc-n">12</span>The Tesseract layer 2</a></li><li><a href="#13-claims-register"><span class="toc-n">13</span>Claims register</a></li><li><a href="#14-what-comes-next"><span class="toc-n">14</span>What comes next</a></li><li><a href="#references"><span class="toc-n"></span>References</a></li></ol></nav>
-    <p class="toc-foot"><a href="tesseract-bitcoin-whitepaper-draft-0.3.pdf">PDF</a> &middot; <a href="https://tesseract.kshot.tech/">Project site</a></p>
+    <nav><ol><li><a href="#1-how-to-read-this-paper"><span class="toc-n">1</span>How to read this paper</a></li><li><a href="#2-what-has-to-change"><span class="toc-n">2</span>What has to change</a></li><li><a href="#3-why-hashes-and-not-ml-dsa"><span class="toc-n">3</span>Why hashes, and not ML-DSA</a></li><li><a href="#4-stage-1-a-new-kind-of-address"><span class="toc-n">4</span>Stage 1: a new kind of address</a></li><li><a href="#5-stage-2-no-new-coins-to-old-addresses"><span class="toc-n">5</span>Stage 2: no new coins to old addresses</a></li><li><a href="#6-stage-3-old-signatures-stop-being-enough"><span class="toc-n">6</span>Stage 3: old signatures stop being enough</a><ol><li><a href="#61-promise-wait-open">6.1 Promise, wait, open</a></li><li><a href="#62-which-secrets-count">6.2 Which secrets count</a></li><li><a href="#63-which-old-coins-can-be-rescued">6.3 Which old coins can be rescued</a></li><li><a href="#64-a-dated-proof-for-keys-that-were-never-secret">6.4 A dated proof for keys that were never secret</a></li></ol></li><li><a href="#7-one-soft-fork-in-three-stages"><span class="toc-n">7</span>One soft fork in three stages</a></li><li><a href="#8-what-ran"><span class="toc-n">8</span>What ran</a><ol><li><a href="#81-the-signature-check">8.1 The signature check</a></li><li><a href="#82-payments-and-rescues-on-the-node">8.2 Payments and rescues on the node</a></li><li><a href="#83-what-was-tried-against-it">8.3 What was tried against it</a></li><li><a href="#84-the-chain-as-a-whole">8.4 The chain as a whole</a></li></ol></li><li><a href="#9-work-for-a-node"><span class="toc-n">9</span>Work for a node</a></li><li><a href="#10-how-far-the-safety-goes"><span class="toc-n">10</span>How far the safety goes</a></li><li><a href="#11-beside-other-proposals"><span class="toc-n">11</span>Beside other proposals</a></li><li><a href="#12-the-tesseract-layer-2"><span class="toc-n">12</span>The Tesseract layer 2</a></li><li><a href="#13-claims-register"><span class="toc-n">13</span>Claims register</a></li><li><a href="#14-what-comes-next"><span class="toc-n">14</span>What comes next</a></li><li><a href="#references"><span class="toc-n"></span>References</a></li></ol></nav>
+    <p class="toc-foot"><a href="tesseract-bitcoin-whitepaper-draft-0.4.pdf">PDF</a> &middot; <a href="https://tesseract.kshot.tech/">Project site</a></p>
   </aside>
   <article class="paper" id="paper">
     <section class="abstract" id="abstract" aria-labelledby="abstract-h">
@@ -91,8 +91,8 @@ for its history and its mining. A key and its first signature take 596<!-- fig:f
 and 21<!-- fig:f_refused --> attacks were refused by the mempool and again inside a block. An unmodified Bitcoin node followed the
 upgraded chain through all three stages to the same block and the same set of coins.</p>
 <p><strong>What stands between this and real bitcoin.</strong> SHRINCS is a draft and its security proof is unfinished. Nobody
-outside the project has reviewed our code. Some old coins cannot prove their owner in any quantum-safe way, and stage 3
-freezes those rather than leave them to a thief. Whether to do that is for Bitcoin's users to decide.</p>
+outside the project has reviewed our code. Old coins whose public key was never a secret need a proof that their owner dated before
+quantum computers exist. Stage 3 freezes those that have none, rather than leave them to a thief. Whether to do that is for Bitcoin's users to decide.</p>
     </section>
     <div class="legend" aria-label="Claim labels used in this paper">
       <p>Every claim carries a label:</p><ul><li><span class="lbl proven">Proven</span></li><li><span class="lbl cited">Cited</span></li><li><span class="lbl measured">Measured</span></li><li><span class="lbl estimate">Estimate</span></li><li><span class="lbl conjectured">Conjectured</span></li><li><span class="lbl gap">Gap</span></li></ul>
@@ -133,8 +133,8 @@ freezes those rather than leave them to a thief. Whether to do that is for Bitco
 </tr>
 </tbody>
 </table></div>
-<p>The numbers about the fork come from one run of <code>fork/regtest.py</code>, kept in <code>results/fork.json</code>, and from
-<code>fork/bench.py</code>. <code>scripts/check_paper.py</code> runs in CI and fails if a table or a marked figure here differs from them.
+<p>The numbers about the fork come from one run of <code>fork/regtest.py</code>, kept in <code>results/fork.json</code>, one of <code>fork/regtest_pact.py</code>,
+kept in <code>results/pact.json</code>, and from <code>fork/bench.py</code>. <code>scripts/check_paper.py</code> runs in CI and fails if a table or a marked figure here differs from them.
 Sizes are in bytes (B), transaction weight in weight units (WU), and virtual size in vbytes (vB, a quarter of a
 weight unit). A block holds 4,000,000 WU. The exact rules are in <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/fork.md"><code>docs/fork.md</code></a>.</p>
 <p><strong>Short answers.</strong></p>
@@ -310,11 +310,13 @@ such a rescue for its Phase B and leaves the protocol open. It already names the
 <li><strong>Open.</strong> One transaction spends the promise together with the old coins. It shows the secret. The SHRINCS signature covers
    the whole transaction, so nobody can point it at another receiver.</li>
 </ol>
-<figure class="fig" id="fig-rescue"><div class="fig-stage"><svg viewBox="0 0 740 250" role="img" aria-label="Timeline. The owner puts a promise in a block, waits 1,008 blocks, then shows the secret and moves the coins. A thief sees the secret at that point and promises it too, but too late, and is refused."><path class="ln " d="M12 128H728"/><text x="12" y="24" class="d-b">The owner</text><rect x="12" y="36" width="176" height="68" rx="6" class="box a"/><text x="100" y="60" class="d-b" text-anchor="middle">1. Promise</text><text x="100" y="77" class="d-s" text-anchor="middle">a hash of the secret,</text><text x="100" y="92" class="d-s" text-anchor="middle">locked to a new key</text><rect x="226" y="36" width="150" height="68" rx="6" class="box d"/><text x="301" y="60" class="d-b" text-anchor="middle">2. Wait</text><text x="301" y="77" class="d-s" text-anchor="middle">1,008 blocks,</text><text x="301" y="92" class="d-s" text-anchor="middle">about a week</text><rect x="414" y="36" width="176" height="68" rx="6" class="box f"/><text x="502" y="60" class="d-b d-i" text-anchor="middle">3. Open</text><text x="502" y="77" class="d-s d-i" text-anchor="middle">show the secret, move</text><text x="502" y="92" class="d-s d-i" text-anchor="middle">the old coins</text><path class="ln a" d="M190 70L222 70"/><path class="ln a" d="M215 66L222 70L215 74"/><path class="ln a" d="M378 70L410 70"/><path class="ln a" d="M403 66L410 70L403 74"/><text x="604" y="66" class="d-s">The coins are in a</text><text x="604" y="81" class="d-s">new address.</text><circle cx="100" cy="128" r="5" fill="var(--accent)"/><path class="ln a" d="M100 106V122"/><text x="100" y="150" class="d-s" text-anchor="middle">promise in a block</text><circle cx="502" cy="128" r="5" fill="var(--accent)"/><path class="ln a" d="M502 106V122"/><text x="502" y="150" class="d-s" text-anchor="middle">secret first seen</text><path class="ln w" d="M502 156V176"/><text x="12" y="196" class="d-b">A thief with a quantum computer</text><rect x="414" y="178" width="176" height="58" rx="6" class="box w"/><text x="502" y="204.5" class="d-b" text-anchor="middle">Sees the secret</text><text x="502" y="221.5" class="d-s" text-anchor="middle">and promises it too</text><path class="ln w" d="M592 207L614 207"/><path class="ln w" d="M607 203L614 207L607 211"/><rect x="618" y="178" width="110" height="58" rx="6" class="box w"/><text x="673" y="204.5" class="d-b" text-anchor="middle">Refused</text><text x="673" y="221.5" class="d-s" text-anchor="middle">promised too late</text><text x="12" y="216" class="d-s">Before this moment it has the old private key,</text><text x="12" y="231" class="d-s">but not the secret behind the hash.</text></svg></div><figcaption><b>Fig. 5.</b> <span class="fig-title">A rescue, and a thief who comes too late.</span> A promise counts only if it is older than the moment the chain first showed the secret. The owner knew the secret before that moment. A thief learns it at that moment.</figcaption></figure>
+<figure class="fig" id="fig-rescue"><div class="fig-stage"><svg viewBox="0 0 740 250" role="img" aria-label="Timeline. The owner puts a promise in a block, waits 1,008 blocks, then shows the secret and moves the coins. A thief sees the secret at that point and promises it too, but too late, and is refused."><path class="ln " d="M12 128H728"/><text x="12" y="24" class="d-b">The owner</text><rect x="12" y="36" width="176" height="68" rx="6" class="box a"/><text x="100" y="60" class="d-b" text-anchor="middle">1. Promise</text><text x="100" y="77" class="d-s" text-anchor="middle">a hash of the secret,</text><text x="100" y="92" class="d-s" text-anchor="middle">locked to a new key</text><rect x="226" y="36" width="150" height="68" rx="6" class="box d"/><text x="301" y="60" class="d-b" text-anchor="middle">2. Wait</text><text x="301" y="77" class="d-s" text-anchor="middle">1,008 blocks,</text><text x="301" y="92" class="d-s" text-anchor="middle">about a week</text><rect x="414" y="36" width="176" height="68" rx="6" class="box f"/><text x="502" y="60" class="d-b d-i" text-anchor="middle">3. Open</text><text x="502" y="77" class="d-s d-i" text-anchor="middle">show the secret, move</text><text x="502" y="92" class="d-s d-i" text-anchor="middle">the old coins</text><path class="ln a" d="M190 70L222 70"/><path class="ln a" d="M215 66L222 70L215 74"/><path class="ln a" d="M378 70L410 70"/><path class="ln a" d="M403 66L410 70L403 74"/><text x="604" y="66" class="d-s">The coins are in a</text><text x="604" y="81" class="d-s">new address.</text><circle cx="100" cy="128" r="5" fill="var(--accent)"/><path class="ln a" d="M100 106V122"/><text x="100" y="150" class="d-s" text-anchor="middle">promise in a block</text><circle cx="502" cy="128" r="5" fill="var(--accent)"/><path class="ln a" d="M502 106V122"/><text x="502" y="150" class="d-s" text-anchor="middle">secret first seen</text><path class="ln w" d="M502 156V176"/><text x="12" y="196" class="d-b">A thief with a quantum computer</text><rect x="414" y="178" width="176" height="58" rx="6" class="box w"/><text x="502" y="204.5" class="d-b" text-anchor="middle">Sees the secret</text><text x="502" y="221.5" class="d-s" text-anchor="middle">and promises it too</text><path class="ln w" d="M592 207L614 207"/><path class="ln w" d="M607 203L614 207L607 211"/><rect x="618" y="178" width="110" height="58" rx="6" class="box w"/><text x="673" y="204.5" class="d-b" text-anchor="middle">Refused</text><text x="673" y="221.5" class="d-s" text-anchor="middle">promised too late</text><text x="12" y="216" class="d-s">Before this moment it has the old private key,</text><text x="12" y="231" class="d-s">but not the secret behind the hash.</text></svg></div><figcaption><b>Fig. 5.</b> <span class="fig-title">A rescue, and a thief who comes too late.</span> A promise counts only if it is 1,008 blocks older than the moment the chain first showed the secret. The owner knew the secret before that moment. A thief learns it at that moment.</figcaption></figure>
 
-<p>The node checks one more thing. The promise must be <em>older than the block in which the chain first showed what the secret rests on</em>. For that
+<p>The node checks one more thing. The promise must be <em>1,008 blocks older than the block in which the chain first showed what the secret rests on</em>. For that
 every node keeps a list of the public keys and scripts it has seen, with the height of the first time. A thief learns the secret when it is shown,
 and by then the time to promise is over.</p>
+<p>Draft 0.3 only asked for a promise that was <em>older</em>. That was not enough. A rescue shows its secret when it is sent, before it is mined. A quick thief could
+promise the same secret and be mined first, wait a week, and take any coin the owner had left under it. The test of section 6.4 found this, and both runs now try it.</p>
 <h3 id="62-which-secrets-count">6.2 Which secrets count</h3>
 <div class="table-wrap"><table>
 <thead>
@@ -366,11 +368,11 @@ down. A quantum computer that has broken a key at the bottom still cannot climb.
 </tr>
 <tr>
 <td>P2PK coins of the first years, with loose keys</td>
-<td><strong>No.</strong> Nothing but the key ever proved who owns them</td>
+<td>Only with a dated proof, section 6.4</td>
 </tr>
 <tr>
 <td>Reused address with a loose key, not from a seed</td>
-<td><strong>No</strong></td>
+<td>Only with a dated proof, section 6.4</td>
 </tr>
 <tr>
 <td>Old scripts that need no signature</td>
@@ -378,9 +380,27 @@ down. A quantum computer that has broken a key at the bottom still cannot climb.
 </tr>
 </tbody>
 </table></div>
-<p><span class="claim"><span class="lbl gap">Gap</span></span> Coins in the two rows marked No have to move before stage 3. After it they are frozen. We do not know how many
+<p><span class="claim"><span class="lbl gap">Gap</span></span> Coins in the two rows marked <em>only</em> have to move before stage 3, or their owners have to make that proof before its cutoff. The others are frozen. We do not know how many
 bitcoin that is. The alternative is not that their owners keep them, but that the first quantum computer takes them. Bitcoin's users may still prefer
 that, or a slow release such as the "Hourglass" idea that BIP 361 mentions. Stage 3 has its own height, and stages 1 and 2 work without it.</p>
+<h3 id="64-a-dated-proof-for-keys-that-were-never-secret">6.4 A dated proof for keys that were never secret</h3>
+<p>A bare public key hides nothing, so the rescues above have nothing to start from. What a quantum computer cannot copy is the <em>date</em> of a signature. D. Robinson
+proposed in May 2026 that owners sign a message now, keep the signature, and timestamp a hash of it. That is a PACT, a provable address-control
+timestamp. No coin moves, and the hash shows nothing. The post leaves the rescue to a future zero-knowledge proof.</p>
+<p>We found that the promise of section 6.1 makes that proof unnecessary. The secret is the random number in the signed message:</p>
+<ol>
+<li><strong>Today.</strong> The owner's wallet signs a message with the address and a random number. A hash of that signature goes into a Bitcoin block through OpenTimestamps.</li>
+<li><strong>After stage 3.</strong> The owner promises the random number, waits 1,008 blocks, and opens: number, signature, and the path of hashes to that block.</li>
+<li><strong>The node</strong> checks the signature, follows the path to the Merkle root in the block's header, and asks that the block lies before a cutoff height.</li>
+</ol>
+<p>A thief with a quantum computer can sign the same message, but not in an old block. Copying the owner's opening does not help either, because the copy needs its own promise,
+and that comes too late. What this gives up is privacy: the opening shows the old signature.</p>
+<p>On the test nodes a coin on a bare 2009-style key, a reused address, a Taproot coin and a reused two-of-two address were rescued this way <span class="claim"><span class="lbl measured">Measured</span></span>. The first
+took 492<!-- fig:f_pact_vb --> vB. The largest opening was 573<!-- fig:f_pact_annex --> bytes. 10<!-- fig:f_pact_refused --> attempts were refused, some by a thief
+who has every old private key. The timestamps in that run come from a stand-in for an OpenTimestamps server.</p>
+<p>The rules are in <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/pact.md"><code>docs/pact.md</code></a>, and a page that makes such proofs today is in <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/tree/main/pact"><code>pact/</code></a>. It never sees a key. Nothing on Bitcoin accepts
+these proofs yet. Three limits matter most. The cutoff has to come before quantum computers do. The proof shows control of a key, so a former owner can make one too.
+And an owner who never hears of it, or has lost the key, is not helped.</p>
 <h2 id="7-one-soft-fork-in-three-stages">7. One soft fork in three stages</h2>
 <figure class="fig" id="fig-stages"><div class="fig-stage"><svg viewBox="0 0 740 258" role="img" aria-label="Table over time. The new address works from stage 1. Old addresses receive coins until stage 2. Old coins are spent with a curve signature: freely until stage 2, then only to new addresses, and from stage 3 only with a rescue."><path class="ln a" d="M196 50H728"/><text x="260" y="22" class="d-b" text-anchor="middle">Today</text><text x="260" y="39" class="d-s" text-anchor="middle"></text><text x="392" y="22" class="d-b" text-anchor="middle">Stage 1</text><text x="392" y="39" class="d-s" text-anchor="middle">a safe address</text><path class="ln a" d="M328 44V56"/><text x="524" y="22" class="d-b" text-anchor="middle">Stage 2</text><text x="524" y="39" class="d-s" text-anchor="middle">no new exposure</text><path class="ln a" d="M460 44V56"/><text x="656" y="22" class="d-b" text-anchor="middle">Stage 3</text><text x="656" y="39" class="d-s" text-anchor="middle">old keys retire</text><path class="ln a" d="M592 44V56"/><text x="12" y="97" class="d-b">New address</text><text x="12" y="114" class="d-s">spend with SHRINCS</text><rect x="198" y="78" width="124" height="44" rx="6" class="box d"/><text x="260" y="105" class="d-t" text-anchor="middle">does not exist</text><rect x="330" y="78" width="124" height="44" rx="6" class="box f"/><text x="392" y="105" class="d-t d-i" text-anchor="middle">works</text><rect x="462" y="78" width="124" height="44" rx="6" class="box f"/><text x="524" y="105" class="d-t d-i" text-anchor="middle">works</text><rect x="594" y="78" width="124" height="44" rx="6" class="box f"/><text x="656" y="105" class="d-t d-i" text-anchor="middle">works</text><text x="12" y="153" class="d-b">Old address</text><text x="12" y="170" class="d-s">receive coins</text><rect x="198" y="134" width="124" height="44" rx="6" class="box "/><text x="260" y="161" class="d-t" text-anchor="middle">works</text><rect x="330" y="134" width="124" height="44" rx="6" class="box "/><text x="392" y="161" class="d-t" text-anchor="middle">works</text><rect x="462" y="134" width="124" height="44" rx="6" class="box w"/><text x="524" y="161" class="d-t d-w" text-anchor="middle">refused</text><rect x="594" y="134" width="124" height="44" rx="6" class="box w"/><text x="656" y="161" class="d-t d-w" text-anchor="middle">refused</text><text x="12" y="209" class="d-b">Old address</text><text x="12" y="226" class="d-s">spend, curve signature</text><rect x="198" y="190" width="124" height="44" rx="6" class="box "/><text x="260" y="217" class="d-t" text-anchor="middle">works</text><rect x="330" y="190" width="124" height="44" rx="6" class="box "/><text x="392" y="217" class="d-t" text-anchor="middle">works</text><rect x="462" y="190" width="124" height="44" rx="6" class="box a"/><text x="524" y="217" class="d-t" text-anchor="middle">to new addresses</text><rect x="594" y="190" width="124" height="44" rx="6" class="box a"/><text x="656" y="217" class="d-t" text-anchor="middle">needs a rescue</text></svg></div><figcaption><b>Fig. 6.</b> <span class="fig-title">The three stages.</span> Nothing changes for anybody until stage 2, and an old coin can move in the ordinary way until stage 3.</figcaption></figure>
 
@@ -683,11 +703,15 @@ later, when the coin is spent again.</p>
 <td>Refused</td>
 </tr>
 <tr>
-<td>Bitcoin Core's own unit test suites, with two new ones for the fork</td>
-<td>155 of 155 pass</td>
+<td>Bitcoin Core's own unit test suites, with three new ones for the fork</td>
+<td>156 of 156 pass</td>
 </tr>
 <tr>
-<td>16 of the fork's rules removed, one at a time</td>
+<td>16 of the fork's rules removed, one at a time (draft 0.3)</td>
+<td>A test fails every time</td>
+</tr>
+<tr>
+<td>13 rules about dated proofs and the age of promises removed, one at a time</td>
 <td>A test fails every time</td>
 </tr>
 </tbody>
@@ -749,7 +773,7 @@ an upgrading node has to read the whole chain once.</p>
 <h2 id="10-how-far-the-safety-goes">10. How far the safety goes</h2>
 <p><strong>Claim</strong><span class="claim"><span class="lbl conjectured">Conjectured</span></span> <em>After stage 3, moving a coin against its owner's will takes a break of SHA-256 or HMAC-SHA512, a SHRINCS forgery, a wallet that used one position twice, a secret that leaked outside the
 chain, or an owner's opened rescue kept out of blocks for a week.</em></p>
-<p>The argument: a coin in a new address needs a SHRINCS signature, and nothing else opens it. An old coin needs a rescue. A rescue needs a promise older than the
+<p>The argument: a coin in a new address needs a SHRINCS signature, and nothing else opens it. An old coin needs a rescue. A rescue needs a promise 1,008 blocks older than the
 first sight of the secret, and whoever made that promise knew the secret, or the hash of it, before the chain showed it.</p>
 <p>What it does not do:</p>
 <ul>
@@ -758,6 +782,7 @@ first sight of the secret, and whoever made that promise knew the secret, or the
   parent key still works, because an xpub does not reveal it.</li>
 <li><strong>Showing a parent key opens every address under it.</strong> All coins below it should move in the same transaction, or already be covered by older promises.
   The run shows both the danger and the way out.</li>
+<li><strong>A dated proof is only as good as its date.</strong> Whoever can forge signatures before the cutoff can make one for any visible key.</li>
 <li><strong>Censorship.</strong> If miners keep an opened rescue out for 1,008 blocks, a thief who saw it can make a promise too and compete.</li>
 <li><strong>A key shown as 32 bare bytes in a script</strong> is not on the list of seen keys, because any 32 bytes look alike.</li>
 <li><strong>Miners' choice.</strong> A promise and a rescue pay fees like any transaction. In a rush at stage 3 they will compete for space.</li>
@@ -800,6 +825,11 @@ first sight of the secret, and whoever made that promise knew the secret, or the
 <td>The same two secrets. Our wait is far longer, and nodes index seen keys instead of promises</td>
 </tr>
 <tr>
+<td>PACTs (Robinson), PQOP</td>
+<td>A signature dated today, opened later, perhaps under a zero-knowledge proof</td>
+<td>The idea and the draft message format. The rescue without a zero-knowledge proof, and the code for it, are ours</td>
+</tr>
+<tr>
 <td>DropKick (conduition)</td>
 <td>A promise anywhere in a block, one rescue for many coins, long waits. It counts on fees against censorship</td>
 <td>The same order of steps and the same two secrets. Our promise is an ordinary coin in a new address, and its age is checked against the list of seen keys</td>
@@ -813,7 +843,7 @@ one more upgrade that this fork does not contain, <code>OP_CAT</code> (BIP 347).
 <p>Its text is in <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin/blob/main/docs/layer2-whitepaper.md"><code>docs/layer2-whitepaper.md</code></a>, together with the earlier study of block
 space, one-time keys and wallets.</p>
 <h2 id="13-claims-register">13. Claims register</h2>
-<div class="tally" role="img" aria-label="1 proven, 1 cited, 9 measured, 3 estimate, 1 conjectured, 5 gap"><span class="t-proven" style="flex:1" title="Proven: 1"></span><span class="t-cited" style="flex:1" title="Cited: 1"></span><span class="t-measured" style="flex:9" title="Measured: 9"></span><span class="t-estimate" style="flex:3" title="Estimate: 3"></span><span class="t-conjectured" style="flex:1" title="Conjectured: 1"></span><span class="t-gap" style="flex:5" title="Gap: 5"></span></div><div class="filters" role="group" aria-label="Filter claims by label"><button type="button" class="chip on" data-f="all" aria-pressed="true">All <span>20</span></button><button type="button" class="chip" data-f="proven" aria-pressed="false">Proven <span>1</span></button><button type="button" class="chip" data-f="cited" aria-pressed="false">Cited <span>1</span></button><button type="button" class="chip" data-f="measured" aria-pressed="false">Measured <span>9</span></button><button type="button" class="chip" data-f="estimate" aria-pressed="false">Estimate <span>3</span></button><button type="button" class="chip" data-f="conjectured" aria-pressed="false">Conjectured <span>1</span></button><button type="button" class="chip" data-f="gap" aria-pressed="false">Gap <span>5</span></button></div><div class="table-wrap"><table class="register tall" id="register">
+<div class="tally" role="img" aria-label="1 proven, 1 cited, 10 measured, 3 estimate, 2 conjectured, 6 gap"><span class="t-proven" style="flex:1" title="Proven: 1"></span><span class="t-cited" style="flex:1" title="Cited: 1"></span><span class="t-measured" style="flex:10" title="Measured: 10"></span><span class="t-estimate" style="flex:3" title="Estimate: 3"></span><span class="t-conjectured" style="flex:2" title="Conjectured: 2"></span><span class="t-gap" style="flex:6" title="Gap: 6"></span></div><div class="filters" role="group" aria-label="Filter claims by label"><button type="button" class="chip on" data-f="all" aria-pressed="true">All <span>23</span></button><button type="button" class="chip" data-f="proven" aria-pressed="false">Proven <span>1</span></button><button type="button" class="chip" data-f="cited" aria-pressed="false">Cited <span>1</span></button><button type="button" class="chip" data-f="measured" aria-pressed="false">Measured <span>10</span></button><button type="button" class="chip" data-f="estimate" aria-pressed="false">Estimate <span>3</span></button><button type="button" class="chip" data-f="conjectured" aria-pressed="false">Conjectured <span>2</span></button><button type="button" class="chip" data-f="gap" aria-pressed="false">Gap <span>6</span></button></div><div class="table-wrap"><table class="register tall" id="register">
 <thead>
 <tr>
 <th>#</th>
@@ -834,15 +864,18 @@ space, one-time keys and wallets.</p>
 <tr data-k="measured"><td class="num">F9</td><td>A thief who has every old private key could not take a coin under rescue, in the four ways we tried</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.3, <code>fork/<wbr>regtest.py</code></td></tr>
 <tr data-k="conjectured"><td class="num">F10</td><td>After stage 3 a coin moves against its owner's will only in the cases section 10 names</td><td><span class="lbl conjectured">Conjectured</span></td><td class="where">section 10</td></tr>
 <tr data-k="measured"><td class="num">F11</td><td>Removing any one of 16 fork rules makes a test fail</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.4, <code>pqfork_<wbr>tests.cpp</code> in the patch</td></tr>
-<tr data-k="measured"><td class="num">F12</td><td>Bitcoin Core's 155 unit test suites pass on the patched code, with stage 3 left off in two of them</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.4</td></tr>
+<tr data-k="measured"><td class="num">F12</td><td>Bitcoin Core's 156 unit test suites pass on the patched code, with stage 3 left off in two of them</td><td><span class="lbl measured">Measured</span></td><td class="where">section 8.4</td></tr>
 <tr data-k="measured"><td class="num">F13</td><td>One everyday SHRINCS check took less time than one Schnorr check on our machine</td><td><span class="lbl measured">Measured</span></td><td class="where">section 9, <code>results/<wbr>fork_<wbr>bench.json</code></td></tr>
 <tr data-k="estimate"><td class="num">F14</td><td>A block full of SHRINCS checks takes less time than today's worst block</td><td><span class="lbl estimate">Estimate</span><span class="lbl-note">from F13</span></td><td class="where">section 9, <code>model/<wbr>fork.py</code></td></tr>
 <tr data-k="estimate"><td class="num">F15</td><td>Moving every coin fits in the time before stage 2, if it gets a quarter of each block</td><td><span class="lbl estimate">Estimate</span><span class="lbl-note">from a secondary count</span></td><td class="where">section 7, <code>model/<wbr>blockspace.py</code></td></tr>
-<tr data-k="gap"><td class="num">F16</td><td>P2PK coins with loose keys, and reused addresses without a seed, cannot be rescued</td><td><span class="lbl gap">Gap</span></td><td class="where">section 6.3</td></tr>
+<tr data-k="gap"><td class="num">F16</td><td>P2PK coins with loose keys, and reused addresses without a seed, cannot be rescued unless their owner made a dated proof</td><td><span class="lbl gap">Gap</span></td><td class="where">section 6.3</td></tr>
 <tr data-k="gap"><td class="num">F17</td><td>The list of seen keys has not been measured on mainnet's history</td><td><span class="lbl gap">Gap</span></td><td class="where">section 9</td></tr>
 <tr data-k="gap"><td class="num">F18</td><td>Lightning, silent payments, xpubs and merged signatures have no replacement here</td><td><span class="lbl gap">Gap</span></td><td class="where">section 10</td></tr>
 <tr data-k="gap"><td class="num">F19</td><td>A complete security proof of SHRINCS and of the rescue</td><td><span class="lbl gap">Gap</span></td><td class="where">section 10</td></tr>
 <tr data-k="gap"><td class="num">F20</td><td>Any review of the fork by someone outside the project</td><td><span class="lbl gap">Gap</span></td><td class="where">section 10</td></tr>
+<tr data-k="measured"><td class="num">F21</td><td>Coins of four kinds with public keys in plain sight were rescued on the node with dated proofs, without a zero-knowledge proof</td><td><span class="lbl measured">Measured</span></td><td class="where">section 6.4, <code>results/<wbr>pact.md</code></td></tr>
+<tr data-k="conjectured"><td class="num">F22</td><td>Without a dated proof from before the cutoff, a thief with every old private key cannot use this rescue</td><td><span class="lbl conjectured">Conjectured</span></td><td class="where">section 6.4, <code>docs/<wbr>pact.md</code></td></tr>
+<tr data-k="gap"><td class="num">F23</td><td>The page's timestamps have been tested with stand-in servers, not with the live ones</td><td><span class="lbl gap">Gap</span></td><td class="where"><code>docs/<wbr>pact.md</code></td></tr>
 </tbody>
 </table></div>
 <h2 id="14-what-comes-next">14. What comes next</h2>
@@ -864,6 +897,9 @@ space, one-time keys and wallets.</p>
 <li>BIP 32 (key derivation); BIP 141 (weight); BIP 340, 341, 342 (Schnorr, Taproot, tapscript); BIP 347 (OP_CAT): <a href="https://github.com/bitcoin/bips">https://github.com/bitcoin/bips</a></li>
 <li>M. Kudinov, J. Nick. Hash-based Signature Schemes for Bitcoin. ePrint 2025/2203: <a href="https://eprint.iacr.org/2025/2203">https://eprint.iacr.org/2025/2203</a></li>
 <li>FIPS 204 (ML-DSA) and FIPS 205 (SLH-DSA), NIST, 2024. The Falcon specification, for FN-DSA.</li>
+<li>D. Robinson. PACTs: Protecting Your Bitcoin From a Quantum Sunset, May 2026: <a href="https://www.paradigm.xyz/writing/pacts-protecting-your-bitcoin-from-a-quantum-sunset">https://www.paradigm.xyz/writing/pacts-protecting-your-bitcoin-from-a-quantum-sunset</a></li>
+<li>A. R. Muhammad Umer. PACT/v1 commitment format, draft: <a href="https://github.com/ahmedrazaumer1/pact-commit">https://github.com/ahmedrazaumer1/pact-commit</a>. PQOP, Delving Bitcoin, December 2026: <a href="https://delvingbitcoin.org/t/pqop-preserving-historical-bitcoin-ownership-through-confidential-pre-quantum-commitments/3306">https://delvingbitcoin.org/t/pqop-preserving-historical-bitcoin-ownership-through-confidential-pre-quantum-commitments/3306</a></li>
+<li>OpenTimestamps: <a href="https://opentimestamps.org/">https://opentimestamps.org/</a>. BIP 322, Generic Signed Message Format: <a href="https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki">https://github.com/bitcoin/bips/blob/master/bip-0322.mediawiki</a></li>
 <li>conduition. DropKick, a minimal commit and reveal rescue protocol, August 2026: <a href="https://conduition.io/bitcoin/dropkick/">https://conduition.io/bitcoin/dropkick/</a>. We describe Lifeboat, by T. Dryja, as that page does.</li>
 <li>T. Dryja. Post-Quantum commit / reveal Fawkescoin variant as a soft fork. bitcoindev mailing list: <a href="https://groups.google.com/g/bitcoindev/c/LpWOcXMcvk8/m/YEiH-kTHAwAJ">https://groups.google.com/g/bitcoindev/c/LpWOcXMcvk8/m/YEiH-kTHAwAJ</a></li>
 <li>D. Aggarwal, G. Brennen, T. Lee, M. Santha, M. Tomamichel. Quantum attacks on Bitcoin, and how to protect against them. arXiv:1710.10377: <a href="https://arxiv.org/abs/1710.10377">https://arxiv.org/abs/1710.10377</a></li>
@@ -877,7 +913,7 @@ space, one-time keys and wallets.</p>
       <pre><code>@misc{tesseractbitcoin2026,
   title  = {Tesseract for Bitcoin: a fork that makes Bitcoin quantum resistant},
   author = {{Tesseract contributors}},
-  note   = {White paper, draft 0.3. Research prototype, not audited},
+  note   = {White paper, draft 0.4. Research prototype, not audited},
   year   = {2026},
   url    = {https://github.com/Kshot3000/Tesseract-on-Bitcoin}
 }</code></pre>
@@ -890,7 +926,7 @@ space, one-time keys and wallets.</p>
 <footer class="foot">
   <div class="foot-in">
     <p><b>Tesseract for Bitcoin</b> is a research prototype. Not audited, not for real coins, and not a proposal from the Bitcoin project.</p>
-    <p><a href="https://tesseract.kshot.tech/">Project site</a> &middot; <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin">Repository</a> &middot; <a href="tesseract-bitcoin-whitepaper-draft-0.3.pdf">PDF</a> &middot; <a href="#top">Back to top</a></p>
+    <p><a href="https://tesseract.kshot.tech/">Project site</a> &middot; <a href="https://github.com/Kshot3000/Tesseract-on-Bitcoin">Repository</a> &middot; <a href="tesseract-bitcoin-whitepaper-draft-0.4.pdf">PDF</a> &middot; <a href="#top">Back to top</a></p>
   </div>
 </footer>
 <script src="paper.js?v=1" defer></script>
